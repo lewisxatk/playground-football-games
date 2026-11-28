@@ -1,5 +1,28 @@
 const normalise = value => String(value ?? "").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 const clubKey = value => normalise(value).replace(/(?:footballclub|fc|afc)$/,"");
+const NATION_LABELS={
+ eng:"England",england:"England",sco:"Scotland",scotland:"Scotland",wal:"Wales",wales:"Wales",
+ nir:"Northern Ireland",northernireland:"Northern Ireland",irl:"Ireland",ire:"Ireland",ireland:"Ireland",
+ fra:"France",france:"France",ned:"Netherlands",netherlands:"Netherlands",usa:"USA",unitedstates:"USA",
+ den:"Denmark",denmark:"Denmark",ita:"Italy",italy:"Italy",nor:"Norway",norway:"Norway",esp:"Spain",spain:"Spain",
+ nga:"Nigeria",nigeria:"Nigeria",bel:"Belgium",belgium:"Belgium",ger:"Germany",germany:"Germany",
+ bra:"Brazil",brazil:"Brazil",arg:"Argentina",argentina:"Argentina",aus:"Australia",australia:"Australia",
+ jam:"Jamaica",jamaica:"Jamaica",civ:"Ivory Coast",ivorycoast:"Ivory Coast",sen:"Senegal",senegal:"Senegal",
+ gha:"Ghana",ghana:"Ghana",cro:"Croatia",croatia:"Croatia",srb:"Serbia",serbia:"Serbia",
+ pol:"Poland",poland:"Poland",swe:"Sweden",sweden:"Sweden",sui:"Switzerland",switzerland:"Switzerland",
+ aut:"Austria",austria:"Austria",tur:"Turkey",turkey:"Turkey",mex:"Mexico",mexico:"Mexico",
+ jpn:"Japan",japan:"Japan",kor:"South Korea",southkorea:"South Korea",cmr:"Cameroon",cameroon:"Cameroon",
+ egy:"Egypt",egypt:"Egypt",rsa:"South Africa",zaf:"South Africa",southafrica:"South Africa",
+ can:"Canada",canada:"Canada",col:"Colombia",colombia:"Colombia",uru:"Uruguay",uruguay:"Uruguay",
+ chi:"Chile",chile:"Chile",par:"Paraguay",paraguay:"Paraguay",per:"Peru",peru:"Peru",ecu:"Ecuador",ecuador:"Ecuador",
+ gre:"Greece",greece:"Greece",por:"Portugal",portugal:"Portugal",slo:"Slovenia",slovenia:"Slovenia",
+ svk:"Slovakia",slovakia:"Slovakia",ukr:"Ukraine",ukraine:"Ukraine",rou:"Romania",rom:"Romania",romania:"Romania",
+ bul:"Bulgaria",bulgaria:"Bulgaria",hun:"Hungary",hungary:"Hungary",cze:"Czech Republic",czechrepublic:"Czech Republic",
+ isr:"Israel",israel:"Israel",mar:"Morocco",morocco:"Morocco",alg:"Algeria",algeria:"Algeria",
+ tun:"Tunisia",tunisia:"Tunisia",mli:"Mali",mali:"Mali",gui:"Guinea",guinea:"Guinea",gam:"Gambia",gambia:"Gambia"
+};
+const nationLabel=value=>NATION_LABELS[normalise(value)]??String(value??"").trim();
+
 function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function shuffle(items,seed){const a=[...items],r=rng(seed);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const PREMIER_LEAGUE_CLUBS=new Set(["arsenal","aston villa","barnsley","birmingham city","blackburn rovers","blackpool","bolton wanderers","bournemouth","afc bournemouth","bradford city","brighton","brighton and hove albion","brighton hove albion","burnley","cardiff city","charlton athletic","chelsea","coventry city","crystal palace","derby county","everton","fulham","huddersfield town","hull city","ipswich town","leeds united","leicester city","liverpool","manchester city","manchester united","man city","man utd","middlesbrough","newcastle united","norwich city","nottingham forest","oldham athletic","portsmouth","queens park rangers","qpr","reading","sheffield united","sheffield wednesday","southampton","stoke city","sunderland","swansea city","tottenham hotspur","spurs","watford","west bromwich albion","west ham united","wigan athletic","wimbledon","wolverhampton wanderers","wolves"].map(clubKey));
@@ -18,10 +41,11 @@ export function buildGridPuzzle(players,difficulty,kind,seed){
  if(!index){
  const clubPlayers=new Map(),nationPlayers=new Map(),clubNames=new Map(),nationNames=new Map(),clubPairs=new Map(),clubNationPairs=new Map(),clubNeighbors=new Map();
  for(const player of players){
-  const clubs=[...new Set((player.clubs??[]).filter(Boolean))],nation=player.nationality;
-  if(nation&&nation!=="Unlisted"){const nk=normalise(nation);nationNames.set(nk,nation);const list=nationPlayers.get(nk)??[];list.push(player);nationPlayers.set(nk,list);}
+  const clubs=[...new Set((player.clubs??[]).filter(Boolean))],rawNation=player.nationality;
+  const nation=rawNation&&rawNation!=="Unlisted"?nationLabel(rawNation):"";
+  if(nation){const nk=normalise(nation);nationNames.set(nk,nation);const list=nationPlayers.get(nk)??[];list.push(player);nationPlayers.set(nk,list);}
   for(const club of clubs){const ck=clubKey(club);if(!ck)continue;clubNames.set(ck,club);const list=clubPlayers.get(ck)??[];list.push(player);clubPlayers.set(ck,list);
-   if(nation&&nation!=="Unlisted"){const key=ck+"::"+normalise(nation),matches=clubNationPairs.get(key)??[];matches.push(player);clubNationPairs.set(key,matches);}}
+   if(nation){const key=ck+"::"+normalise(nation),matches=clubNationPairs.get(key)??[];matches.push(player);clubNationPairs.set(key,matches);}}
   for(let a=0;a<clubs.length;a++)for(let b=a+1;b<clubs.length;b++){const ka=clubKey(clubs[a]),kb=clubKey(clubs[b]);if(!ka||!kb||ka===kb)continue;const key=[ka,kb].sort().join("::"),list=clubPairs.get(key)??[];list.push(player);clubPairs.set(key,list);const as=clubNeighbors.get(ka)??new Set();as.add(kb);clubNeighbors.set(ka,as);const bs=clubNeighbors.get(kb)??new Set();bs.add(ka);clubNeighbors.set(kb,bs);}
  }
  index={clubPlayers,nationPlayers,clubNames,nationNames,clubPairs,clubNationPairs,clubNeighbors};
