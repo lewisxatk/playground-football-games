@@ -628,7 +628,7 @@ type GridDifficulty="EASY"|"HARD";
 type GridKind="PREM_PREM"|"PREM_EUROPE"|"PREM_NATION";
 const GRID_LEVELS:GridDifficulty[]=["EASY","HARD"];
 const GRID_ATTEMPTS:Record<GridDifficulty,number>={EASY:8,HARD:5};
-const GRID_VARIANT_TARGET=250;
+const GRID_VARIANT_TARGET=260;
 type GridPuzzleView={
  rows:string[];
  columns:string[];
@@ -695,8 +695,9 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
  useEffect(()=>{
   if(mode!=="practice"||!boardSignature)return;
   const history=readRecentGridBoards();
-  try{localStorage.setItem("playground.grid.recent-boards.v1",JSON.stringify([...history.filter(value=>value!==boardSignature),boardSignature].slice(-GRID_VARIANT_TARGET)));}catch{/* practice remains usable without local storage */}
- },[mode,boardSignature]);
+  const historyLimit=data?.manifest.boardCount??GRID_VARIANT_TARGET*6;
+  try{localStorage.setItem("playground.grid.recent-boards.v1",JSON.stringify([...history.filter(value=>value!==boardSignature),boardSignature].slice(-historyLimit));}catch{/* practice remains usable without local storage */}
+ },[mode,boardSignature,data?.manifest.boardCount]);
  const maxAttempts=GRID_ATTEMPTS[difficulty];
  const finish=(finalScore:number)=>{
   setFinished(true);setActive(null);
