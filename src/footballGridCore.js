@@ -36,7 +36,7 @@ export function buildGridPuzzle(players,difficulty,kind,seed){
  const rowKeys=[...clubKeys].filter(isPrem).sort((a,b)=>easy?clubRarity(b)-clubRarity(a):clubRarity(a)-clubRarity(b));
  const colKeys=kind==="PREM_NATION"?nationKeys.sort((a,b)=>easy?nationRarity(b)-nationRarity(a):nationRarity(a)-nationRarity(b)):[...clubKeys].filter(kind==="PREM_PREM"?isPrem:isEuropean).sort((a,b)=>easy?clubRarity(b)-clubRarity(a):clubRarity(a)-clubRarity(b));
  if(rowKeys.length<4||colKeys.length<4)return null;
- const rowPool=rowKeys.slice(0,easy?120:180),colPool=colKeys.slice(0,180);let best=null;
+ const rowPool=rowKeys.slice(0,easy?120:180),colPool=kind==="PREM_NATION"?colKeys:colKeys.slice(0,180);let best=null;
  // Nation boards are built from nationality columns with at least four
  // Premier League clubs having two/three distinct eligible players each.
  const minCellCandidates=easy?3:1;
