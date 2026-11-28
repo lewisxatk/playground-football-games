@@ -21,7 +21,7 @@ const shards=manifest.shards.map(shard=>{
 });
 const unique=[...new Map(shards.flat().filter(p=>p?.id&&typeof p.name==="string"&&p.name.trim()).map(p=>[String(p.id),p])).values()];
 if(unique.length!==manifest.playerCount)throw new Error("Archive count mismatch: "+unique.length+" vs "+manifest.playerCount);
-const normalise=value=>String(value??"").toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const normalise=value=>String(value??"").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 const nameCounts=new Map();
 for(const player of unique){const key=normalise(player.name);nameCounts.set(key,(nameCounts.get(key)??0)+1);}
 const ambiguousNamesExcluded=unique.filter(player=>(nameCounts.get(normalise(player.name))??0)>1).length;
