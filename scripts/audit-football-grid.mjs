@@ -1,17 +1,86 @@
 import fs from "node:fs";
 import path from "node:path";
-import {buildGridPuzzle,archiveSeedHash} from "../src/footballGridCore.js";
-const root=path.resolve("public/data/player-shards");
+import {createHash} from "node:crypto";
+
+const root=path.resolve("public/data/football-grid");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
-const shards=manifest.shards.map(shard=>{const payload=JSON.parse(fs.readFileSync(path.join(root,shard.file),"utf8"));if(payload.source!=="OpenFootballBase-Data"||payload.releaseTag!==manifest.sourceRelease||payload.licence!=="CC BY-SA 4.0"||payload.players.length!==shard.count)throw new Error("Invalid archive shard: "+shard.file);return payload.players;});
-const unique=[...new Map(shards.flat().filter(p=>p?.id&&p.name).map(p=>[p.id,p])).values()];
-if(unique.length!==manifest.playerCount)throw new Error("Archive count mismatch: "+unique.length+" vs "+manifest.playerCount);
-const players=unique.map(p=>({...p,archiveId:p.id}));
-const results=[];const boardSets=new Map();const seedsPerCombination=100;const baseSeed="PLAYGROUND-GAME-POOL-2026-11";
-for(const difficulty of ["EASY","HARD"])for(const kind of ["PREM_PREM","PREM_EUROPE","PREM_NATION"]){let generated=0,failed=0,invalid=0,sparse=0;const signatures=new Set();
- for(let i=0;i<seedsPerCombination;i++){const seed=baseSeed+":"+String(i)+":full-archive",pool=players;const puzzle=buildGridPuzzle(pool,difficulty,kind,archiveSeedHash("GRID:practice:"+String(i)+":"+difficulty+":"+kind));if(!puzzle){failed++;continue;}const flat=puzzle.answers.flat(),solutionIds=puzzle.solutions.map(p=>p.archiveId);if(flat.length!==16||solutionIds.length!==16||new Set(solutionIds).size!==16||flat.some(cell=>cell.length===0)){invalid++;continue;}if(flat.some(cell=>cell.length<2))sparse++;generated++;const sig=kind+"|"+[...puzzle.rows].map(x=>x.toLowerCase()).sort().join(",")+"|"+[...puzzle.columns].map(x=>x.toLowerCase()).sort().join(",");signatures.add(sig);}
- boardSets.set(difficulty+" "+kind,signatures);results.push({difficulty,kind,seeds:seedsPerCombination,generated,failed,invalid,sparseBoards:sparse,uniqueBoards:signatures.size,successRate:Number((generated/seedsPerCombination*100).toFixed(1))});}
-const totalUnique=new Set([...boardSets.values()].flatMap(s=>[...s])).size;
-const report={generatedAt:new Date().toISOString(),source:manifest.source,release:manifest.sourceRelease,archivePlayers:unique.length,sampleSize:players.length,shardCount:shards.length,seedsPerCombination,results,totalUniqueBoardSignatures:totalUnique,target:500,targetMet:totalUnique>=500};
-fs.mkdirSync("reports",{recursive:true});fs.writeFileSync("reports/football-grid-board-audit.json",JSON.stringify(report,null,2)+"\n");console.log(JSON.stringify(report,null,2));
-if(results.some(r=>r.generated===0||r.invalid>0)||!report.targetMet)process.exitCode=1;
+const fail=message=>{console.error("Football Grid catalogue audit failed: "+message);process.exitCode=1;};
+const expected=["EASY:PREM_PREM","EASY:PREM_EUROPE","EASY:PREM_NATION","HARD:PREM_PREM","HARD:PREM_EUROPE","HARD:PREM_NATION"];
+if(manifest.format!=="playground-football-grid-catalogue-v1")throw new Error("Unsupported Football Grid catalogue format.");
+if(manifest.source!=="OpenFootballBase-Data"||manifest.dataLicence!=="CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0") {
+  throw new Error("Football Grid source attribution or data licence is missing.");
+}
+if(!manifest.indexFile||!/^catalog-v1-[a-f0-9]{12}\\.json$/.test(manifest.indexFile))throw new Error("Versioned catalogue filename is invalid.");
+const raw=fs.readFileSync(path.join(root,manifest.indexFile),"utf8");
+const hash=createHash("sha256").update(raw).digest("hex");
+if(hash!==manifest.indexSha256)throw new Error("Football Grid catalogue SHA-256 does not match its manifest.");
+const data=JSON.parse(raw);
+if(data.format!==manifest.format||data.sourceRelease!==manifest.sourceRelease||
+  data.sourceAssetSha256!==manifest.sourceAssetSha256||data.archivePlayerCount!==manifest.archivePlayerCount) {
+  throw new Error("Football Grid catalogue metadata does not match its manifest.");
+}
+if(!Array.isArray(data.players)||data.players.length!==manifest.candidateDirectoryCount||
+  data.players.length!==manifest.archivePlayerCount)throw new Error("The full archive player directory is incomplete.");
+if(!Array.isArray(data.boards)||data.boards.length!==manifest.boardCount)throw new Error("The board catalogue count is inconsistent.");
+const playersById=new Map(data.players.map(player=>[String(player.id),player]));
+if(playersById.size!==data.players.length)throw new Error("Duplicate player IDs exist in the full archive directory.");
+const counts=new Map(),seenClues=new Set(),seenAnswerSets=new Set();
+let candidateRefs=0,sparseBoards=0,minCandidates=Infinity,maxCandidates=0;
+for(const board of data.boards){
+  const key=board.difficulty+":"+board.kind;
+  counts.set(key,(counts.get(key)??0)+1);
+  if(!expected.includes(key))throw new Error("Unexpected board combination: "+key);
+  if(!Array.isArray(board.rows)||board.rows.length!==4||!Array.isArray(board.columns)||board.columns.length!==4) {
+    throw new Error("Board does not have four row and four column clues: "+board.id);
+  }
+  if(!Array.isArray(board.answers)||board.answers.length!==4||
+    board.answers.some(row=>!Array.isArray(row)||row.length!==4))throw new Error("Board does not have sixteen answer cells: "+board.id);
+  if(!Array.isArray(board.solutionIds)||board.solutionIds.length!==16||
+    new Set(board.solutionIds.map(String)).size!==16)throw new Error("Board does not have sixteen distinct solution identities: "+board.id);
+  const ids=board.answers.flat();
+  if(ids.length!==16||ids.some(cell=>!Array.isArray(cell)||cell.length===0))throw new Error("Board contains an empty intersection: "+board.id);
+  let boardMin=Infinity,boardMax=0;
+  ids.forEach((cell,index)=>{
+    const distinct=[...new Set(cell.map(String))];
+    if(distinct.length!==cell.length)throw new Error("Duplicate candidates in a cell: "+board.id+" / "+index);
+    for(const id of distinct)if(!playersById.has(id))throw new Error("Unknown player ID in candidate cell: "+id);
+    const solution=String(board.solutionIds[index]);
+    if(!distinct.includes(solution))throw new Error("The assigned solution is not a valid candidate: "+board.id+" / "+index);
+    candidateRefs+=distinct.length;boardMin=Math.min(boardMin,distinct.length);boardMax=Math.max(boardMax,distinct.length);
+  });
+  if(boardMin<2)sparseBoards++;
+  minCandidates=Math.min(minCandidates,boardMin);maxCandidates=Math.max(maxCandidates,boardMax);
+  const clueSignature=board.kind+"|"+[...board.rows].map(x=>String(x).toLowerCase()).sort().join(",")+"|"+[...board.columns].map(x=>String(x).toLowerCase()).sort().join(",");
+  if(clueSignature!==board.clueSignature)throw new Error("Stored clue signature does not match the visible clues: "+board.id);
+  if(seenClues.has(key+"|"+clueSignature))throw new Error("Duplicate clue board found in one variant: "+board.id);
+  seenClues.add(key+"|"+clueSignature);
+  seenAnswerSets.add(key+"|"+clueSignature+"|"+ids.map(cell=>cell.map(String).join(".")).join(";"));
+}
+for(const key of expected){
+  const actual=counts.get(key)??0;
+  if(actual!==manifest.targetPerCombination)fail(key+" has "+actual+" boards; expected "+manifest.targetPerCombination+".");
+}
+if(manifest.archivePlayerCount!==60711)console.warn("Archive player count differs from the measured 60,711 baseline:",manifest.archivePlayerCount);
+if(process.exitCode===1)throw new Error("One or more variant targets were not met.");
+const report={
+  status:"PASS",
+  source:manifest.source,
+  sourceRelease:manifest.sourceRelease,
+  dataLicence:manifest.dataLicence,
+  archivePlayers:manifest.archivePlayerCount,
+  playerDirectoryEntries:data.players.length,
+  boards:data.boards.length,
+  uniqueClueBoards:seenClues.size,
+  uniqueBoardAnswerSets:seenAnswerSets.size,
+  variantCounts:Object.fromEntries(expected.map(key=>[key,counts.get(key)??0])),
+  candidateReferences:candidateRefs,
+  minimumCandidatesPerCell:minCandidates,
+  maximumCandidatesPerCell:maxCandidates,
+  boardsWithAnySingleAnswerCell:sparseBoards,
+  catalogueBytes:manifest.indexBytes,
+  catalogueSha256:hash,
+  verifiedAt:new Date().toISOString()
+};
+fs.mkdirSync("reports",{recursive:true});
+fs.writeFileSync("reports/football-grid-board-audit.json",JSON.stringify(report,null,2)+"\\n");
+console.log(JSON.stringify(report,null,2));
