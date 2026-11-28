@@ -1,0 +1,5 @@
+/data/football-grid/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+/data/football-grid/catalog-v1-*
+  Cache-Control: public, max-age=31556952, immutable
