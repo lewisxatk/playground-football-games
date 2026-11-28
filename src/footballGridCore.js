@@ -35,37 +35,40 @@ export function buildGridPuzzle(players,difficulty,kind,seed){
  const rowKeys=[...clubKeys].filter(isPrem).sort((a,b)=>easy?clubRarity(b)-clubRarity(a):clubRarity(a)-clubRarity(b));
  const colKeys=kind==="PREM_NATION"?nationKeys.sort((a,b)=>easy?nationRarity(b)-nationRarity(a):nationRarity(a)-nationRarity(b)):[...clubKeys].filter(kind==="PREM_PREM"?isPrem:isEuropean).sort((a,b)=>easy?clubRarity(b)-clubRarity(a):clubRarity(a)-clubRarity(b));
  if(rowKeys.length<4||colKeys.length<4)return null;
- const rowPool=rowKeys.slice(0,easy?120:180),colPool=colKeys.slice(0,easy?180:180);let best=null;
- // Nations need a different search direction: four obscure nations are
- // unlikely to share four PL clubs, while four major PL clubs often share
- // dozens of nationalities. Build nation boards from the club side first.
+ const rowPool=rowKeys.slice(0,easy?120:180),colPool=colKeys.slice(0,180);let best=null;
+ // Nation boards are built from nationality columns with at least four
+ // Premier League clubs having two/three distinct eligible players each.
+ const minCellCandidates=easy?3:2;
+ const eligibleNationPool=kind==="PREM_NATION"
+  ?colPool.filter(nation=>rowPool.filter(row=>(clubNationPairs.get(row+"::"+nation)?.length??0)>=minCellCandidates).length>=4)
+    .sort((a,b)=>easy?nationRarity(b)-nationRarity(a):nationRarity(a)-nationRarity(b))
+  :[];
  const attempts=kind==="PREM_NATION"?1200:600;
  for(let attempt=0;attempt<attempts;attempt++){
   let chosenRows=[],chosenCols=[];
   if(kind==="PREM_NATION"){
-   const establishedRows=[...rowPool].sort((a,b)=>clubRarity(b)-clubRarity(a)).slice(0,Math.min(36,rowPool.length));
-   chosenRows=shuffle(establishedRows,seed+attempt*19+13).slice(0,4);
-   const commonCols=colPool.filter(col=>chosenRows.every(row=>(clubNationPairs.get(row+"::"+col)?.length??0)>0));
-   if(commonCols.length<4)continue;
-   const ranked=[...commonCols].sort((a,b)=>easy?nationRarity(b)-nationRarity(a):nationRarity(a)-nationRarity(b));
-   const window=ranked.slice(0,Math.min(ranked.length,easy?48:72));
-   chosenCols=shuffle(window,seed+attempt*37+7).slice(0,4);
+   const nationWindow=eligibleNationPool.slice(0,Math.min(eligibleNationPool.length,easy?100:120));
+   chosenCols=shuffle(nationWindow,seed+attempt*37+7).slice(0,4);
+   if(chosenCols.length!==4)continue;
+   const commonRows=rowPool.filter(row=>chosenCols.every(nation=>(clubNationPairs.get(row+"::"+nation)?.length??0)>=minCellCandidates));
+   if(commonRows.length<4)continue;
+   chosenRows=shuffle(commonRows,seed+attempt*19+13).slice(0,4);
   }else{
    chosenCols=shuffle(colPool,seed+attempt*37+7).slice(0,4);
-   const common=rowPool.filter(row=>chosenCols.every(col=>(clubPairs.get([row,col].sort().join("::"))?.length??0)>0));
+   const common=rowPool.filter(row=>chosenCols.every(col=>(clubPairs.get([row,col].sort().join("::"))?.length??0)>=minCellCandidates));
    chosenRows=shuffle(common,seed+attempt*19+13).slice(0,4);
   }
   if(chosenCols.length!==4||chosenRows.length!==4)continue;
   const hasFormerClub=chosenRows.some(key=>PREMIER_LEAGUE_CLUBS.has(key));
   const hasRareNation=kind==="PREM_NATION"&&chosenCols.some(key=>nationRarity(key)<=18);
   const answers=chosenRows.map(row=>chosenCols.map(col=>kind==="PREM_NATION"?(clubNationPairs.get(row+"::"+col)??[]):(clubPairs.get([row,col].sort().join("::"))??[])));
-  if(answers.some(row=>row.some(cell=>cell.length===0)))continue;
+  if(answers.some(row=>row.some(cell=>cell.length<minCellCandidates)))continue;
   const flat=answers.flat(),solutions=assignDistinctAnswers(flat);if(!solutions)continue;
   const counts=flat.map(cell=>cell.length),min=Math.min(...counts),max=Math.max(...counts),average=counts.reduce((sum,n)=>sum+n,0)/counts.length;
   const quality=easy?-Math.abs(average-7)*12+min*3-max*.2:-max*8+min*3+(hasFormerClub?30:0)+(hasRareNation?18:0);
   const puzzle={rows:chosenRows.map(k=>clubNames.get(k)??k),columns:chosenCols.map(k=>kind==="PREM_NATION"?(nationNames.get(k)??k):(clubNames.get(k)??k)),rowKind:"club",columnKind:kind==="PREM_NATION"?"nation":"club",answers,solutions,quality};
   if(!best||quality>best.quality)best=puzzle;
-  if(easy?min>=2&&max<=18&&average>=4&&average<=11:min>=1&&max<=10)break;
+  if(easy?min>=minCellCandidates&&max<=18&&average>=4&&average<=11:min>=minCellCandidates&&max<=10)break;
  }
  return best;
 }
