@@ -11,6 +11,10 @@ if(!Array.isArray(assignDistinctAnswers([]))||assignDistinctAnswers([]).length!=
 const overlapCells=[[sampleA,sampleB],[sampleA],[sampleB,sampleC]];
 if(canCompleteGridAfterPick(overlapCells,0,[],sampleA.archiveId))throw new Error("Grid completion guard allowed a valid-looking pick that strands another cell.");
 if(!canCompleteGridAfterPick(overlapCells,0,[],sampleB.archiveId))throw new Error("Grid completion guard rejected a pick with a valid remaining assignment.");
+const completedCellRegression=[[sampleA],[sampleB],[sampleC]];
+if(!canCompleteGridAfterPick(completedCellRegression,1,[sampleA.archiveId],sampleB.archiveId,[0])) {
+ throw new Error("Grid completion guard incorrectly treated an already completed cell as unfinished.");
+}
 
 const root=path.resolve("public/data/football-grid");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
