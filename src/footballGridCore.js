@@ -30,19 +30,15 @@ export function buildGridPuzzle(players,difficulty,kind,seed){
  if(rowKeys.length<4||colKeys.length<4)return null;
  const rowPool=rowKeys.slice(0,easy?120:180),colPool=colKeys.slice(0,easy?120:180);let best=null;const attempts=2400;
  for(let attempt=0;attempt<attempts;attempt++){
-  let chosenRows,chosenCols;
-  if(kind!=="PREM_NATION"){
-    chosenRows=shuffle(rowPool,seed+attempt*19).slice(0,4);
-    const common=[...(clubNeighbors.get(chosenRows[0])??[])].filter(candidate=>!chosenRows.includes(candidate)&&chosenRows.every(row=>clubNeighbors.get(row)?.has(candidate)));
-    chosenCols=shuffle(common.filter(key=>colPool.includes(key)),seed+attempt*37+7).slice(0,4);
-  } else {
-    // Build from the column side: choose four nations first, then rebuild
-    // the row set from clubs that genuinely intersect every chosen nation.
-    // This avoids wasting attempts on four clubs with no shared nation set.
-    chosenCols=shuffle(colPool,seed+attempt*37+7).slice(0,4);
-    const common=rowPool.filter(row=>chosenCols.every(col=>kind==="PREM_NATION"?(clubNationPairs.get(row+"::"+col)?.length??0)>0:(clubPairs.get([row,col].sort().join("::"))?.length??0)>0));
-    chosenRows=shuffle(common,seed+attempt*19+13).slice(0,4);
-  }
+  // Build from the column side for every format. Pick four valid column
+  // categories first, then find Premier League rows that intersect all four.
+  // This is much more reliable than randomly choosing four rows and hoping
+  // they share four European clubs (or nations).
+  const chosenCols=shuffle(colPool,seed+attempt*37+7).slice(0,4);
+  const common=rowPool.filter(row=>chosenCols.every(col=>kind==="PREM_NATION"
+    ?(clubNationPairs.get(row+"::"+col)?.length??0)>0
+    :(clubPairs.get([row,col].sort().join("::"))?.length??0)>0));
+  const chosenRows=shuffle(common,seed+attempt*19+13).slice(0,4);
   if(chosenCols.length!==4)continue;
   const hasFormerClub=chosenRows.some(key=>PREMIER_LEAGUE_CLUBS.has(key)),hasRareNation=kind==="PREM_NATION"&&chosenCols.some(key=>nationRarity(key)<=18);
   if(!easy&&!hasFormerClub&&!hasRareNation)continue;
