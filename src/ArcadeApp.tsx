@@ -638,9 +638,12 @@ type GridPuzzleView={
 function findGridPlayer(input:string,candidates:GridArchivePlayer[]):GridArchivePlayer|undefined{
  const key=normalise(input);
  if(!key)return undefined;
- const exact=candidates.filter(player=>[player.name,player.fullName].some(value=>normalise(value)===key));
- if(exact.length===1)return exact[0];
- if(exact.length>1)return undefined;
+ const exactName=candidates.filter(player=>normalise(player.name)===key);
+ if(exactName.length===1)return exactName[0];
+ if(exactName.length>1)return undefined;
+ const exactFullName=candidates.filter(player=>normalise(player.fullName)===key);
+ if(exactFullName.length===1)return exactFullName[0];
+ if(exactFullName.length>1)return undefined;
  const surnames=candidates.filter(player=>normalise(player.surname)===key);
  return surnames.length===1?surnames[0]:undefined;
 }
@@ -747,7 +750,7 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
  return <Frame account={account} game="football-grid" eyebrow="THE EDITORIAL FOOTBALL PUZZLE / 4 × 4" title="FOOTBALL GRID." description="English Premier League clubs against each other, Europe’s biggest sides or international nations. Past and present players. Sixteen different footballers." number="07" mode={mode} setMode={m=>{setMode(m);reset(m);}}>
  {done&&mode==="daily"?<Success title="TODAY'S GRID IS COMPLETE." detail="Your daily result is saved. Play unlimited practice from the full archive board catalogue." button="PRACTICE GRID" onAgain={()=>{setMode("practice");reset("practice");}}/>:
   <Card className="grid-game grid-editorial">
-   <div className="grid-editorial-hero"><div><small>THE FOOTBALL KNOWLEDGE TEST</small><h2>FOOTBALL GRID <em>4 × 4</em></h2><p>CONNECT THE CLUBS AND NATIONS</p></div><span className="grid-hero-mark">PG / 07<br/>260 VERIFIED BOARDS<br/>PER VARIANT</span></div>
+   <div className="grid-editorial-hero"><div><small>THE FOOTBALL KNOWLEDGE TEST</small><h2>FOOTBALL GRID <em>4 × 4</em></h2><p>CONNECT THE CLUBS AND NATIONS</p></div><span className="grid-hero-mark">PG / 07<br/>{data?.manifest.targetPerCombination??260} VERIFIED BOARDS<br/>PER VARIANT</span></div>
    <div className="grid-mode-row"><button className={kind==="PREM_PREM"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_PREM")}>PREM × PREM</button><button className={kind==="PREM_EUROPE"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_EUROPE")}>PREM × EUROPE</button><button className={kind==="PREM_NATION"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_NATION")}>PREM × NATIONS</button></div>
    <div className="grid-difficulty">{GRID_LEVELS.map(level=><button key={level} className={difficulty===level?"active":""} onClick={()=>reset(mode,level,kind)}>{level==="EASY"?"EASY / STANDARD":"HARD"}</button>)}</div><p className="arc-muted">{difficulty==="EASY"?"Familiar Premier League clubs and well-known players from across the full career archive.":"Harder-to-spot past and present Premier League players, with rarer European and international links."}</p>
    <div className="grid-editorial-stats"><span><small>SCORE</small><b>{score.toLocaleString("en-GB")} PTS</b></span><span><small>ATTEMPTS</small><b>{attempts}/{maxAttempts}</b></span><span><small>CELLS</small><b>{opened.length}/16</b></span><span><small>ARCHIVE</small><b>{data?data.manifest.archivePlayerCount.toLocaleString("en-GB")+" PLAYERS":"LOADING"}</b></span></div>
@@ -758,7 +761,7 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
      <div className="grid-editorial-actions"><button onClick={()=>setShowSolutions(v=>!v)}>SOLUTIONS / {showSolutions?"HIDE":"REVEAL"}</button><button onClick={()=>{if(active!==null)revealHint();else setGridNotice("Select an empty square first to reveal its answer.");}}>HINT</button><button onClick={shareResult}>SHARE RESULT ↗</button><button onClick={()=>reset(mode,difficulty,kind)}>NEW GRID ↻</button></div>
      {showSolutions&&<div className="grid-solution-list"><b>VALID ASSIGNED ANSWERS FOR THIS GRID</b>{puzzle.solutions.map((player,i)=><div key={i}><b>{player.name}</b><small>{puzzle.rows[Math.floor(i/4)]} × {puzzle.columns[i%4]}</small></div>)}</div>}
      {finished&&<div className="arc-feedback"><b>{opened.length===16?"GRID COMPLETE":"TIME TO REVIEW THE GRID"}</b><p>{opened.length}/16 cells · {attempts} wrong attempts · {score} points</p><button className="arc-button" onClick={()=>setShowSolutions(true)}>REVEAL ALL ANSWERS ↗</button><button className="arc-quiet" onClick={()=>reset("practice",difficulty,kind)}>NEW PRACTICE GRID</button></div>}
-     <p className="arc-muted">Every answer list and all sixteen assigned solutions are built from the full {data?.manifest.archivePlayerCount.toLocaleString("en-GB")}‑player archive. The search menu includes every non-ambiguous player match for the selected square, not a random sample. Each player has a stable archive ID and can fill only one cell. Source release: {data?.manifest.sourceRelease}. Career links and nationality are shown as recorded; missing or ambiguous names are not guessed.</p>
+     <p className="arc-muted">Every answer list and all sixteen assigned solutions are built from the full {data?.manifest.archivePlayerCount.toLocaleString("en-GB")}‑player archive. The search menu includes every non-ambiguous player match for the selected square, not a random sample. Each player has a stable archive ID and can fill only one cell. Source release: {data?.manifest.sourceRelease} · {data?.manifest.dataLicence}. Career links and nationality are shown as recorded; missing or ambiguous names are not guessed.</p>
     </>:
     <div className="arc-feedback"><b>{error?"PLAYER ARCHIVE UNAVAILABLE":"NO VERIFIED GRID FOR THIS FORMAT"}</b><p>{error||"The full-archive catalogue does not contain a verified board for this format and difficulty. Try another selection or reload the archive."}</p><button className="arc-button" onClick={()=>{retry();reset(mode,difficulty,kind);}}>RETRY / RELOAD ARCHIVE ↗</button></div>}
   </Card>}
