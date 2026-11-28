@@ -696,7 +696,7 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
   if(mode!=="practice"||!boardSignature)return;
   const history=readRecentGridBoards();
   const historyLimit=data?.manifest.boardCount??GRID_VARIANT_TARGET*6;
-  try{localStorage.setItem("playground.grid.recent-boards.v1",JSON.stringify([...history.filter(value=>value!==boardSignature),boardSignature].slice(-historyLimit));}catch{/* practice remains usable without local storage */}
+  try{localStorage.setItem("playground.grid.recent-boards.v1",JSON.stringify([...history.filter(value=>value!==boardSignature),boardSignature].slice(-historyLimit)));}catch{/* practice remains usable without local storage */}
  },[mode,boardSignature,data?.manifest.boardCount]);
  const maxAttempts=GRID_ATTEMPTS[difficulty];
  const finish=(finalScore:number)=>{
