@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
-import {assignDistinctAnswers,canCompleteGridAfterPick} from "../src/footballGridCore.js";
+import {assignDistinctAnswers,canCompleteGridAfterPick,gridBoardHistoryKey} from "../src/footballGridCore.js";
 
 const sampleA={archiveId:"matcher-a"},sampleB={archiveId:"matcher-b"},sampleC={archiveId:"matcher-c"};
+const historyClue="PREM_EUROPE|arsenal,aston villa|barcelona,real madrid";
+if(gridBoardHistoryKey("EASY",historyClue)!=="EASY|"+historyClue)throw new Error("Grid history key is not using the catalogue clue signature verbatim.");
 const matching=assignDistinctAnswers([[sampleA,sampleB],[sampleA],[sampleB,sampleC]]);
 if(!matching||new Set(matching.map(player=>player.archiveId)).size!==3)throw new Error("Distinct-answer matcher failed its reallocation test.");
 if(assignDistinctAnswers([[sampleA],[sampleA]])!==null)throw new Error("Distinct-answer matcher accepted an impossible assignment.");
