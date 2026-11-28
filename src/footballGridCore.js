@@ -38,7 +38,7 @@ export function buildGridPuzzle(players,difficulty,kind,seed){
  const rowPool=rowKeys.slice(0,easy?120:180),colPool=colKeys.slice(0,180);let best=null;
  // Nation boards are built from nationality columns with at least four
  // Premier League clubs having two/three distinct eligible players each.
- const minCellCandidates=easy?3:2;
+ const minCellCandidates=easy?3:1;
  const eligibleNationPool=kind==="PREM_NATION"
   ?colPool.filter(nation=>rowPool.filter(row=>(clubNationPairs.get(row+"::"+nation)?.length??0)>=minCellCandidates).length>=4)
     .sort((a,b)=>easy?nationRarity(b)-nationRarity(a):nationRarity(a)-nationRarity(b))
