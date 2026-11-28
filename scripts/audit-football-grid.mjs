@@ -48,6 +48,7 @@ for(const board of data.boards){
     if(!distinct.includes(solution))throw new Error("The assigned solution is not a valid candidate: "+board.id+" / "+index);
     candidateRefs+=distinct.length;boardMin=Math.min(boardMin,distinct.length);boardMax=Math.max(boardMax,distinct.length);
   });
+  if(boardMin<2)throw new Error("Board contains a single-answer cell; every cell must have at least two valid players: "+board.id);
   if(boardMin<2)sparseBoards++;
   minCandidates=Math.min(minCandidates,boardMin);maxCandidates=Math.max(maxCandidates,boardMax);
   const clueSignature=board.kind+"|"+[...board.rows].map(x=>String(x).toLowerCase()).sort().join(",")+"|"+[...board.columns].map(x=>String(x).toLowerCase()).sort().join(",");
