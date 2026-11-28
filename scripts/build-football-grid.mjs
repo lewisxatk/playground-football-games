@@ -104,6 +104,7 @@ for(const difficulty of ["EASY","HARD"]){
   });
  }
 }
+const generatedAt=new Date().toISOString();
 const data={
   format:"playground-football-grid-catalogue-v1",
   source:manifest.source,
@@ -113,7 +114,6 @@ const data={
   dataLicence:manifest.licence,
   attribution:"OpenFootballBase-Data. Wikipedia-derived career text is CC BY-SA 4.0; Wikidata-derived fields are CC0.",
   archivePlayerCount:unique.length,
-  generatedAt:new Date().toISOString(),
   players:playerIndex,
   boards:allBoards
 };
@@ -127,16 +127,16 @@ const outputManifest={
   sourceReleaseUrl:data.sourceReleaseUrl,sourceAssetSha256:data.sourceAssetSha256,
   dataLicence:data.dataLicence,archivePlayerCount:unique.length,
   candidateDirectoryCount:playerIndex.length,boardCount:allBoards.length,
-  targetPerCombination,combinations,indexFile:file,indexSha256:sha256(dataText),
+  targetPerCombination,combinations,indexFile:file,indexSha256,
   indexBytes:Buffer.byteLength(dataText),generationPoolPlayers:players.length,
   ambiguousNamesExcluded,
-  generatedAt:data.generatedAt,
+  generatedAt,
   warnings:manifest.warnings??[]
 };
 fs.writeFileSync(path.join(outputDir,"manifest.json"),JSON.stringify(outputManifest,null,2)+"\n");
 const answerSetSignatures=new Set(allBoards.map(board=>board.clueSignature+"|"+board.answers.map(row=>row.map(cell=>cell.join(".")).join(",")).join(";")));
 const report={
-  generatedAt:data.generatedAt,source:data.source,release:data.sourceRelease,
+  generatedAt,source:data.source,release:data.sourceRelease,
   archivePlayers:unique.length,playerDirectoryEntries:playerIndex.length,
   generationPoolPlayers:players.length,ambiguousNamesExcluded,
   shardCount:shards.length,targetPerCombination,boardCount:allBoards.length,
