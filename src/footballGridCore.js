@@ -37,8 +37,17 @@ export function displayNationLabel(value){return nationLabel(value);}
 function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function shuffle(items,seed){const a=[...items],r=rng(seed);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const PREMIER_LEAGUE_CLUBS=new Set(["arsenal","aston villa","barnsley","birmingham city","blackburn rovers","blackpool","bolton wanderers","bournemouth","afc bournemouth","bradford city","brighton","brighton and hove albion","brighton hove albion","burnley","cardiff city","charlton athletic","chelsea","coventry city","crystal palace","derby county","everton","fulham","huddersfield town","hull city","ipswich town","leeds united","leicester city","liverpool","manchester city","manchester united","man city","man utd","middlesbrough","newcastle united","norwich city","nottingham forest","oldham athletic","portsmouth","queens park rangers","qpr","reading","sheffield united","sheffield wednesday","southampton","stoke city","sunderland","swansea city","tottenham hotspur","spurs","watford","west bromwich albion","west ham united","wigan athletic","wimbledon","wolverhampton wanderers","wolves"].map(clubKey));
+export function canCompleteGridAfterPick(cells,chosenCell,usedPlayerIds,chosenPlayerId){
+ if(!Array.isArray(cells)||chosenCell<0||chosenCell>=cells.length)return false;
+ const unavailable=new Set([...usedPlayerIds,String(chosenPlayerId)]);
+ const remaining=cells.filter((_,index)=>index!==chosenCell)
+  .map(cell=>cell.filter(player=>player?.archiveId&&!unavailable.has(String(player.archiveId))));
+ return assignDistinctAnswers(remaining)!==null;
+}
 export function assignDistinctAnswers(cells){
- if(cells.length!==16)return null;
+ if(!Array.isArray(cells))return null;
+ if(cells.length===0)return [];
+ if(cells.some(cell=>!Array.isArray(cell)))return null;
  const playerToCell=new Map(),cellToPlayer=Array(cells.length);
  const order=cells.map((c,i)=>({i,candidates:[...new Map(c.filter(p=>p?.archiveId).map(p=>[p.archiveId,p])).values()]})).sort((a,b)=>a.candidates.length-b.candidates.length);
  const assign=(cell,seen)=>{for(const player of order.find(entry=>entry.i===cell).candidates){const id=player.archiveId;if(seen.has(id))continue;seen.add(id);const previous=playerToCell.get(id);if(!previous||assign(previous.cell,seen)){playerToCell.set(id,{player,cell});cellToPlayer[cell]=player;return true;}}return false;};

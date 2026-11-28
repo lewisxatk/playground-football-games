@@ -520,6 +520,7 @@ At the end of every implementation update:
 - [x] Three formats: **PREM × PREM**, **PREM × EUROPE**, **PREM × NATIONS**.
 - [x] Two levels: Easy and Hard. Easy cells have at least three verified candidate players; Hard cells have at least two.
 - [x] One footballer can only fill one cell on a board; all sixteen assigned solutions have distinct archive IDs.
+- [x] Every accepted answer and hint is checked against the remaining intersections, so a locally valid pick cannot make it impossible to complete the board with sixteen distinct players.
 - [x] Correct answers lock the cell and award a rarity-weighted bonus; incorrect answers deduct points and consume an attempt.
 - [x] Hints reveal the assigned valid player with a score penalty; full solution review is available.
 - [x] Daily mode uses a deterministic UTC date seed; practice mode uses a separate random seed and recent-board history.

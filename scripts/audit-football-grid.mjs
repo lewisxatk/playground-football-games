@@ -1,6 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
+import {assignDistinctAnswers,canCompleteGridAfterPick} from "../src/footballGridCore.js";
+
+const sampleA={archiveId:"matcher-a"},sampleB={archiveId:"matcher-b"},sampleC={archiveId:"matcher-c"};
+const matching=assignDistinctAnswers([[sampleA,sampleB],[sampleA],[sampleB,sampleC]]);
+if(!matching||new Set(matching.map(player=>player.archiveId)).size!==3)throw new Error("Distinct-answer matcher failed its reallocation test.");
+if(assignDistinctAnswers([[sampleA],[sampleA]])!==null)throw new Error("Distinct-answer matcher accepted an impossible assignment.");
+if(!Array.isArray(assignDistinctAnswers([]))||assignDistinctAnswers([]).length!==0)throw new Error("Distinct-answer matcher does not handle a completed board.");
+const overlapCells=[[sampleA,sampleB],[sampleA],[sampleB,sampleC]];
+if(canCompleteGridAfterPick(overlapCells,0,[],sampleA.archiveId))throw new Error("Grid completion guard allowed a valid-looking pick that strands another cell.");
+if(!canCompleteGridAfterPick(overlapCells,0,[],sampleB.archiveId))throw new Error("Grid completion guard rejected a pick with a valid remaining assignment.");
 
 const root=path.resolve("public/data/football-grid");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));

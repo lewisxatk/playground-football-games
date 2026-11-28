@@ -7,6 +7,7 @@ import {
 import { ClubBadge, CountryFlag } from "./ClubBadge";
 import { useArchivePlayers } from "./useArchivePlayers";
 import { useFootballGridData, type GridArchivePlayer } from "./useFootballGridData";
+import { canCompleteGridAfterPick } from "./footballGridCore.js";
 import { useQuestionBank, makeQuestionRound, type QuizTier, type QuizQuestion, type QuestionBank } from "./questionBank";
 import { getWorldCupLineups } from "./tournamentNationData";
 import type { ArchiveGamePlayer, ArchiveCareerSpell, ArchiveGameStat } from "./careerFileData";
@@ -710,6 +711,10 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
    if(usedPlayerIds.includes(player.archiveId)){
     setGridNotice("You've already used that player. Each footballer can only fill one square.");return;
    }
+   if(!canCompleteGridAfterPick(puzzle.answers.flat(),active,usedPlayerIds,player.archiveId)){
+    setGridNotice("That player fits this square, but using them here would leave another square without a distinct player. Choose a different valid answer.");
+    setGuess("");return;
+   }
    const rarity=Math.min(150,Math.max(10,Math.round(150/Math.sqrt(accepted.length))));
    const next=[...opened,active];const nextScore=score+rarity;
    setValues(v=>v.map((x,i)=>i===active?player.name:x));
@@ -726,7 +731,16 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
  };
  const revealHint=()=>{
   if(active===null||!puzzle||finished||hintUsed.includes(active)||opened.includes(active))return;
-  const answer=puzzle.solutions[active];
+  const row=Math.floor(active/4),col=active%4;
+  const preferred=puzzle.solutions[active];
+  const candidates=[preferred,...puzzle.answers[row][col]];
+  const answer=[...new Map(candidates.map(player=>[player.archiveId,player])).values()]
+   .find(player=>!usedPlayerIds.includes(player.archiveId)&&
+    canCompleteGridAfterPick(puzzle.answers.flat(),active,usedPlayerIds,player.archiveId));
+  if(!answer){
+   setGridNotice("No unused distinct answer can safely reveal this square. Start a new grid.");
+   return;
+  }
   const next=[...opened,active];const nextScore=Math.max(0,score-100);
   setValues(v=>v.map((x,i)=>i===active?answer.name:x));
   setUsedPlayerIds(ids=>ids.includes(answer.archiveId)?ids:[...ids,answer.archiveId]);
