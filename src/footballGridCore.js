@@ -39,7 +39,7 @@ export function buildGridPuzzle(players,difficulty,kind,seed){
  // Nations need a different search direction: four obscure nations are
  // unlikely to share four PL clubs, while four major PL clubs often share
  // dozens of nationalities. Build nation boards from the club side first.
- const attempts=kind==="PREM_NATION"?12000:2400;
+ const attempts=kind==="PREM_NATION"?1200:600;
  for(let attempt=0;attempt<attempts;attempt++){
   let chosenRows=[],chosenCols=[];
   if(kind==="PREM_NATION"){
