@@ -3,7 +3,7 @@ export type GridKind = "PREM_PREM" | "PREM_EUROPE" | "PREM_NATION";
 export type GridCandidate = {archiveId:string;clubs:string[];nationality:string;name:string};
 export type GridPuzzle = {rows:string[];columns:string[];rowKind:"club";columnKind:"nation"|"club";answers:GridCandidate[][][];solutions:GridCandidate[];quality:number};
 export function assignDistinctAnswers<T extends {archiveId:string}>(cells:T[][]):T[]|null;
-export function canCompleteGridAfterPick<T extends {archiveId:string}>(cells:T[][],chosenCell:number,usedPlayerIds:string[],chosenPlayerId:string):boolean;
+export function canCompleteGridAfterPick<T extends {archiveId:string}>(cells:T[][],chosenCell:number,usedPlayerIds:string[],chosenPlayerId:string,completedCellIndices?:number[]):boolean;
 export function buildGridPuzzle(players:GridCandidate[],difficulty:GridDifficulty,kind:GridKind,seed:number):GridPuzzle|null;
 export function archiveSeedHash(value:string):number;
 export function displayNationLabel(value:string):string;
