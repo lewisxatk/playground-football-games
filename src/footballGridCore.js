@@ -11,15 +11,22 @@ export function assignDistinctAnswers(cells){
  for(const entry of order)if(!assign(entry.i,new Set()))return null;
  return cellToPlayer.every(Boolean)?cellToPlayer:null;
 }
+const gridIndexCache=new WeakMap();
 export function buildGridPuzzle(players,difficulty,kind,seed){
+ let index=gridIndexCache.get(players);
+ if(!index){
  const clubPlayers=new Map(),nationPlayers=new Map(),clubNames=new Map(),nationNames=new Map(),clubPairs=new Map(),clubNationPairs=new Map(),clubNeighbors=new Map();
  for(const player of players){
   const clubs=[...new Set((player.clubs??[]).filter(Boolean))],nation=player.nationality;
   if(nation&&nation!=="Unlisted"){const nk=normalise(nation);nationNames.set(nk,nation);const list=nationPlayers.get(nk)??[];list.push(player);nationPlayers.set(nk,list);}
   for(const club of clubs){const ck=clubKey(club);if(!ck)continue;clubNames.set(ck,club);const list=clubPlayers.get(ck)??[];list.push(player);clubPlayers.set(ck,list);
    if(nation&&nation!=="Unlisted"){const key=ck+"::"+normalise(nation),matches=clubNationPairs.get(key)??[];matches.push(player);clubNationPairs.set(key,matches);}}
-  if(kind!=="PREM_NATION")for(let a=0;a<clubs.length;a++)for(let b=a+1;b<clubs.length;b++){const ka=clubKey(clubs[a]),kb=clubKey(clubs[b]);if(!ka||!kb||ka===kb)continue;const key=[ka,kb].sort().join("::"),list=clubPairs.get(key)??[];list.push(player);clubPairs.set(key,list);const as=clubNeighbors.get(ka)??new Set();as.add(kb);clubNeighbors.set(ka,as);const bs=clubNeighbors.get(kb)??new Set();bs.add(ka);clubNeighbors.set(kb,bs);}
+  for(let a=0;a<clubs.length;a++)for(let b=a+1;b<clubs.length;b++){const ka=clubKey(clubs[a]),kb=clubKey(clubs[b]);if(!ka||!kb||ka===kb)continue;const key=[ka,kb].sort().join("::"),list=clubPairs.get(key)??[];list.push(player);clubPairs.set(key,list);const as=clubNeighbors.get(ka)??new Set();as.add(kb);clubNeighbors.set(ka,as);const bs=clubNeighbors.get(kb)??new Set();bs.add(ka);clubNeighbors.set(kb,bs);}
  }
+ index={clubPlayers,nationPlayers,clubNames,nationNames,clubPairs,clubNationPairs,clubNeighbors};
+ gridIndexCache.set(players,index);
+ }
+ const {clubPlayers,nationPlayers,clubNames,nationNames,clubPairs,clubNationPairs,clubNeighbors}=index;
  const easy=difficulty==="EASY",minPool=easy?3:1;
  const EUROPEAN_CLUBS=new Set(["ajax","psv","feyenoord","real madrid","barcelona","atletico madrid","athletic bilbao","sevilla","valencia","villarreal","bayern munich","borussia dortmund","bayer leverkusen","rb leipzig","schalke 04","juventus","inter","inter milan","ac milan","napoli","roma","lazio","paris saint-germain","psg","marseille","monaco","benfica","porto","sporting cp","celtic","rangers","galatasaray","fenerbahce","besiktas"].map(clubKey));
  const isPrem=key=>PREMIER_LEAGUE_CLUBS.has(clubKey(key)); const isEuropean=key=>EUROPEAN_CLUBS.has(clubKey(key));
