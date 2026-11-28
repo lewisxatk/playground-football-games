@@ -7,7 +7,7 @@ import {
 import { ClubBadge, CountryFlag } from "./ClubBadge";
 import { useArchivePlayers } from "./useArchivePlayers";
 import { useFootballGridData, type GridArchivePlayer } from "./useFootballGridData";
-import { canCompleteGridAfterPick } from "./footballGridCore.js";
+import { canCompleteGridAfterPick, gridBoardHistoryKey } from "./footballGridCore.js";
 import { useQuestionBank, makeQuestionRound, type QuizTier, type QuizQuestion, type QuestionBank } from "./questionBank";
 import { getWorldCupLineups } from "./tournamentNationData";
 import type { ArchiveGamePlayer, ArchiveCareerSpell, ArchiveGameStat } from "./careerFileData";
@@ -630,6 +630,7 @@ const GRID_LEVELS:GridDifficulty[]=["EASY","HARD"];
 const GRID_ATTEMPTS:Record<GridDifficulty,number>={EASY:8,HARD:5};
 const GRID_VARIANT_TARGET=260;
 type GridPuzzleView={
+ clueSignature:string;
  rows:string[];
  columns:string[];
  columnKind:"nation"|"club";
@@ -681,7 +682,7 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
   let options=variant;
   if(mode==="practice"){
    const recent=new Set(readRecentGridBoards());
-   const fresh=variant.filter(board=>!recent.has(difficulty+"|"+board.clueSignature));
+   const fresh=variant.filter(board=>!recent.has(gridBoardHistoryKey(difficulty,board.clueSignature)));
    if(fresh.length)options=fresh;
   }
   const board=options[seed%options.length];
@@ -689,9 +690,9 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
   const answers=board.answers.map(row=>row.map(cell=>cell.map(id=>byId.get(String(id))).filter((player):player is GridArchivePlayer=>Boolean(player))));
   const solutions=board.solutionIds.map(id=>byId.get(String(id))).filter((player):player is GridArchivePlayer=>Boolean(player));
   if(answers.length!==4||answers.some(row=>row.length!==4||row.some(cell=>cell.length===0))||solutions.length!==16)return null;
-  return {rows:board.rows,columns:board.columns,columnKind:board.columnKind,answers,solutions};
+  return {clueSignature:board.clueSignature,rows:board.rows,columns:board.columns,columnKind:board.columnKind,answers,solutions};
  },[data,playerPool,difficulty,kind,mode,seed]);
- const boardSignature=puzzle?difficulty+"|"+kind+"|"+[...puzzle.rows].map(normalise).sort().join(",")+"|"+[...puzzle.columns].map(normalise).sort().join(","):"";
+ const boardSignature=puzzle?gridBoardHistoryKey(difficulty,puzzle.clueSignature):"";
  useEffect(()=>{
   if(mode!=="practice"||!boardSignature)return;
   const history=readRecentGridBoards();
