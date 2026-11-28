@@ -21,7 +21,11 @@ const shards=manifest.shards.map(shard=>{
 });
 const unique=[...new Map(shards.flat().filter(p=>p?.id&&typeof p.name==="string"&&p.name.trim()).map(p=>[String(p.id),p])).values()];
 if(unique.length!==manifest.playerCount)throw new Error("Archive count mismatch: "+unique.length+" vs "+manifest.playerCount);
-const players=unique.map(p=>({...p,archiveId:String(p.id)}));
+const normalise=value=>String(value??"").toLocaleLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+const nameCounts=new Map();
+for(const player of unique){const key=normalise(player.name);nameCounts.set(key,(nameCounts.get(key)??0)+1);}
+const ambiguousNamesExcluded=unique.filter(player=>(nameCounts.get(normalise(player.name))??0)>1).length;
+const players=unique.filter(player=>(nameCounts.get(normalise(player.name))??0)===1).map(p=>({...p,archiveId:String(p.id)}));
 const targetPerCombination=300;
 const maxSeedAttempts=targetPerCombination*12;
 const combinations=[];
@@ -93,14 +97,17 @@ const data={
 };
 const outputDir=path.resolve("public/data/football-grid");
 fs.mkdirSync(outputDir,{recursive:true});
-const file="catalog-"+manifest.sourceAssetSha256.slice(0,12)+".json";
-fs.writeFileSync(path.join(outputDir,file),JSON.stringify(data));
+const dataText=JSON.stringify(data);
+const file="catalog-v1-"+manifest.sourceAssetSha256.slice(0,12)+".json";
+fs.writeFileSync(path.join(outputDir,file),dataText);
 const outputManifest={
   format:data.format,source:data.source,sourceRelease:data.sourceRelease,
   sourceReleaseUrl:data.sourceReleaseUrl,sourceAssetSha256:data.sourceAssetSha256,
   dataLicence:data.dataLicence,archivePlayerCount:unique.length,
   candidateDirectoryCount:playerIndex.length,boardCount:allBoards.length,
-  targetPerCombination,combinations,indexFile:file,
+  targetPerCombination,combinations,indexFile:file,indexSha256:sha256(dataText),
+  indexBytes:Buffer.byteLength(dataText),generationPoolPlayers:players.length,
+  ambiguousNamesExcluded,
   generatedAt:data.generatedAt,
   warnings:manifest.warnings??[]
 };
@@ -109,6 +116,7 @@ const answerSetSignatures=new Set(allBoards.map(board=>board.clueSignature+"|"+b
 const report={
   generatedAt:data.generatedAt,source:data.source,release:data.sourceRelease,
   archivePlayers:unique.length,playerDirectoryEntries:playerIndex.length,
+  generationPoolPlayers:players.length,ambiguousNamesExcluded,
   shardCount:shards.length,targetPerCombination,boardCount:allBoards.length,
   uniqueClueBoards:new Set(allBoards.map(board=>board.clueSignature)).size,
   uniqueBoardAnswerSets:answerSetSignatures.size,
