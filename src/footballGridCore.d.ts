@@ -5,4 +5,5 @@ export type GridPuzzle = {rows:string[];columns:string[];rowKind:"club";columnKi
 export function assignDistinctAnswers(cells:GridCandidate[][]):GridCandidate[]|null;
 export function buildGridPuzzle(players:GridCandidate[],difficulty:GridDifficulty,kind:GridKind,seed:number):GridPuzzle|null;
 export function archiveSeedHash(value:string):number;
+export function displayNationLabel(value:string):string;
 export function sampleStaticPlayers<T extends {id:string}>(allPlayers:T[],seed:string,limit?:number):(T&{archiveId:string})[];
