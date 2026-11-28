@@ -26,8 +26,8 @@ const nameCounts=new Map();
 for(const player of unique){const key=normalise(player.name);nameCounts.set(key,(nameCounts.get(key)??0)+1);}
 const ambiguousNamesExcluded=unique.filter(player=>(nameCounts.get(normalise(player.name))??0)>1).length;
 const players=unique.filter(player=>(nameCounts.get(normalise(player.name))??0)===1).map(p=>({...p,archiveId:String(p.id)}));
-const targetPerCombination=300;
-const maxSeedAttempts=targetPerCombination*12;
+const targetPerCombination=260;
+const maxSeedAttempts=targetPerCombination*5;
 const combinations=[];
 const allBoards=[];
 const playerIndex=unique.map(p=>({
@@ -98,7 +98,7 @@ const data={
 const outputDir=path.resolve("public/data/football-grid");
 fs.mkdirSync(outputDir,{recursive:true});
 const dataText=JSON.stringify(data);
-const file="catalog-v1-"+manifest.sourceAssetSha256.slice(0,12)+".json";
+const file="catalog-v1-"+sha256(dataText).slice(0,12)+".json";
 fs.writeFileSync(path.join(outputDir,file),dataText);
 const outputManifest={
   format:data.format,source:data.source,sourceRelease:data.sourceRelease,
