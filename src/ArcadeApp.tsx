@@ -6,7 +6,7 @@ import {
 } from "./playerData";
 import { ClubBadge, CountryFlag } from "./ClubBadge";
 import { useArchivePlayers } from "./useArchivePlayers";
-import { buildGridPuzzle } from "./footballGridCore.js";
+import { useFootballGridData, type GridArchivePlayer } from "./useFootballGridData";
 import { useQuestionBank, makeQuestionRound, type QuizTier, type QuizQuestion, type QuestionBank } from "./questionBank";
 import { getWorldCupLineups } from "./tournamentNationData";
 import type { ArchiveGamePlayer, ArchiveCareerSpell, ArchiveGameStat } from "./careerFileData";
@@ -627,16 +627,38 @@ type GridDifficulty="EASY"|"HARD";
 type GridKind="PREM_PREM"|"PREM_EUROPE"|"PREM_NATION";
 const GRID_LEVELS:GridDifficulty[]=["EASY","HARD"];
 const GRID_VARIANT_TARGET=250;
+type GridPuzzleView={
+ rows:string[];
+ columns:string[];
+ columnKind:"nation"|"club";
+ answers:GridArchivePlayer[][][];
+ solutions:GridArchivePlayer[];
+};
+function findGridPlayer(input:string,candidates:GridArchivePlayer[]):GridArchivePlayer|undefined{
+ const key=normalise(input);
+ if(!key)return undefined;
+ const exact=candidates.filter(player=>[player.name,player.fullName].some(value=>normalise(value)===key));
+ if(exact.length===1)return exact[0];
+ if(exact.length>1)return undefined;
+ const surnames=candidates.filter(player=>normalise(player.surname)===key);
+ return surnames.length===1?surnames[0]:undefined;
+}
+function readRecentGridBoards():string[]{
+ try{
+  const saved=JSON.parse(localStorage.getItem("playground.grid.recent-boards.v1")??"[]");
+  return Array.isArray(saved)?saved.filter((value):value is string=>typeof value==="string"):[];
+ }catch{return [];}
+}
 function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();
  const [difficulty,setDifficulty]=useState<GridDifficulty>("EASY");
  const [kind,setKind]=useState<GridKind>("PREM_NATION");
  const [values,setValues]=useState<string[]>(Array(16).fill(""));
+ const [usedPlayerIds,setUsedPlayerIds]=useState<string[]>([]);
  const [opened,setOpened]=useState<number[]>([]);
  const [active,setActive]=useState<number|null>(null);
  const [guess,setGuess]=useState("");
  const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));
- const [practiceRerolls,setPracticeRerolls]=useState(0);
  const [gridNotice,setGridNotice]=useState("");
  const [attempts,setAttempts]=useState(0);
  const [score,setScore]=useState(1000);
@@ -645,87 +667,99 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
  const [hintUsed,setHintUsed]=useState<number[]>([]);
  const done=account.daily[utcDay()]?.["football-grid"]!==undefined;
  const seed=mode==="daily"?hashSeed("GRID:"+utcDay()+":"+difficulty+":"+kind):hashSeed("GRID:practice:"+practiceSeed+":"+difficulty+":"+kind);
- // Grid intersections need a broader sample than quick single-player games:
- // four static shards (up to 3,200 players) materially improve sparse club links.
- const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,3200);
- const playerPool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer),[archivePlayers]);
- const puzzle=useMemo(()=>playerPool.length>=40?buildGridPuzzle(playerPool,difficulty,kind,seed):null,[playerPool,difficulty,kind,seed]);
- const boardSignature=puzzle?kind+"|"+[...puzzle.rows].map(normalise).sort().join(",")+"|"+[...puzzle.columns].map(normalise).sort().join(","):"";
+ const {data,loading,error,retry}=useFootballGridData();
+ const playerPool=data?.players??[];
+ const puzzle=useMemo<GridPuzzleView|null>(()=>{
+  if(!data)return null;
+  const variant=data.boards.filter(board=>board.difficulty===difficulty&&board.kind===kind);
+  if(!variant.length)return null;
+  let options=variant;
+  if(mode==="practice"){
+   const recent=new Set(readRecentGridBoards());
+   const fresh=variant.filter(board=>!recent.has(difficulty+"|"+board.clueSignature));
+   if(fresh.length)options=fresh;
+  }
+  const board=options[seed%options.length];
+  const byId=new Map(playerPool.map(player=>[player.archiveId,player]));
+  const answers=board.answers.map(row=>row.map(cell=>cell.map(id=>byId.get(String(id))).filter((player):player is GridArchivePlayer=>Boolean(player))));
+  const solutions=board.solutionIds.map(id=>byId.get(String(id))).filter((player):player is GridArchivePlayer=>Boolean(player));
+  if(answers.length!==4||answers.some(row=>row.length!==4||row.some(cell=>cell.length===0))||solutions.length!==16)return null;
+  return {rows:board.rows,columns:board.columns,columnKind:board.columnKind,answers,solutions};
+ },[data,playerPool,difficulty,kind,mode,seed]);
+ const boardSignature=puzzle?difficulty+"|"+kind+"|"+[...puzzle.rows].map(normalise).sort().join(",")+"|"+[...puzzle.columns].map(normalise).sort().join(","):"";
  useEffect(()=>{
-   if(mode!=="practice"||!boardSignature)return;
-   let history:string[]=[];
-   try{const saved=JSON.parse(localStorage.getItem("playground.grid.recent-boards.v1")??"[]");if(Array.isArray(saved))history=saved.filter((value):value is string=>typeof value==="string");}catch{/* private browsing or corrupt local history */}
-   if(history.includes(boardSignature)&&practiceRerolls<8){
-     setPracticeRerolls(value=>value+1);
-     setPracticeSeed(String(Math.floor(Math.random()*1e12)));
-     return;
-   }
-   try{localStorage.setItem("playground.grid.recent-boards.v1",JSON.stringify([...history.filter(value=>value!==boardSignature),boardSignature].slice(-GRID_VARIANT_TARGET)));}catch{/* practice remains playable without local history */}
-   if(practiceRerolls)setPracticeRerolls(0);
- },[mode,boardSignature,practiceRerolls]);
+  if(mode!=="practice"||!boardSignature)return;
+  const history=readRecentGridBoards();
+  try{localStorage.setItem("playground.grid.recent-boards.v1",JSON.stringify([...history.filter(value=>value!==boardSignature),boardSignature].slice(-GRID_VARIANT_TARGET)));}catch{/* practice remains usable without local storage */}
+ },[mode,boardSignature]);
  const maxAttempts=GRID_ATTEMPTS[difficulty];
  const finish=(finalScore:number)=>{
-   setFinished(true);setActive(null);
-   if(mode==="daily")onDaily("football-grid",Math.max(0,finalScore));
+  setFinished(true);setActive(null);
+  if(mode==="daily")onDaily("football-grid",Math.max(0,finalScore));
  };
  const check=()=>{
-   if(active===null||!guess.trim()||!puzzle||finished)return;
-   const row=Math.floor(active/4),col=active%4;
-   const accepted=puzzle.answers[row][col];
-   const player=archiveGuess(guess,accepted);
-   if(player){
-     if(opened.some(id=>values[id]&&normalise(values[id])===normalise(player.name))){
-       setGridNotice("You've already used that player. Each footballer can only fill one square.");return;
-     }
-     const rarity=Math.min(150,Math.max(10,Math.round(150/Math.sqrt(accepted.length))));
-     const next=[...opened,active];const nextScore=score+rarity;
-     setValues(v=>v.map((x,i)=>i===active?player.name:x));setOpened(next);setActive(null);setGuess("");setGridNotice("Correct — "+player.name+" fits both clues. +"+rarity+" points.");
-     setScore(nextScore);
-     if(next.length===16)finish(nextScore);
-   }else{
-     const nextAttempts=attempts+1;const nextScore=Math.max(0,score-50);
-     setAttempts(nextAttempts);setScore(nextScore);setGridNotice("That player doesn't fit both recorded clues. −50 points.");
-     setGuess("");
-     if(nextAttempts>=maxAttempts)finish(nextScore);
+  if(active===null||!guess.trim()||!puzzle||finished)return;
+  const row=Math.floor(active/4),col=active%4;
+  const accepted=puzzle.answers[row][col];
+  const player=findGridPlayer(guess,accepted);
+  if(player){
+   if(usedPlayerIds.includes(player.archiveId)){
+    setGridNotice("You've already used that player. Each footballer can only fill one square.");return;
    }
+   const rarity=Math.min(150,Math.max(10,Math.round(150/Math.sqrt(accepted.length))));
+   const next=[...opened,active];const nextScore=score+rarity;
+   setValues(v=>v.map((x,i)=>i===active?player.name:x));
+   setUsedPlayerIds(ids=>[...ids,player.archiveId]);
+   setOpened(next);setActive(null);setGuess("");setGridNotice("Correct — "+player.name+" fits both clues. +"+rarity+" points.");
+   setScore(nextScore);
+   if(next.length===16)finish(nextScore);
+  }else{
+   const nextAttempts=attempts+1;const nextScore=Math.max(0,score-50);
+   setAttempts(nextAttempts);setScore(nextScore);setGridNotice("That player doesn't fit both recorded clues. −50 points. Enter a full name when a surname is shared by more than one player.");
+   setGuess("");
+   if(nextAttempts>=maxAttempts)finish(nextScore);
+  }
  };
  const revealHint=()=>{
-   if(active===null||!puzzle||finished||hintUsed.includes(active)||opened.includes(active))return;
-   const answer=puzzle.solutions[active];
-   const next=[...opened,active];const nextScore=Math.max(0,score-100);
-   setValues(v=>v.map((x,i)=>i===active?answer.name:x));setOpened(next);setHintUsed(v=>[...v,active]);setScore(nextScore);setGridNotice("Revealed "+answer.name+" for −100 points.");setActive(null);
-   if(next.length===16)finish(nextScore);
+  if(active===null||!puzzle||finished||hintUsed.includes(active)||opened.includes(active))return;
+  const answer=puzzle.solutions[active];
+  const next=[...opened,active];const nextScore=Math.max(0,score-100);
+  setValues(v=>v.map((x,i)=>i===active?answer.name:x));
+  setUsedPlayerIds(ids=>ids.includes(answer.archiveId)?ids:[...ids,answer.archiveId]);
+  setOpened(next);setHintUsed(v=>[...v,active]);setScore(nextScore);setGridNotice("Revealed "+answer.name+" for −100 points.");setActive(null);
+  if(next.length===16)finish(nextScore);
  };
  const shareResult=async()=>{
-   const summary="PLAYGROUND FOOTBALL GRID · "+difficulty+" · "+({PREM_PREM:"PREM × PREM",PREM_EUROPE:"PREM × EUROPE",PREM_NATION:"PREM × NATIONS"}[kind])+" · "+opened.length+"/16 cells · "+score+" points";
-   try{if(navigator.share)await navigator.share({title:"PLAYGROUND Football Grid",text:summary});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(summary);setGridNotice("Your grid result has been copied to the clipboard.");}}
-   catch{/* sharing may be cancelled */}
+  const summary="PLAYGROUND FOOTBALL GRID · "+difficulty+" · "+({PREM_PREM:"PREM × PREM",PREM_EUROPE:"PREM × EUROPE",PREM_NATION:"PREM × NATIONS"}[kind])+" · "+opened.length+"/16 cells · "+score+" points";
+  try{if(navigator.share)await navigator.share({title:"PLAYGROUND Football Grid",text:summary});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(summary);setGridNotice("Your grid result has been copied to the clipboard.");}}
+  catch{/* sharing may be cancelled */}
  };
  const reset=(newMode:Mode=mode,newDifficulty:GridDifficulty=difficulty,newKind:GridKind=kind)=>{
-   setValues(Array(16).fill(""));setOpened([]);setActive(null);setGuess("");setGridNotice("");setAttempts(0);setScore(1000);setFinished(false);setShowSolutions(false);setHintUsed([]);
-   if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
-   setDifficulty(newDifficulty);setKind(newKind);
+  setValues(Array(16).fill(""));setUsedPlayerIds([]);setOpened([]);setActive(null);setGuess("");setGridNotice("");setAttempts(0);setScore(1000);setFinished(false);setShowSolutions(false);setHintUsed([]);
+  if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
+  setDifficulty(newDifficulty);setKind(newKind);
  };
- const usedNames=new Set(values.filter(Boolean).map(normalise));
- const suggestions=guess.trim().length>=2?playerPool.filter(p=>!usedNames.has(normalise(p.name))&&normalise(p.name).includes(normalise(guess))).sort((a,b)=>Number(!normalise(a.name).startsWith(normalise(guess)))-Number(!normalise(b.name).startsWith(normalise(guess)))||a.name.localeCompare(b.name)):[];
+ const query=normalise(guess);
+ const activeCandidates=active!==null&&puzzle?puzzle.answers[Math.floor(active/4)][active%4]:[];
+ const suggestions=query.length>=2?activeCandidates.filter(player=>!usedPlayerIds.includes(player.archiveId)&&[player.name,player.fullName,player.surname].some(value=>normalise(value).includes(query)))
+  .sort((a,b)=>Number(!normalise(a.name).startsWith(query))-Number(!normalise(b.name).startsWith(query))||a.name.localeCompare(b.name)):[];
  return <Frame account={account} game="football-grid" eyebrow="THE EDITORIAL FOOTBALL PUZZLE / 4 × 4" title="FOOTBALL GRID." description="English Premier League clubs against each other, Europe’s biggest sides or international nations. Past and present players. Sixteen different footballers." number="07" mode={mode} setMode={m=>{setMode(m);reset(m);}}>
- {done&&mode==="daily"?<Success title="TODAY'S GRID IS COMPLETE." detail="Your daily result is saved. Play unlimited practice for a fresh board." button="PRACTICE GRID" onAgain={()=>{setMode("practice");reset("practice");}}/>:
+ {done&&mode==="daily"?<Success title="TODAY'S GRID IS COMPLETE." detail="Your daily result is saved. Play unlimited practice from the full archive board catalogue." button="PRACTICE GRID" onAgain={()=>{setMode("practice");reset("practice");}}/>:
   <Card className="grid-game grid-editorial">
-   <div className="grid-editorial-hero"><div><small>THE FOOTBALL KNOWLEDGE TEST</small><h2>FOOTBALL GRID <em>4 × 4</em></h2><p>CONNECT THE CLUBS AND NATIONS</p></div><span className="grid-hero-mark">PG / 07<br/>{GRID_VARIANT_TARGET}+ BOARD TARGET</span></div>
+   <div className="grid-editorial-hero"><div><small>THE FOOTBALL KNOWLEDGE TEST</small><h2>FOOTBALL GRID <em>4 × 4</em></h2><p>CONNECT THE CLUBS AND NATIONS</p></div><span className="grid-hero-mark">PG / 07<br/>300 VERIFIED BOARDS<br/>PER VARIANT</span></div>
    <div className="grid-mode-row"><button className={kind==="PREM_PREM"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_PREM")}>PREM × PREM</button><button className={kind==="PREM_EUROPE"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_EUROPE")}>PREM × EUROPE</button><button className={kind==="PREM_NATION"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_NATION")}>PREM × NATIONS</button></div>
    <div className="grid-difficulty">{GRID_LEVELS.map(level=><button key={level} className={difficulty===level?"active":""} onClick={()=>reset(mode,level,kind)}>{level==="EASY"?"EASY / STANDARD":"HARD"}</button>)}</div><p className="arc-muted">{difficulty==="EASY"?"Familiar Premier League clubs and well-known players from across the full career archive.":"Harder-to-spot past and present Premier League players, with rarer European and international links."}</p>
-   <div className="grid-editorial-stats"><span><small>SCORE</small><b>{score.toLocaleString("en-GB")} PTS</b></span><span><small>ATTEMPTS</small><b>{attempts}/{maxAttempts}</b></span><span><small>CELLS</small><b>{opened.length}/16</b></span><span><small>RARITY</small><b>SCORING ON</b></span></div>
-   {loading&&playerPool.length===0?<div className="grid-loading"><motion.div animate={{rotate:360}} transition={{duration:1.5,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>BUILDING YOUR GRID</b><span>Checking all sixteen intersections against the player archive.</span></div>:
-    puzzle?<>     <div className="grid-editorial-entry">{active!==null?<><div><small>SELECTED INTERSECTION</small><b>{puzzle.rows[Math.floor(active/4)]} × {puzzle.columns[active%4]}</b></div><input value={guess} onChange={e=>setGuess(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")check();}} placeholder="Type a player's name…" autoComplete="off"/>{suggestions.length>0&&<div className="grid-autocomplete">{suggestions.map(p=><button key={p.archiveId} type="button" onClick={()=>setGuess(p.name)}>{p.name}<small>{p.nationality} · {p.club}</small></button>)}</div>}<button className="arc-button" onClick={check} disabled={!guess.trim()}>SUBMIT ↗</button><button className="arc-quiet" onClick={revealHint}>HINT −100</button></>:<p>SELECT ANY EMPTY SQUARE TO START · PLAYER SEARCH APPEARS HERE</p>}</div>
+   <div className="grid-editorial-stats"><span><small>SCORE</small><b>{score.toLocaleString("en-GB")} PTS</b></span><span><small>ATTEMPTS</small><b>{attempts}/{maxAttempts}</b></span><span><small>CELLS</small><b>{opened.length}/16</b></span><span><small>ARCHIVE</small><b>{data?data.manifest.archivePlayerCount.toLocaleString("en-GB")+" PLAYERS":"LOADING"}</b></span></div>
+   {loading&&!data?<div className="grid-loading"><motion.div animate={{rotate:360}} transition={{duration:1.5,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>OPENING THE FULL PLAYER ARCHIVE</b><span>Loading the compact, pre-verified grid catalogue built from all {data?.manifest.archivePlayerCount??"60,711"} source players. The 300 MB raw shard set is not sent to your phone.</span></div>:
+    puzzle?<><div className="grid-editorial-entry">{active!==null?<><div><small>SELECTED INTERSECTION · {activeCandidates.length} VALID ARCHIVE ANSWERS</small><b>{puzzle.rows[Math.floor(active/4)]} × {puzzle.columns[active%4]}</b></div><input value={guess} onChange={e=>setGuess(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")check();}} placeholder="Type a player's name…" autoComplete="off"/>{suggestions.length>0&&<div className="grid-autocomplete">{suggestions.map(player=><button key={player.archiveId} type="button" onClick={()=>setGuess(player.name)}>{player.name}<small>{player.nationality||"Nationality not listed"} · {player.club||"Club not listed"}</small></button>)}</div>}<button className="arc-button" onClick={check} disabled={!guess.trim()}>SUBMIT ↗</button><button className="arc-quiet" onClick={revealHint}>HINT −100</button></>:<p>SELECT ANY EMPTY SQUARE TO START · PLAYER SEARCH APPEARS HERE</p>}</div>
      <div className="grid-editorial-board"><div className="grid-corner">PLAYER<br/>↓</div>{puzzle.columns.map(column=><div className="grid-col-head" key={column}>{puzzle.columnKind==="nation"?<CountryFlag name={column}/>:<ClubBadge name={column} size={30}/>}<span>{column}</span></div>)}{puzzle.rows.map((row,ri)=><Fragment key={row}><div className="grid-row-head"><ClubBadge name={row} size={32}/><span>{row}</span></div>{puzzle.columns.map((column,ci)=>{const id=ri*4+ci;const doneCell=opened.includes(id);const count=puzzle.answers[ri][ci].length;return <button key={id} className={"grid-cell "+(doneCell?"filled ":"")+(active===id?"active":"")} disabled={doneCell||finished} onClick={()=>{setActive(id);setGuess("");setGridNotice("");}}><small>{puzzle.rows[ri]} × {column}</small><b>{values[id]||"?"}</b>{doneCell&&<i>{Math.min(150,Math.max(10,Math.round(150/Math.sqrt(count))))} PTS</i>}</button>;})}</Fragment>)}</div>
-
      {gridNotice&&<div className="arc-feedback"><b>{gridNotice.startsWith("Correct")?"CORRECT ANSWER":"GRID UPDATE"}</b><p>{gridNotice}</p></div>}
      <div className="grid-editorial-actions"><button onClick={()=>setShowSolutions(v=>!v)}>SOLUTIONS / {showSolutions?"HIDE":"REVEAL"}</button><button onClick={()=>{if(active!==null)revealHint();else setGridNotice("Select an empty square first to reveal its answer.");}}>HINT</button><button onClick={shareResult}>SHARE RESULT ↗</button><button onClick={()=>reset(mode,difficulty,kind)}>NEW GRID ↻</button></div>
-     {showSolutions&&<div className="grid-solution-list"><b>VALID ANSWERS FOR THIS GRID</b>{puzzle.solutions.map((p,i)=><div key={i}><b>{p.name}</b><small>{puzzle.rows[Math.floor(i/4)]} × {puzzle.columns[i%4]}</small></div>)}</div>}
+     {showSolutions&&<div className="grid-solution-list"><b>VALID ASSIGNED ANSWERS FOR THIS GRID</b>{puzzle.solutions.map((player,i)=><div key={i}><b>{player.name}</b><small>{puzzle.rows[Math.floor(i/4)]} × {puzzle.columns[i%4]}</small></div>)}</div>}
      {finished&&<div className="arc-feedback"><b>{opened.length===16?"GRID COMPLETE":"TIME TO REVIEW THE GRID"}</b><p>{opened.length}/16 cells · {attempts} wrong attempts · {score} points</p><button className="arc-button" onClick={()=>setShowSolutions(true)}>REVEAL ALL ANSWERS ↗</button><button className="arc-quiet" onClick={()=>reset("practice",difficulty,kind)}>NEW PRACTICE GRID</button></div>}
-     <p className="arc-muted">Only players in the loaded archive sample are accepted. Search checks the full loaded player pool, including past and present players with recorded career clubs. A real-world career link missing from this sample will not count. Every displayed solution is checked against both clues, and each player can fill only one square.</p>
+     <p className="arc-muted">Every answer list and all sixteen assigned solutions are built from the full {data?.manifest.archivePlayerCount.toLocaleString("en-GB")}‑player archive. The search menu includes every non-ambiguous player match for the selected square, not a random sample. Each player has a stable archive ID and can fill only one cell. Source release: {data?.manifest.sourceRelease}. Career links and nationality are shown as recorded; missing or ambiguous names are not guessed.</p>
     </>:
-    <div className="arc-feedback"><b>{error?"PLAYER ARCHIVE UNAVAILABLE":"NO VALID 4×4 GRID IN THIS DRAW"}</b><p>{error||"The current sampled archive could not produce sixteen answerable intersections with distinct players. Try the other difficulty or grid type."}</p><button className="arc-button" onClick={()=>{retry();reset(mode,difficulty,kind);}}>RETRY / NEW DRAW ↗</button></div>}
+    <div className="arc-feedback"><b>{error?"PLAYER ARCHIVE UNAVAILABLE":"NO VERIFIED GRID FOR THIS FORMAT"}</b><p>{error||"The full-archive catalogue does not contain a verified board for this format and difficulty. Try another selection or reload the archive."}</p><button className="arc-button" onClick={()=>{retry();reset(mode,difficulty,kind);}}>RETRY / RELOAD ARCHIVE ↗</button></div>}
   </Card>}
  </Frame>;
 }
