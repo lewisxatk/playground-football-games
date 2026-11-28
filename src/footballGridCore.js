@@ -62,12 +62,17 @@ export function buildGridPuzzle(players,difficulty,kind,seed){
  if(!index){
  const clubPlayers=new Map(),nationPlayers=new Map(),clubNames=new Map(),nationNames=new Map(),clubPairs=new Map(),clubNationPairs=new Map(),clubNeighbors=new Map();
  for(const player of players){
-  const clubs=[...new Set((player.clubs??[]).filter(Boolean))],rawNation=player.nationality;
+  const rawClubs=[...new Set((player.clubs??[]).filter(Boolean))];
+  const clubs=[...new Set(rawClubs.map(clubKey).filter(Boolean))],rawNation=player.nationality;
   const nation=rawNation&&rawNation!=="Unlisted"?nationLabel(rawNation):"";
   if(nation){const nk=normalise(nation);nationNames.set(nk,nation);const list=nationPlayers.get(nk)??[];list.push(player);nationPlayers.set(nk,list);}
-  for(const club of clubs){const ck=clubKey(club);if(!ck)continue;clubNames.set(ck,club);const list=clubPlayers.get(ck)??[];list.push(player);clubPlayers.set(ck,list);
-   if(nation){const key=ck+"::"+normalise(nation),matches=clubNationPairs.get(key)??[];matches.push(player);clubNationPairs.set(key,matches);}}
-  for(let a=0;a<clubs.length;a++)for(let b=a+1;b<clubs.length;b++){const ka=clubKey(clubs[a]),kb=clubKey(clubs[b]);if(!ka||!kb||ka===kb)continue;const key=[ka,kb].sort().join("::"),list=clubPairs.get(key)??[];list.push(player);clubPairs.set(key,list);const as=clubNeighbors.get(ka)??new Set();as.add(kb);clubNeighbors.set(ka,as);const bs=clubNeighbors.get(kb)??new Set();bs.add(ka);clubNeighbors.set(kb,bs);}
+  for(const ck of clubs){
+   const display=rawClubs.filter(club=>clubKey(club)===ck).sort((a,b)=>b.length-a.length)[0]??ck;
+   if(!clubNames.has(ck)||display.length>(clubNames.get(ck)?.length??0))clubNames.set(ck,display);
+   const list=clubPlayers.get(ck)??[];list.push(player);clubPlayers.set(ck,list);
+   if(nation){const key=ck+"::"+normalise(nation),matches=clubNationPairs.get(key)??[];matches.push(player);clubNationPairs.set(key,matches);}
+  }
+  for(let a=0;a<clubs.length;a++)for(let b=a+1;b<clubs.length;b++){const ka=clubs[a],kb=clubs[b];if(!ka||!kb||ka===kb)continue;const key=[ka,kb].sort().join("::"),list=clubPairs.get(key)??[];list.push(player);clubPairs.set(key,list);const as=clubNeighbors.get(ka)??new Set();as.add(kb);clubNeighbors.set(ka,as);const bs=clubNeighbors.get(kb)??new Set();bs.add(ka);clubNeighbors.set(kb,bs);}
  }
  index={clubPlayers,nationPlayers,clubNames,nationNames,clubPairs,clubNationPairs,clubNeighbors};
  gridIndexCache.set(players,index);
