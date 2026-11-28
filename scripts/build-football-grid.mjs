@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
-import {buildGridPuzzle,archiveSeedHash,gridGenerationDiagnostics} from "../src/footballGridCore.js";
+import {buildGridPuzzle,archiveSeedHash,gridGenerationDiagnostics,displayNationLabel} from "../src/footballGridCore.js";
 
 const root=path.resolve("public/data/player-shards");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
@@ -55,7 +55,7 @@ const playerIndex=unique.map(p=>({
   id:String(p.id),
   name:p.name.trim(),
   fullName:typeof p.fullName==="string"?p.fullName.trim():"",
-  nationality:typeof p.nationality==="string"?p.nationality:"",
+  nationality:typeof p.nationality==="string"?displayNationLabel(p.nationality):"",
   club:typeof p.currentClub==="string"?p.currentClub:""
 }));
 const results=[];
