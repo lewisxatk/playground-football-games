@@ -531,7 +531,7 @@ At the end of every implementation update:
 - [x] Generation pool: **57,551 players** after excluding 3,160 ambiguous duplicate-name identities; ambiguous names are not silently accepted as separate people.
 - [x] Build-time generation creates **1,560 unique boards**: 260 for each of the six format/difficulty combinations.
 - [x] Automated audit verifies all sixteen intersections, known player IDs, distinct assigned solutions, candidate validity and unique clue/answer sets.
-- [x] Latest verified audit: 1,560/1,560 unique clue boards and answer sets; 204,940 candidate references; minimum two candidates in every cell, three in Easy and two in Hard; zero single-answer cells. Catalogue size: 10,397,167 bytes.
+- [x] Latest verified audit: 1,560/1,560 unique clue boards and answer sets; 204,940 candidate references; minimum two candidates in every cell, three in Easy and two in Hard; zero single-answer cells. Catalogue size: 10,534,907 bytes; the asset URL is content-hashed so immutable caching cannot serve a stale catalogue after a data/code change.
 - [x] Catalogue is a compact, versioned static JSON asset (about 10.2 MB in the verified build), generated during the site build and loaded only when Football Grid is opened. The raw ~300 MB shard collection is not downloaded to the player's phone.
 - [x] Runtime autocomplete is scoped to the selected intersection and searches every valid candidate for that cell; it is not limited to a 3,200-player sample or a seven-result dropdown.
 - [x] Player selection and answer checking use stable archive IDs, not names alone.
@@ -545,8 +545,8 @@ At the end of every implementation update:
 
 ### Build and acceptance
 - [x] CI generates the question bank before data validation, generates the Football Grid catalogue, runs TypeScript, runs the production Vite build and audits the generated catalogue.
-- [x] Final verified CI: [run 46155531430](https://github.com/lewisxatk/playground-football-games/actions/runs/46155531430) — question/data validation, full-archive catalogue generation, TypeScript, production Vite build and grid audit all passed.
-- [x] Final CI rerun after nation-label and club-alias normalization passed on commit `0933a7f6c35b73336b8e58ae223c810f69eaf887`.
+- [x] Final verified CI: [run 46155920685](https://github.com/lewisxatk/playground-football-games/actions/runs/46155920685) — question/data validation, full-archive catalogue generation, TypeScript, production Vite build and grid audit all passed.
+- [x] Final CI rerun after nation-label and club-alias normalization passed on commit `95aa69cd2d87f8e752d7a56381bcc9aac5322e92`.
 - [ ] Manual desktop browser acceptance: test all six variants, answer suggestions, duplicate-player rejection, hints, scoring, solutions, share, daily completion and practice resets.
 - [ ] Manual iPhone Safari acceptance: verify the 4×4 board fits, autocomplete scroll/tap works, no keyboard overlap, and the ~10 MB catalogue loads without freezing or excessive memory use.
 - [ ] Visual QA: verify real club badges and mapped nation flags/labels, including fallback rendering for unsupported teams/countries.
