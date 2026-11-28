@@ -39,10 +39,19 @@ export function buildGridPuzzle(players,difficulty,kind,seed){
  // Nation boards are built from nationality columns with at least four
  // Premier League clubs having two/three distinct eligible players each.
  const minCellCandidates=easy?3:1;
- const eligibleNationPool=kind==="PREM_NATION"
-  ?colPool.filter(nation=>rowPool.filter(row=>(clubNationPairs.get(row+"::"+nation)?.length??0)>=minCellCandidates).length>=4)
-    .sort((a,b)=>easy?nationRarity(b)-nationRarity(a):nationRarity(a)-nationRarity(b))
-  :[];
+ const nationCoverage=new Map();
+ if(kind==="PREM_NATION"){
+  for(const nation of colPool){
+   const rows=rowPool.filter(row=>(clubNationPairs.get(row+"::"+nation)?.length??0)>=minCellCandidates);
+   if(rows.length>=4)nationCoverage.set(nation,rows.length);
+  }
+ }
+ const allEligibleNations=[...nationCoverage.keys()];
+ const coverageFloor=Math.max(8,Math.ceil(rowPool.length*.45));
+ const wellConnectedNations=allEligibleNations.filter(nation=>(nationCoverage.get(nation)??0)>=coverageFloor);
+ const eligibleNationPool=(wellConnectedNations.length>=4?wellConnectedNations:allEligibleNations)
+  .sort((a,b)=>(nationCoverage.get(b)??0)-(nationCoverage.get(a)??0)||
+    (easy?nationRarity(b)-nationRarity(a):nationRarity(a)-nationRarity(b)));
  const attempts=kind==="PREM_NATION"?1200:600;
  for(let attempt=0;attempt<attempts;attempt++){
   let chosenRows=[],chosenCols=[];
