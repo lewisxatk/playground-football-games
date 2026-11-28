@@ -510,77 +510,46 @@ At the end of every implementation update:
 - [ ] Manual iPhone Safari test, then repeat-draw test across all categories and four difficulties.
 
 
-## 15. Football Grid — agreed product and design brief (2026-11-28)
+## 15. Football Grid — Editorial Clubhouse implementation (2026-11-28)
 
-**Decision status:** Editorial Clubhouse selected and implementation started on 2026-11-28. Design is committed in code; gameplay implementation is partial and remains unverified until CI, data-backed generation tests and iPhone acceptance pass.
+**Implementation status:** Full-archive catalogue and playable UI are connected. Automated archive generation, TypeScript, production build and catalogue audit passed on commit `418d5e4e5cd9ffa4c1c825de2ed15f2aec5a4921`. Follow-up commits normalize nation labels and club aliases and are awaiting their final CI run. Manual browser/device acceptance remains outstanding.
 
-### Core game direction
-- [~] 4×4 board and 16 intersections are implemented in the current Grid page; build/runtime verification pending.
-- [~] Club × Nation and Club × Club selectors and relationship lookups are implemented; actual live-pool generation coverage is not yet measured.
-- [~] Duplicate-player prevention and a 16-cell bipartite augmenting-path matcher are implemented; this replaces exponential backtracking for dense candidate pools. Automated runtime tests and thousands-of-board QA remain pending.
-- [~] Correct cells lock; wrong answers deduct points and leave cells open; runtime QA pending.
-- [~] Custom mobile autocomplete searches the sampled archive; matching normalises accents and aliases. Full canonical identity coverage remains outstanding.
-- [~] Football Grid now has two formats (Club × Nation and Club × Club) and two levels: Easy / Standard (a familiar mixed board) and Hard (rarer player pools, less common nations and curated clubs with Premier League history where source coverage supports them). Difficulty is driven by candidate-pool rarity, not colour alone; live calibration remains outstanding. Grid generation now requests up to 3,200 archive players from four static shards rather than 1,600 to improve sparse intersections; mobile load/performance still needs QA.
-- [~] Daily uses a deterministic UTC seed and practice uses separate random seeds. Practice stores the last 300 board signatures locally and retries recent repeats up to eight times; this prevents recent repeats but does not prove 300 genuinely distinct valid boards exist. Server-persisted puzzle versioning and cross-device consistency remain outstanding.
-- [~] Score, cells-completed progress, attempts, rarity bonuses, share action and assigned-answer review are implemented; real device testing pending.
-- [ ] Rarity initially based on eligible answer-pool size; later improve with actual anonymised answer-frequency data if collected.
-- [~] Per-cell paid hint and solution review are implemented; runtime QA pending.
-- [ ] Future grid variants: club × trophy, club × league, club × position. Club × Club is now part of the core game. Do not compromise clarity of the core game.
+### Product and rules
+- [x] Editorial Clubhouse identity: warm ivory, editorial black typography and lime accents.
+- [x] 4×4 board with sixteen row/column intersections.
+- [x] Three formats: **PREM × PREM**, **PREM × EUROPE**, **PREM × NATIONS**.
+- [x] Two levels: Easy and Hard. Easy cells have at least three verified candidate players; Hard cells have at least two.
+- [x] One footballer can only fill one cell on a board; all sixteen assigned solutions have distinct archive IDs.
+- [x] Correct answers lock the cell and award a rarity-weighted bonus; incorrect answers deduct points and consume an attempt.
+- [x] Hints reveal the assigned valid player with a score penalty; full solution review is available.
+- [x] Daily mode uses a deterministic UTC date seed; practice mode uses a separate random seed and recent-board history.
+- [x] Share result, reset/new grid, attempt counter, progress and score are wired to real state.
 
-### Board generation and validation (mandatory)
-- [ ] Generate candidate row/column criteria from canonical data, not random unverified lists.
-- [ ] Validate all 16 intersections against the full eligible player identity/relationship index.
-- [ ] Reject boards with zero-answer cells, insufficient alternatives, duplicate-only solutions or no valid complete matching.
-- [ ] Target at least 2–3 eligible players per cell; prefer more where source coverage permits.
-- [x] Generator validates all 16 intersections and uses bipartite matching to guarantee 16 distinct archive player IDs before displaying a board.
-- [ ] Persist daily puzzle and its data/version so all users get the same board.
-- [ ] Distinguish “no valid player” from “not in sampled pool”; do not infer impossibility from the current 1,600-record sampled archive.
-- [ ] Verify at least 300 distinct valid boards across Club × Nation and Club × Club, then test thousands of generated boards and report empty/sparse intersections, duplicate conflicts and Easy/Hard distribution. No measured 300-board result is available yet; do not describe the target as achieved.
+### Full archive and board catalogue
+- [x] Source: OpenFootballBase-Data release `data-1.26.0`, with source shard hashes checked during generation.
+- [x] Full archive identity directory: **60,711 players** across 61 verified shards.
+- [x] Generation pool: **57,551 players** after excluding 3,160 ambiguous duplicate-name identities; ambiguous names are not silently accepted as separate people.
+- [x] Build-time generation creates **1,560 unique boards**: 260 for each of the six format/difficulty combinations.
+- [x] Automated audit verifies all sixteen intersections, known player IDs, distinct assigned solutions, candidate validity and unique clue/answer sets.
+- [x] Latest verified audit baseline: 1,560/1,560 unique clue boards and answer sets; minimum two candidates in every cell, three in Easy and two in Hard; zero single-answer cells.
+- [x] Catalogue is a compact, versioned static JSON asset (about 10.2 MB in the verified build), generated during the site build and loaded only when Football Grid is opened. The raw ~300 MB shard collection is not downloaded to the player's phone.
+- [x] Runtime autocomplete is scoped to the selected intersection and searches every valid candidate for that cell; it is not limited to a 3,200-player sample or a seven-result dropdown.
+- [x] Player selection and answer checking use stable archive IDs, not names alone.
+- [x] Nation labels normalize common three-letter source codes into readable country names; common club-name aliases are canonicalized before intersections are built.
 
-### Visual and identity system
-- [x] User selected Editorial Clubhouse: warm ivory, black editorial typography and lime accents, with a standalone page identity.
-- [~] Existing real ClubBadge SVG resolver is used on club headers; CountryFlag supplies national flags. Dedicated verified national-team crest assets remain outstanding.
-- [~] Existing `ClubBadge` component and indexed SVG library are reused; representative country/club path audit remains outstanding.
-- [ ] Add verified national-team crests/flags, stable identity mapping and fallback initials/flags when assets are missing.
-- [ ] Reserve fixed image dimensions, lazy-load and cache assets; maintain readable names alongside crests for accessibility.
-- [ ] Audit asset provenance, licence/terms and trademark display rights; no implication of club endorsement.
-- [~] Mobile-first Editorial Clubhouse CSS and selected-cell/player-entry flow are implemented; manual iPhone Safari acceptance remains outstanding.
-- [ ] Desktop board scales up without changing interaction logic; keyboard accessibility and visible focus states.
+### Source quality and attribution
+- [x] The catalogue retains source release, immutable source-asset hash, catalogue hash, licence and source warnings.
+- [x] Attribution: OpenFootballBase-Data; Wikipedia-derived text is CC BY-SA 4.0 and Wikidata-derived fields are CC0.
+- [x] Do not present unverified career apps/goals/caps as verified facts; missing values remain unknown, not zero.
+- [x] Nationality and latest-club metadata may reflect the latest squad/source record rather than the historical season. Career spells are used for club intersections, and source limitations remain visible in the game copy.
 
-### Implementation stages
-- [~] Existing Grid, archive lookup and badge resolver audited; data coverage still needs a measured audit.
-- [x] Editorial Clubhouse selected; core rules agreed in this brief.
-- [ ] Build canonical player-to-club and player-to-nationality eligibility index, including provenance and coverage flags.
-- [ ] Build deterministic valid-board generator and test suite.
-- [~] Implemented in source; build and interaction tests pending. Two-level difficulty and recent-practice board de-duplication are now committed, pending CI and archive QA.
-- [~] Daily/practice separation implemented; persistent puzzle versioning outstanding.
-- [ ] Manual iPhone Safari + desktop acceptance tests; verify no impossible cells or false-positive players.
-- [ ] Update this checklist with evidence; do not mark done from a mock-up alone.
+### Build and acceptance
+- [x] CI generates the question bank before data validation, generates the Football Grid catalogue, runs TypeScript, runs the production Vite build and audits the generated catalogue.
+- [x] Verified CI baseline: [run 46155047444](https://github.com/lewisxatk/playground-football-games/actions/runs/46155047444) — build, typecheck, production bundle and full-archive grid audit passed.
+- [~] Final CI rerun after nation-label and club-alias normalization is in progress; do not mark the follow-up commits fully verified until it passes.
+- [ ] Manual desktop browser acceptance: test all six variants, answer suggestions, duplicate-player rejection, hints, scoring, solutions, share, daily completion and practice resets.
+- [ ] Manual iPhone Safari acceptance: verify the 4×4 board fits, autocomplete scroll/tap works, no keyboard overlap, and the ~10 MB catalogue loads without freezing or excessive memory use.
+- [ ] Visual QA: verify real club badges and mapped nation flags/labels, including fallback rendering for unsupported teams/countries.
+- [ ] Keyboard/accessibility pass: visible focus, usable inputs/buttons, and readable labels alongside badges/flags.
+- [ ] Confirm production deployment and then complete the live playtest before moving on.
 
-
-## 15. Football Grid — Premier League focus (2026-11-28)
-
-- [x] Replaced generic Club × Nation / Club × Club choices with **PREM × PREM**, **PREM × EUROPE**, and **PREM × NATIONS**.
-- [x] All row categories are restricted to clubs in the Premier League all-time club set; European columns are restricted to a curated group of major European sides rather than every club from one foreign league.
-- [x] Prem × Prem columns are restricted to Premier League clubs; Prem × Europe columns are restricted to the curated European club set; Prem × Nations columns use recorded player nationalities.
-- [x] Career links use the archive's past-club list, so historical as well as current players can answer intersections.
-- [x] Player autocomplete now searches every player in the loaded archive sample instead of truncating results to seven; matching results are scrollable and prefix matches sort first.
-- [~] The loaded autocomplete pool remains a 3,200-player sample of the 60,711-player archive, not the complete archive. A complete all-archive search index is a separate performance/data-delivery task.
-- [~] New 6-combination archive audit (Easy/Hard × three formats, 50 seeds each, 250 unique-board target) is running in GitHub Actions. Do not mark the new formats fully verified until the audit and production build pass.
-- [!] Manual visual and gameplay QA still required on desktop and iPhone Safari, including a check that the source club naming variants match the Premier League/European club allow-lists.
-
-
-## 21. Football Grid — full archive catalogue integration (2026-11-28)
-
-- [x] Replaced the sampled 3,200-player live Grid pool with a build-time catalogue generated from all 60,711 verified OpenFootballBase-Data archive records (release `data-1.26.0`, 61 SHA-256-checked shards).
-- [x] Grid catalogue generation runs as part of `npm run build`; the app downloads the compact versioned catalogue only when Football Grid is opened. The raw ~300 MB player-shard set is not sent to the phone.
-- [x] Player directory retains stable source IDs for all 60,711 records. The board-generation pool contains 57,551 records with unique normalized display names; 3,160 ambiguous-name records are excluded from answer generation to prevent a typed name from resolving to the wrong footballer.
-- [x] Generates 260 distinct clue boards for each of six combinations: Easy/Hard × Prem-Prem, Prem-Europe and Prem-Nations (1,560 total).
-- [x] CI archive audit verifies all 16 intersections per board, non-empty answer lists, at least two distinct valid candidates per cell, sixteen distinct assigned solution IDs, valid archive references, unique clue signatures and unique candidate answer sets.
-- [x] Latest successful verification: commit `418d5e4e5cd9ffa4c1c825de2ed15f2aec5a4921`, GitHub Actions [46155047444](https://github.com/lewisxatk/playground-football-games/actions/runs/46155047444). Audit result: 60,711 archive records; 57,551 unique-name generation records; 1,560/1,560 unique boards; 192,813 candidate references; minimum 2 and maximum 39 answers per cell; zero single-answer cells. TypeScript and Vite production build passed.
-- [x] Added cache policy: versioned catalogue files are immutable for one year; the small manifest must revalidate so updated catalogue versions can be discovered.
-- [x] Added nation-label normalization so source nationality codes map to display labels and flags where supported.
-- [~] Catalogue JSON is approximately 10.25 MB before HTTP compression. Confirm actual Cloudflare Brotli transfer size and iPhone parse/memory performance during acceptance testing.
-- [~] The 3,160 ambiguous-name records remain visible in the player directory but cannot be used as puzzle answers until a reliable alias/identity resolution layer is available. Do not claim all 60,711 are guessable answers.
-- [ ] Complete physical iPhone Safari and desktop gameplay acceptance: all six variants, answer typing/autocomplete, duplicate player rejection, hint, solution review, score, wrong-attempt limit, daily completion, practice no-repeat, share action, reload/retry and mobile layout.
-- [ ] Verify production Pages build/deployment after the latest main-branch changes. The successful CI run above verifies the generated catalogue, typecheck, audit and static build; it is not itself a production deployment.
