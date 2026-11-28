@@ -7,4 +7,5 @@ export function canCompleteGridAfterPick<T extends {archiveId:string}>(cells:T[]
 export function buildGridPuzzle(players:GridCandidate[],difficulty:GridDifficulty,kind:GridKind,seed:number):GridPuzzle|null;
 export function archiveSeedHash(value:string):number;
 export function displayNationLabel(value:string):string;
+export function gridBoardHistoryKey(difficulty:string,clueSignature:string):string;
 export function sampleStaticPlayers<T extends {id:string}>(allPlayers:T[],seed:string,limit?:number):(T&{archiveId:string})[];
