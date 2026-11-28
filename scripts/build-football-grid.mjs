@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
-import {buildGridPuzzle,archiveSeedHash} from "../src/footballGridCore.js";
+import {buildGridPuzzle,archiveSeedHash,gridGenerationDiagnostics} from "../src/footballGridCore.js";
 
 const root=path.resolve("public/data/player-shards");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
@@ -91,6 +91,7 @@ for(const difficulty of ["EASY","HARD"]){
     boards.push(board);
   }
   if(boards.length<targetPerCombination){
+    console.error("Football Grid generation diagnostics:",JSON.stringify(gridGenerationDiagnostics));
     throw new Error("Could not build "+targetPerCombination+" unique "+difficulty+" "+kind+" boards. Built "+boards.length+" after "+seedsTried+" seeds.");
   }
   combinations.push({difficulty,kind,count:boards.length});
