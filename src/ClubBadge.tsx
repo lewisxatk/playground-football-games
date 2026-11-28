@@ -108,7 +108,7 @@ export function ClubBadge({ name, country, size = 34, className = "" }: {
 
 const FLAG: Record<string,string> = {
   "Argentina":"🇦🇷","Australia":"🇦🇺","Belgium":"🇧🇪","Brazil":"🇧🇷","Cameroon":"🇨🇲","Croatia":"🇭🇷",
-  "Denmark":"🇩🇰","Egypt":"🇪🇬","England":"🏴","France":"🇫🇷","Germany":"🇩🇪","Ghana":"🇬🇭",
+  "Denmark":"🇩🇰","Egypt":"🇪🇬","England":"🏴","France":"🇫🇷","Germany":"🇩🇪","Ghana":"🇬🇭","Ireland":"🇮🇪","Wales":"🏴","Northern Ireland":"🏴","Jamaica":"🇯🇲","South Africa":"🇿🇦","Austria":"🇦🇹","Turkey":"🇹🇷","Canada":"🇨🇦","Colombia":"🇨🇴","Chile":"🇨🇱","Paraguay":"🇵🇾","Peru":"🇵🇪","Ecuador":"🇪🇨","Greece":"🇬🇷","Slovenia":"🇸🇮","Slovakia":"🇸🇰","Ukraine":"🇺🇦","Romania":"🇷🇴","Bulgaria":"🇧🇬","Hungary":"🇭🇺","Czech Republic":"🇨🇿","Israel":"🇮🇱","Morocco":"🇲🇦","Algeria":"🇩🇿","Tunisia":"🇹🇳","Mali":"🇲🇱","Guinea":"🇬🇳","Gambia":"🇬🇲",
   "Ivory Coast":"🇨🇮","Italy":"🇮🇹","Japan":"🇯🇵","Mexico":"🇲🇽","Netherlands":"🇳🇱","Nigeria":"🇳🇬",
   "Norway":"🇳🇴","Poland":"🇵🇱","Portugal":"🇵🇹","Scotland":"🏴","Senegal":"🇸🇳","Serbia":"🇷🇸",
   "South Korea":"🇰🇷","Spain":"🇪🇸","Sweden":"🇸🇪","Switzerland":"🇨🇭","Uruguay":"🇺🇾","USA":"🇺🇸"
