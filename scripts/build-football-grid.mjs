@@ -120,7 +120,8 @@ const data={
 const outputDir=path.resolve("public/data/football-grid");
 fs.mkdirSync(outputDir,{recursive:true});
 const dataText=JSON.stringify(data);
-const file="catalog-v1-"+sha256(dataText).slice(0,12)+".json";
+const indexSha256=sha256(dataText);
+const file="catalog-v1-"+indexSha256.slice(0,12)+".json";
 fs.writeFileSync(path.join(outputDir,file),dataText);
 const outputManifest={
   format:data.format,source:data.source,sourceRelease:data.sourceRelease,
