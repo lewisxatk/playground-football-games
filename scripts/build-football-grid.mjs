@@ -1,0 +1,119 @@
+import fs from "node:fs";
+import path from "node:path";
+import {createHash} from "node:crypto";
+import {buildGridPuzzle,archiveSeedHash} from "../src/footballGridCore.js";
+
+const root=path.resolve("public/data/player-shards");
+const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
+const sha256=value=>createHash("sha256").update(value).digest("hex");
+if(manifest.source!=="OpenFootballBase-Data"||manifest.dataLicence!=="CC BY-SA 4.0"||!manifest.sourceRelease||!manifest.sourceAssetSha256) {
+  throw new Error("Player archive manifest is missing its source, release, licence or immutable asset hash.");
+}
+const shards=manifest.shards.map(shard=>{
+  const raw=fs.readFileSync(path.join(root,shard.file),"utf8");
+  if(sha256(raw)!==shard.sha256)throw new Error("Player archive shard hash mismatch: "+shard.file);
+  const payload=JSON.parse(raw);
+  if(payload.source!=="OpenFootballBase-Data"||payload.releaseTag!==manifest.sourceRelease||
+    payload.licence!=="CC BY-SA 4.0"||payload.players.length!==shard.count) {
+    throw new Error("Invalid archive shard: "+shard.file);
+  }
+  return payload.players;
+});
+const unique=[...new Map(shards.flat().filter(p=>p?.id&&typeof p.name==="string"&&p.name.trim()).map(p=>[String(p.id),p])).values()];
+if(unique.length!==manifest.playerCount)throw new Error("Archive count mismatch: "+unique.length+" vs "+manifest.playerCount);
+const players=unique.map(p=>({...p,archiveId:String(p.id)}));
+const targetPerCombination=300;
+const maxSeedAttempts=targetPerCombination*12;
+const combinations=[];
+const allBoards=[];
+const playerIndex=unique.map(p=>({
+  id:String(p.id),
+  name:p.name.trim(),
+  fullName:typeof p.fullName==="string"?p.fullName.trim():"",
+  nationality:typeof p.nationality==="string"?p.nationality:"",
+  club:typeof p.currentClub==="string"?p.currentClub:""
+}));
+const results=[];
+for(const difficulty of ["EASY","HARD"]){
+ for(const kind of ["PREM_PREM","PREM_EUROPE","PREM_NATION"]){
+  const seen=new Set();
+  const boards=[];
+  let seedsTried=0,failedSeeds=0,duplicateSeeds=0,invalidBoards=0,sparseBoards=0;
+  while(boards.length<targetPerCombination&&seedsTried<maxSeedAttempts){
+    const attempt=seedsTried++;
+    const seed=archiveSeedHash("PLAYGROUND-FOOTBALL-GRID:"+manifest.sourceAssetSha256+":"+difficulty+":"+kind+":"+attempt);
+    const puzzle=buildGridPuzzle(players,difficulty,kind,seed);
+    if(!puzzle){failedSeeds++;continue;}
+    const flat=puzzle.answers.flat();
+    const solutionIds=puzzle.solutions.map(p=>String(p.archiveId));
+    if(flat.length!==16||solutionIds.length!==16||new Set(solutionIds).size!==16||
+      flat.some(cell=>!cell.length)||flat.some((cell,i)=>!cell.some(p=>String(p.archiveId)===solutionIds[i]))) {
+      invalidBoards++;continue;
+    }
+    const clueSignature=kind+"|"+[...puzzle.rows].map(x=>x.toLocaleLowerCase()).sort().join(",")+"|"+[...puzzle.columns].map(x=>x.toLocaleLowerCase()).sort().join(",");
+    if(seen.has(clueSignature)){duplicateSeeds++;continue;}
+    seen.add(clueSignature);
+    const candidateIds=puzzle.answers.map(row=>row.map(cell=>[...new Set(cell.map(p=>String(p.archiveId)))]));
+    const counts=candidateIds.flat().map(cell=>cell.length);
+    if(counts.some(count=>count<2))sparseBoards++;
+    const board={
+      id:difficulty.toLowerCase()+"-"+kind.toLowerCase()+"-"+String(boards.length+1).padStart(3,"0"),
+      difficulty,kind,rows:puzzle.rows,columns:puzzle.columns,columnKind:puzzle.columnKind,
+      answers:candidateIds,solutionIds,clueSignature,
+      minimumCandidates:Math.min(...counts),
+      maximumCandidates:Math.max(...counts)
+    };
+    boards.push(board);
+  }
+  if(boards.length<targetPerCombination){
+    throw new Error("Could not build "+targetPerCombination+" unique "+difficulty+" "+kind+" boards. Built "+boards.length+" after "+seedsTried+" seeds.");
+  }
+  combinations.push({difficulty,kind,count:boards.length});
+  allBoards.push(...boards);
+  results.push({
+    difficulty,kind,target:targetPerCombination,boards:boards.length,seedsTried,
+    failedSeeds,duplicateSeeds,invalidBoards,sparseBoards,
+    uniqueClueBoards:new Set(boards.map(b=>b.clueSignature)).size,
+    minimumCandidates:Math.min(...boards.map(b=>b.minimumCandidates))
+  });
+ }
+}
+const data={
+  format:"playground-football-grid-catalogue-v1",
+  source:manifest.source,
+  sourceRelease:manifest.sourceRelease,
+  sourceReleaseUrl:manifest.sourceReleaseUrl??manifest.releaseUrl,
+  sourceAssetSha256:manifest.sourceAssetSha256,
+  dataLicence:manifest.licence,
+  attribution:"OpenFootballBase-Data. Wikipedia-derived career text is CC BY-SA 4.0; Wikidata-derived fields are CC0.",
+  archivePlayerCount:unique.length,
+  generatedAt:new Date().toISOString(),
+  players:playerIndex,
+  boards:allBoards
+};
+const outputDir=path.resolve("public/data/football-grid");
+fs.mkdirSync(outputDir,{recursive:true});
+const file="catalog-"+manifest.sourceAssetSha256.slice(0,12)+".json";
+fs.writeFileSync(path.join(outputDir,file),JSON.stringify(data));
+const outputManifest={
+  format:data.format,source:data.source,sourceRelease:data.sourceRelease,
+  sourceReleaseUrl:data.sourceReleaseUrl,sourceAssetSha256:data.sourceAssetSha256,
+  dataLicence:data.dataLicence,archivePlayerCount:unique.length,
+  candidateDirectoryCount:playerIndex.length,boardCount:allBoards.length,
+  targetPerCombination,combinations,indexFile:file,
+  generatedAt:data.generatedAt,
+  warnings:manifest.warnings??[]
+};
+fs.writeFileSync(path.join(outputDir,"manifest.json"),JSON.stringify(outputManifest,null,2)+"\n");
+const answerSetSignatures=new Set(allBoards.map(board=>board.clueSignature+"|"+board.answers.map(row=>row.map(cell=>cell.join(".")).join(",")).join(";")));
+const report={
+  generatedAt:data.generatedAt,source:data.source,release:data.sourceRelease,
+  archivePlayers:unique.length,playerDirectoryEntries:playerIndex.length,
+  shardCount:shards.length,targetPerCombination,boardCount:allBoards.length,
+  uniqueClueBoards:new Set(allBoards.map(board=>board.clueSignature)).size,
+  uniqueBoardAnswerSets:answerSetSignatures.size,
+  results,manifest:outputManifest
+};
+fs.mkdirSync("reports",{recursive:true});
+fs.writeFileSync("reports/football-grid-board-audit.json",JSON.stringify(report,null,2)+"\n");
+console.log(JSON.stringify(report,null,2));
