@@ -122,6 +122,9 @@ fs.mkdirSync(outputDir,{recursive:true});
 const dataText=JSON.stringify(data);
 const indexSha256=sha256(dataText);
 const file="catalog-v1-"+indexSha256.slice(0,12)+".json";
+for(const existing of fs.readdirSync(outputDir)){
+  if(existing.startsWith("catalog-v1-")&&existing.endsWith(".json")&&existing!==file)fs.unlinkSync(path.join(outputDir,existing));
+}
 fs.writeFileSync(path.join(outputDir,file),dataText);
 const outputManifest={
   format:data.format,source:data.source,sourceRelease:data.sourceRelease,
