@@ -1,6 +1,6 @@
 const normalise = value => String(value ?? "").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 const CLUB_KEY_ALIASES={
- afcbournemouth:"bournemouth",brightonandhovealbion:"brightonhovealbion",
+ afcbournemouth:"bournemouth",brighton:"brightonhovealbion",brightonandhovealbion:"brightonhovealbion",
  mancity:"manchestercity",manutd:"manchesterunited",qpr:"queensparkrangers",
  spurs:"tottenhamhotspur",wolves:"wolverhamptonwanderers",
  intermilan:"inter",acmilan:"milan",fcbarcelona:"barcelona",atletico:"atleticomadrid",
@@ -37,10 +37,11 @@ export function displayNationLabel(value){return nationLabel(value);}
 function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function shuffle(items,seed){const a=[...items],r=rng(seed);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const PREMIER_LEAGUE_CLUBS=new Set(["arsenal","aston villa","barnsley","birmingham city","blackburn rovers","blackpool","bolton wanderers","bournemouth","afc bournemouth","bradford city","brighton","brighton and hove albion","brighton hove albion","burnley","cardiff city","charlton athletic","chelsea","coventry city","crystal palace","derby county","everton","fulham","huddersfield town","hull city","ipswich town","leeds united","leicester city","liverpool","manchester city","manchester united","man city","man utd","middlesbrough","newcastle united","norwich city","nottingham forest","oldham athletic","portsmouth","queens park rangers","qpr","reading","sheffield united","sheffield wednesday","southampton","stoke city","sunderland","swansea city","tottenham hotspur","spurs","watford","west bromwich albion","west ham united","wigan athletic","wimbledon","wolverhampton wanderers","wolves"].map(clubKey));
-export function canCompleteGridAfterPick(cells,chosenCell,usedPlayerIds,chosenPlayerId){
- if(!Array.isArray(cells)||chosenCell<0||chosenCell>=cells.length)return false;
+export function canCompleteGridAfterPick(cells,chosenCell,usedPlayerIds,chosenPlayerId,completedCellIndices=[]){
+ if(!Array.isArray(cells)||chosenCell<0||chosenCell>=cells.length||!Array.isArray(completedCellIndices))return false;
  const unavailable=new Set([...usedPlayerIds,String(chosenPlayerId)]);
- const remaining=cells.filter((_,index)=>index!==chosenCell)
+ const completed=new Set(completedCellIndices);
+ const remaining=cells.filter((_,index)=>index!==chosenCell&&!completed.has(index))
   .map(cell=>cell.filter(player=>player?.archiveId&&!unavailable.has(String(player.archiveId))));
  return assignDistinctAnswers(remaining)!==null;
 }
