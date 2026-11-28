@@ -74,7 +74,13 @@ async function loadCatalogue():Promise<FootballGridData>{
   }
   const response=await fetch("/data/football-grid/"+manifest.indexFile,{cache:"force-cache"});
   if(!response.ok)throw new Error("The full-archive Football Grid data could not be loaded ("+response.status+").");
-  const raw=await response.json() as RawCatalogue;
+  const bytes=await response.arrayBuffer();
+  if(globalThis.crypto?.subtle){
+    const digest=await globalThis.crypto.subtle.digest("SHA-256",bytes);
+    const actualHash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+    if(actualHash!==manifest.indexSha256)throw new Error("The Football Grid catalogue failed its integrity check. Reload the page to retry.");
+  }
+  const raw=JSON.parse(new TextDecoder().decode(bytes)) as RawCatalogue;
   if(raw.format!==manifest.format||raw.source!==manifest.source||
     raw.sourceRelease!==manifest.sourceRelease||raw.sourceAssetSha256!==manifest.sourceAssetSha256||
     raw.archivePlayerCount!==manifest.archivePlayerCount||
