@@ -10,7 +10,7 @@ if(manifest.format!=="playground-football-grid-catalogue-v1")throw new Error("Un
 if(manifest.source!=="OpenFootballBase-Data"||manifest.dataLicence!=="CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0") {
   throw new Error("Football Grid source attribution or data licence is missing.");
 }
-if(!manifest.indexFile||!/^catalog-v1-[a-f0-9]{12}\\.json$/.test(manifest.indexFile))throw new Error("Versioned catalogue filename is invalid.");
+if(!manifest.indexFile||!/^catalog-v1-[a-f0-9]{12}\.json$/.test(manifest.indexFile))throw new Error("Versioned catalogue filename is invalid.");
 const raw=fs.readFileSync(path.join(root,manifest.indexFile),"utf8");
 const hash=createHash("sha256").update(raw).digest("hex");
 if(hash!==manifest.indexSha256)throw new Error("Football Grid catalogue SHA-256 does not match its manifest.");
