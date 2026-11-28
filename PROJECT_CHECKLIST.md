@@ -564,6 +564,8 @@ At the end of every implementation update:
 - [x] Canonicalized each player's club aliases before building club, nation-club and club-pair indexes. This prevents one player appearing twice in the same intersection when source records use aliases such as Brighton / Brighton & Hove Albion.
 - [x] Added the Brighton alias mapping so the common short and full club names resolve to one club identity.
 - [x] Aligned practice-history retention with the generated catalogue size (all 1,560 boards across six variants), so switching variants does not evict boards from the no-repeat window; repeat fallback is reached only after that variant is exhausted.
+- [x] Fixed the history-key mismatch: both catalogue filtering and stored practice history now use the exact same `difficulty + clueSignature` key, preserving spaces, accents and punctuation exactly as generated.
+- [x] Added a regression assertion for the canonical catalogue history-key helper.
 - [~] GitHub Actions build, TypeScript, catalogue generation and audit must pass on the new commits before this correction is marked build-verified.
 - [ ] Complete manual desktop and iPhone Safari acceptance across all six grid variants, including sequential answers after several cells are already filled, hints, duplicate-player prevention, score, share and practice rotation.
 - [ ] Confirm the resulting production deployment after CI passes.
