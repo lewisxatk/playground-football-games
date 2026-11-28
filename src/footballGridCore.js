@@ -1,5 +1,15 @@
 const normalise = value => String(value ?? "").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
-const clubKey = value => normalise(value).replace(/(?:footballclub|fc|afc)$/,"");
+const CLUB_KEY_ALIASES={
+ afcbournemouth:"bournemouth",brightonandhovealbion:"brightonhovealbion",
+ mancity:"manchestercity",manutd:"manchesterunited",qpr:"queensparkrangers",
+ spurs:"tottenhamhotspur",wolves:"wolverhamptonwanderers",
+ intermilan:"inter",acmilan:"milan",fcbarcelona:"barcelona",atletico:"atleticomadrid",
+ bayern:"bayernmunich",psg:"parissaintgermain",fcporto:"porto"
+};
+const clubKey=value=>{
+ const key=normalise(value).replace(/^afc/,"").replace(/(?:footballclub|fc|afc)$/,"");
+ return CLUB_KEY_ALIASES[key]??key;
+};
 const NATION_LABELS={
  eng:"England",england:"England",sco:"Scotland",scotland:"Scotland",wal:"Wales",wales:"Wales",
  nir:"Northern Ireland",northernireland:"Northern Ireland",irl:"Ireland",ire:"Ireland",ireland:"Ireland",
