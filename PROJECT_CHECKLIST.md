@@ -554,3 +554,15 @@ At the end of every implementation update:
 - [ ] Keyboard/accessibility pass: visible focus, usable inputs/buttons, and readable labels alongside badges/flags.
 - [ ] Confirm production deployment and then complete the live playtest before moving on.
 
+
+
+## 22. Football Grid — answer guard and club identity correction (2026-11-28)
+
+- [x] Corrected the distinct-answer completion guard so it excludes already completed cell indexes before checking whether the remaining unanswered cells can still be filled by unique players.
+- [x] Wired the completed-cell list into both normal answer submission and hint selection; the guard no longer treats already solved cells as if they need another unused answer.
+- [x] Added an automated regression case where a completed cell has no alternate candidate after its player is used; a valid next selection must still be accepted.
+- [x] Canonicalized each player's club aliases before building club, nation-club and club-pair indexes. This prevents one player appearing twice in the same intersection when source records use aliases such as Brighton / Brighton & Hove Albion.
+- [x] Added the Brighton alias mapping so the common short and full club names resolve to one club identity.
+- [~] GitHub Actions build, TypeScript, catalogue generation and audit must pass on the new commits before this correction is marked build-verified.
+- [ ] Complete manual desktop and iPhone Safari acceptance across all six grid variants, including sequential answers after several cells are already filled, hints, duplicate-player prevention, score, share and practice rotation.
+- [ ] Confirm the resulting production deployment after CI passes.
