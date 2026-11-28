@@ -568,3 +568,19 @@ At the end of every implementation update:
 - [~] The loaded autocomplete pool remains a 3,200-player sample of the 60,711-player archive, not the complete archive. A complete all-archive search index is a separate performance/data-delivery task.
 - [~] New 6-combination archive audit (Easy/Hard × three formats, 50 seeds each, 250 unique-board target) is running in GitHub Actions. Do not mark the new formats fully verified until the audit and production build pass.
 - [!] Manual visual and gameplay QA still required on desktop and iPhone Safari, including a check that the source club naming variants match the Premier League/European club allow-lists.
+
+
+## 21. Football Grid — full archive catalogue integration (2026-11-28)
+
+- [x] Replaced the sampled 3,200-player live Grid pool with a build-time catalogue generated from all 60,711 verified OpenFootballBase-Data archive records (release `data-1.26.0`, 61 SHA-256-checked shards).
+- [x] Grid catalogue generation runs as part of `npm run build`; the app downloads the compact versioned catalogue only when Football Grid is opened. The raw ~300 MB player-shard set is not sent to the phone.
+- [x] Player directory retains stable source IDs for all 60,711 records. The board-generation pool contains 57,551 records with unique normalized display names; 3,160 ambiguous-name records are excluded from answer generation to prevent a typed name from resolving to the wrong footballer.
+- [x] Generates 260 distinct clue boards for each of six combinations: Easy/Hard × Prem-Prem, Prem-Europe and Prem-Nations (1,560 total).
+- [x] CI archive audit verifies all 16 intersections per board, non-empty answer lists, at least two distinct valid candidates per cell, sixteen distinct assigned solution IDs, valid archive references, unique clue signatures and unique candidate answer sets.
+- [x] Latest successful verification: commit `418d5e4e5cd9ffa4c1c825de2ed15f2aec5a4921`, GitHub Actions [46155047444](https://github.com/lewisxatk/playground-football-games/actions/runs/46155047444). Audit result: 60,711 archive records; 57,551 unique-name generation records; 1,560/1,560 unique boards; 192,813 candidate references; minimum 2 and maximum 39 answers per cell; zero single-answer cells. TypeScript and Vite production build passed.
+- [x] Added cache policy: versioned catalogue files are immutable for one year; the small manifest must revalidate so updated catalogue versions can be discovered.
+- [x] Added nation-label normalization so source nationality codes map to display labels and flags where supported.
+- [~] Catalogue JSON is approximately 10.25 MB before HTTP compression. Confirm actual Cloudflare Brotli transfer size and iPhone parse/memory performance during acceptance testing.
+- [~] The 3,160 ambiguous-name records remain visible in the player directory but cannot be used as puzzle answers until a reliable alias/identity resolution layer is available. Do not claim all 60,711 are guessable answers.
+- [ ] Complete physical iPhone Safari and desktop gameplay acceptance: all six variants, answer typing/autocomplete, duplicate player rejection, hint, solution review, score, wrong-attempt limit, daily completion, practice no-repeat, share action, reload/retry and mobile layout.
+- [ ] Verify production Pages build/deployment after the latest main-branch changes. The successful CI run above verifies the generated catalogue, typecheck, audit and static build; it is not itself a production deployment.
