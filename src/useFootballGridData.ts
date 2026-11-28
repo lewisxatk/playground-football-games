@@ -69,7 +69,7 @@ async function loadCatalogue():Promise<FootballGridData>{
     manifest.dataLicence!=="CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0"||
     !manifest.sourceRelease||!manifest.sourceAssetSha256||
     !Array.isArray(manifest.combinations)||!Array.isArray(manifest.warnings)||
-    !/^catalog-v1-[a-f0-9]{12}\\.json$/.test(manifest.indexFile??"")) {
+    !/^catalog-v1-[a-f0-9]{12}\.json$/.test(manifest.indexFile??"")) {
     throw new Error("The Football Grid catalogue manifest is incomplete or uses an unsupported source.");
   }
   const response=await fetch("/data/football-grid/"+manifest.indexFile,{cache:"force-cache"});
