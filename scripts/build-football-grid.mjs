@@ -26,6 +26,27 @@ const nameCounts=new Map();
 for(const player of unique){const key=normalise(player.name);nameCounts.set(key,(nameCounts.get(key)??0)+1);}
 const ambiguousNamesExcluded=unique.filter(player=>(nameCounts.get(normalise(player.name))??0)>1).length;
 const players=unique.filter(player=>(nameCounts.get(normalise(player.name))??0)===1).map(p=>({...p,archiveId:String(p.id)}));
+const premNames=["Arsenal","Aston Villa","Barnsley","Birmingham City","Blackburn Rovers","Blackpool","Bolton Wanderers","Bournemouth","AFC Bournemouth","Bradford City","Brighton","Brighton and Hove Albion","Burnley","Cardiff City","Charlton Athletic","Chelsea","Coventry City","Crystal Palace","Derby County","Everton","Fulham","Huddersfield Town","Hull City","Ipswich Town","Leeds United","Leicester City","Liverpool","Manchester City","Manchester United","Middlesbrough","Newcastle United","Norwich City","Nottingham Forest","Oldham Athletic","Portsmouth","Queens Park Rangers","Reading","Sheffield United","Sheffield Wednesday","Southampton","Stoke City","Sunderland","Swansea City","Tottenham Hotspur","Watford","West Bromwich Albion","West Ham United","Wigan Athletic","Wimbledon","Wolverhampton Wanderers"];
+const clubKey=value=>normalise(value).replace(/(?:footballclub|fc|afc)$/,"");
+const premKeys=new Set(premNames.map(clubKey));
+const nationClubCounts=new Map();
+let playersWithPremClub=0,playersWithPremClubAndNation=0;
+for(const player of players){
+ const clubs=[...new Set((player.clubs??[]).map(clubKey).filter(key=>premKeys.has(key)))];
+ if(clubs.length)playersWithPremClub++;
+ if(clubs.length&&player.nationality&&player.nationality!=="Unlisted"){
+  playersWithPremClubAndNation++;
+  const nation=normalise(player.nationality);
+  const clubSet=nationClubCounts.get(nation)??new Map();
+  for(const club of clubs)clubSet.set(club,(clubSet.get(club)??0)+1);
+  nationClubCounts.set(nation,clubSet);
+ }
+}
+console.log("Football Grid source coverage:",JSON.stringify({
+ generationPlayers:players.length,playersWithPremClub,playersWithPremClubAndNation,
+ premierLeagueClubsPresent:new Set([...nationClubCounts.values()].flatMap(m=>[...m.keys()])).size,
+ topNations:[...nationClubCounts].map(([nation,clubs])=>({nation,clubs:clubs.size,players:[...clubs.values()].reduce((a,b)=>a+b,0)})).sort((a,b)=>b.clubs-a.clubs||b.players-a.players).slice(0,20)
+},null,2));
 const targetPerCombination=260;
 const maxSeedAttempts=targetPerCombination*5;
 const combinations=[];
