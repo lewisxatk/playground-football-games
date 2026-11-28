@@ -89,7 +89,7 @@ async function loadCatalogue():Promise<FootballGridData>{
       archiveId:String(player.id),
       name,
       fullName,
-      surname:(name.split(/\\s+/).filter(Boolean).at(-1)??name),
+      surname:(name.split(/\s+/).filter(Boolean).at(-1)??name),
       nationality:String(player.nationality??""),
       club:String(player.club??"")
     };
