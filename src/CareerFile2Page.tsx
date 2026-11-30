@@ -377,8 +377,14 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
         .filter(candidate=>fits(candidate,selectedMode))
         .filter(candidate=>{const player=staticPlayers.current.get(candidate.id);return Boolean(player&&hasUsableSpecialCareer(makeRows(player)));});
       if(!options.length){
+        // Special-category sources are incomplete for some curated names and
+        // retired players. Never strand the UI on an empty EFL/world lookup:
+        // make the fallback explicit, then draw a fully validated PL career.
         staticPlayers.current.clear();
-        throw new Error("No verified "+(desiredPool==="EFL_LEGEND"?"EFL":"world")+" legend profiles are available from the current source. The game has stopped rather than silently substituting a Premier League player.");
+        selectedPool="PREMIER_LEAGUE";
+        options=deck.filter(candidate=>candidate.poolCategory==="PREMIER_LEAGUE"&&fits(candidate,selectedMode));
+        fallbackNotice=(desiredPool==="EFL_LEGEND"?"EFL legend archive is temporarily missing verified profiles. ":"World legend archive is temporarily missing verified profiles. ")+
+          "Loaded a verified Premier League career instead.";
       }
     }
     if(!options.length){setLoadingPlayer(false);throw new Error("There are no verified player files for "+selectedMode+". Choose another difficulty.");}
