@@ -187,6 +187,7 @@ export type ArchiveGamePlayer = {
   currentDivision: number | null;
   hasEflCareer?: boolean;
   hasPremierLeagueCareer?: boolean;
+  hasNonEnglishCareer?: boolean;
   careerSourceTitle?: string;
   careerSourceRevision?: number | null;
   statSourceTitle?: string;
@@ -497,26 +498,21 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
 }
 
 /** Load a small, explicitly curated set of players from the complete career index. */
-export async function getArchiveGamePlayersByNames(names:string[]):Promise<ArchiveGamePlayer[]>{
+export async function getArchiveGamePlayersByNames(names:string[],lightweightSpecial=false):Promise<ArchiveGamePlayer[]>{
   if(!names.length)return [];
-  return getArchiveGamePlayers(names.length,"PLAYGROUND-CAREER-FILE-SPECIAL",names);
+  return getArchiveGamePlayers(names.length,"PLAYGROUND-CAREER-FILE-SPECIAL",names,undefined,lightweightSpecial);
 }
 
 /**
- * Build a broad EFL-only candidate pool from season-by-season English league
- * evidence, rather than relying solely on a short hand-curated name list.
- * Tier 1 evidence is explicitly excluded; tiers 2–4 are the Championship,
- * League One and League Two. Names are then resolved through the sourced
- * senior-career infobox archive so no career rows or statistics are invented.
+ * Build a broad EFL-only candidate pool from dated career spells intersecting
+ * English competition seasons. Keep this lookup off the 27-file squad scan:
+ * the full squad archive is a snapshot source and is too expensive to scan on
+ * a phone for every special-category draw.
  */
-export async function getArchiveEflGamePlayers(limit=1200):Promise<ArchiveGamePlayer[]>{
+export async function getArchiveEflGamePlayers(limit=400):Promise<ArchiveGamePlayer[]>{
   const archive=await careerArchive();
   const eligible=await archive.query(
     "WITH evidence AS ("+
-    " SELECT sq.player_qid,comp.level FROM squad sq "+
-    " JOIN competition comp ON comp.code=sq.competition "+
-    " WHERE coalesce(trim(sq.player_qid),'')<>'' AND comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 "+
-    " UNION ALL "+
     " SELECT cr.player_qid,comp.level FROM career cr "+
     " JOIN club c ON ((coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid) "+
     " OR (coalesce(trim(cr.club_link),'')<>'' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))) "+
@@ -528,17 +524,12 @@ export async function getArchiveEflGamePlayers(limit=1200):Promise<ArchiveGamePl
     "), flags AS ("+
     " SELECT player_qid,BOOL_OR(level=1) AS has_pl,BOOL_OR(level BETWEEN 2 AND 4) AS has_efl "+
     " FROM evidence GROUP BY player_qid"+
-    "), names AS ("+
-    " SELECT cr.player_qid,any_value(cr.player) AS player_name FROM career cr "+
-    " JOIN flags f ON f.player_qid=cr.player_qid "+
-    " WHERE f.has_efl AND NOT f.has_pl AND length(trim(cr.player))>1 "+
-    " GROUP BY cr.player_qid"+
-    ") SELECT player_qid FROM names ORDER BY hash(player_qid) LIMIT ?",
+    ") SELECT player_qid FROM flags WHERE has_efl AND NOT has_pl ORDER BY hash(player_qid) LIMIT ?",
     [limit]
   );
   const ids=Array.from(new Set(eligible.map(row=>String(row.player_qid??"").trim()).filter(Boolean)));
   if(!ids.length)return [];
-  return getArchiveGamePlayers(ids.length,"PLAYGROUND-EFL-HISTORICAL-POOL",undefined,ids);
+  return getArchiveGamePlayers(ids.length,"PLAYGROUND-EFL-HISTORICAL-POOL",undefined,ids,true);
 }
 
 const n = (v: unknown): number | null => v == null || v === "" ? null : Number(v);
