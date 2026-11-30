@@ -22,8 +22,8 @@ Scope: Quick Quiz only. Lowball is a separate crowd-prediction game and must not
 - [x] Document current source caveats and external dataset research.
 - [x] Run full 61-shard question-bank generation: all four tiers built with 800 questions and 800 distinct player IDs each.
 - [x] TypeScript typecheck passed on first CI run.
-- [ ] Run CI for schema v4 and inspect the question-bank generation results.
-- [ ] Confirm the generated bank contains 80 valid Odd One Out questions per tier and no participant reuse within each tier.
+- [ ] Run uninterrupted CI for schema v4 and inspect the question-bank generation results.
+- [ ] Confirm the generated bank contains 80 valid Odd One Out questions per tier and no participant reuse within each tier; confirm competition bank contains 1,200 unique matches.
 - [ ] Run production build and inspect final branch diff.
 - [ ] Complete mobile gameplay QA for daily and practice rounds.
 - [ ] Future expansion: import CC0 English/EFL and competition results from openfootball with pinned release/commit and dedupe by canonical fact keys.
@@ -44,3 +44,6 @@ Scope: Quick Quiz only. Lowball is a separate crowd-prediction game and must not
 - Important classification caveat: "English" is based on source club country/league metadata, not nationality.
 - CI runs 46524086980 and 46524189481 were cancelled by newer branch commits before the full pipeline completed. They are not passes. A fresh uninterrupted run is required after this checkpoint.
 - Do not merge or deploy until the full pipeline passes, inspect the generated JSON artifact and review mobile gameplay.
+
+
+Competition match results are now included in both daily and practice question selection. They are separately sourced, pinned to upstream CC0 commits, and runtime/data validation checks enforce 300 distinct matches per difficulty tier. The source bank is 1,200 match questions; the player archive remains 800 records per tier, including 80 Odd One Out.
