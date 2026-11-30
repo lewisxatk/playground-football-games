@@ -15,8 +15,8 @@ Scope: Quick Quiz only. Lowball is a separate crowd-prediction game and must not
 - [x] Keep the 75/25 English/international target.
 - [x] Upgrade bank schema to version 3 and require category counts.
 - [x] Change bank generation to at most one question per player ID per tier.
-- [x] Add runtime checks for 800 questions, 1,040 distinct player participants, category diversity, unique IDs and unique options.
-- [x] Add 80 Odd One Out questions per tier, using four distinct player records and position/nationality comparisons.
+- [x] Add runtime checks for 800 questions, 980 distinct player participants, category diversity, unique IDs and unique options.
+- [x] Add 60 Odd One Out questions per tier, using four distinct player records and position/nationality comparisons.
 - [x] Make daily challenge include one Odd One Out question at each difficulty; practice can draw both formats.
 - [x] Update schema/runtime/data validation for mixed four-option and five-option question formats.
 - [x] Document current source caveats and external dataset research.
