@@ -138,7 +138,7 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
     tier + " competition bank must preserve 75/25 balance and unique match coverage");
   const ids = new Set();
   const regions = { ENGLISH: 0, INTERNATIONAL: 0 };
-  const types = { PREMIER_LEAGUE: 0, CHAMPIONS_LEAGUE: 0, EUROPEAN_CHAMPIONSHIP: 0, WORLD_CUP: 0 };
+  const types = { PREMIER_LEAGUE: 0, CHAMPIONSHIP: 0, LEAGUE_ONE: 0, LEAGUE_TWO: 0, CHAMPIONS_LEAGUE: 0, EUROPEAN_CHAMPIONSHIP: 0, WORLD_CUP: 0 };
   for (const question of questions) {
     assert.ok(question.id && !ids.has(question.id), tier + " competition question IDs must be unique");
     ids.add(question.id);
@@ -154,18 +154,18 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
     assert.equal(new Set(question.options.map(value => String(value).trim().toLocaleLowerCase())).size, 5,
       "Competition answer options must be unique");
     assert.ok(question.options.includes(question.answer), "Competition question must include its answer");
-    const expectedCategory = { PREMIER_LEAGUE: "PREMIER LEAGUE RESULTS", CHAMPIONS_LEAGUE: "CHAMPIONS LEAGUE RESULTS", EUROPEAN_CHAMPIONSHIP: "EUROPEAN CHAMPIONSHIP RESULTS", WORLD_CUP: "WORLD CUP RESULTS" }[question.competitionType];
+    const expectedCategory = { PREMIER_LEAGUE: "PREMIER LEAGUE RESULTS", CHAMPIONSHIP: "CHAMPIONSHIP RESULTS", LEAGUE_ONE: "LEAGUE ONE RESULTS", LEAGUE_TWO: "LEAGUE TWO RESULTS", CHAMPIONS_LEAGUE: "CHAMPIONS LEAGUE RESULTS", EUROPEAN_CHAMPIONSHIP: "EUROPEAN CHAMPIONSHIP RESULTS", WORLD_CUP: "WORLD CUP RESULTS" }[question.competitionType];
     assert.ok(expectedCategory, "Competition question needs a supported competition type");
     assert.equal(question.category, expectedCategory, "Competition category must match its source");
-    assert.equal(question.region, question.competitionType === "PREMIER_LEAGUE" ? "ENGLISH" : "INTERNATIONAL", "Competition region must match its competition type");
+    assert.equal(question.region, ["PREMIER_LEAGUE", "CHAMPIONSHIP", "LEAGUE_ONE", "LEAGUE_TWO"].includes(question.competitionType) ? "ENGLISH" : "INTERNATIONAL", "Competition region must match its competition type");
     types[question.competitionType]++;
     regions[question.region]++;
   }
   assert.equal(ids.size, 300, tier + " must contain 300 unique matches");
   assert.deepEqual(regions, { ENGLISH: 225, INTERNATIONAL: 75 }, tier + " competition questions must match the declared 75/25 distribution");
-  assert.deepEqual(types, { PREMIER_LEAGUE: 225, CHAMPIONS_LEAGUE: 25, EUROPEAN_CHAMPIONSHIP: 25, WORLD_CUP: 25 }, tier + " must cover Premier League, Champions League, Euros and World Cup results");
-  assert.deepEqual(questionBank.meta.competitionTypes?.[tier], { premierLeague: 225, championsLeague: 25, europeanChampionship: 25, worldCup: 25 }, tier + " competition-type metadata mismatch");
+  assert.deepEqual(types, { PREMIER_LEAGUE: 125, CHAMPIONSHIP: 50, LEAGUE_ONE: 25, LEAGUE_TWO: 25, CHAMPIONS_LEAGUE: 25, EUROPEAN_CHAMPIONSHIP: 25, WORLD_CUP: 25 }, tier + " must cover Premier League, all EFL divisions, Champions League, Euros and World Cup results");
+  assert.deepEqual(questionBank.meta.competitionTypes?.[tier], { premierLeague: 125, championship: 50, leagueOne: 25, leagueTwo: 25, championsLeague: 25, europeanChampionship: 25, worldCup: 25 }, tier + " competition-type metadata mismatch");
 }
 assert.equal(competitionIds.size, 1200, "Competition bank must use 1,200 unique match records across all tiers");
 console.log(" - 3,200 player questions: 740 standard + 60 Odd One Out per tier, 980 unique player participants per tier, 75% English / 25% international");
-console.log(" - 1,200 CC0 competition questions from 1,200 unique Premier League, Champions League, Euros and World Cup matches");
+console.log(" - 1,200 CC0 competition questions from 1,200 unique Premier League, EFL, Champions League, Euros and World Cup matches");
