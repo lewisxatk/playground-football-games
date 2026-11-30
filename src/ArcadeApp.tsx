@@ -1152,6 +1152,8 @@ function strandsTheme(label:string){
    return nation.toUpperCase()+" INTERNATIONALS";
  }
  if(label.startsWith("CLUB / "))return label.slice(7).toUpperCase()+" CONNECTIONS";
+ if(label.startsWith("POSITION / ")){const positions:Record<string,string>={GK:"GOALKEEPERS",DEF:"DEFENDERS",MID:"MIDFIELDERS",FWD:"FORWARDS"};return positions[label.slice(11)]??label.slice(11).toUpperCase();}
+ if(label.startsWith("LEAGUE / "))return label.slice(9).toUpperCase()+" PLAYERS";
  return "FOOTBALLER CONNECTIONS";
 }
 function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS_PACKS[number]|null{
@@ -1162,6 +1164,8 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS
  };
  const byClub=new Map<string,{label:string;members:GamePlayer[]}>();
  const byNation=new Map<string,{label:string;members:GamePlayer[]}>();
+ const byPosition=new Map<string,{label:string;members:GamePlayer[]}>();
+ const byLeague=new Map<string,{label:string;members:GamePlayer[]}>();
  for(const p of players){
    for(const club of p.clubs){
      const key=normalise(club);if(!key)continue;
@@ -1171,9 +1175,13 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS
      const key=normalise(p.nationality);const group=byNation.get(key)??{label:p.nationality,members:[]};
      group.members.push(p);byNation.set(key,group);
    }
+   if(p.position){const group=byPosition.get(p.position)??{label:p.position,members:[]};group.members.push(p);byPosition.set(p.position,group);}
+   if(p.league&&p.league!=="Unlisted"){const key=normalise(p.league);const group=byLeague.get(key)??{label:p.league,members:[]};group.members.push(p);byLeague.set(key,group);}
  }
  for(const group of byClub.values())addGroup("CLUB / "+group.label,group.members);
  for(const group of byNation.values())addGroup("NATIONALITY / "+group.label,group.members);
+ for(const group of byPosition.values())addGroup("POSITION / "+group.label,group.members);
+ for(const group of byLeague.values())addGroup("LEAGUE / "+group.label,group.members);
  const orderedGroups=shuffle(groups,seed);
  for(let groupIndex=0;groupIndex<orderedGroups.length;groupIndex++){
    const group=orderedGroups[groupIndex];
