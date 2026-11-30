@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import { getArchiveGamePlayersByNames, getWikidataCareerPlayersByNames, getCareerFileV2Enrichment, type CareerFileV2Enrichment, type Candidate, type Player, type ArchiveGamePlayer, type CareerDifficulty, type PlayerPoolCategory } from "./careerFileData";
+import { getArchiveEflGamePlayers, getArchiveGamePlayersByNames, getWikidataCareerPlayersByNames, getCareerFileV2Enrichment, type CareerFileV2Enrichment, type Candidate, type Player, type ArchiveGamePlayer, type CareerDifficulty, type PlayerPoolCategory } from "./careerFileData";
 import { getQuizFcCareerCandidates, getQuizFcCareerPlayer, getQuizFcStatEligibleCandidates } from "./quizFcCareerData";
 import { ClubBadge, CountryFlag } from "./ClubBadge";
 import "./career-file-v2.css";
@@ -348,7 +348,15 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
       setNote("Loading the curated "+(desiredPool==="EFL_LEGEND"?"EFL legends":"world legends")+" files…");
       // Both loaders query the same DuckDB-WASM connection. Run them in
       // sequence so prepared statements cannot contend on a single connection.
-      const archiveRows=await getArchiveGamePlayersByNames(names).catch(()=>[]);
+      // EFL draws are sourced from every historical English tier 2–4 squad
+      // record in the archive, not just the curated name list. The curated
+      // names remain an additional route for older legends outside squad
+      // coverage. Both paths require dated, sourced career records.
+      const historicalEflRows=desiredPool==="EFL_LEGEND"
+        ?await getArchiveEflGamePlayers(1200).catch(()=>[])
+        :[];
+      const curatedArchiveRows=await getArchiveGamePlayersByNames(names).catch(()=>[]);
+      const archiveRows=Array.from(new Map([...historicalEflRows,...curatedArchiveRows].map(raw=>[raw.id,raw])).values());
       const wikidataRows=await getWikidataCareerPlayersByNames(names).catch(()=>[]);
       const archiveById=new Map(archiveRows.map(raw=>[raw.id,raw]));
       const playerById=new Map(wikidataRows.map(player=>[player.id,player]));
