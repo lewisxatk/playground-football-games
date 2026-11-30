@@ -89,14 +89,16 @@ if (manifest.source !== "OpenFootballBase-Data" || !Array.isArray(manifest.shard
 }
 try {
   const existing = JSON.parse(await readFile(outputPath, "utf8"));
-  if (existing.version === 3 && existing.sourceRelease === manifest.sourceRelease &&
+  if (existing.version === 4 && existing.sourceRelease === manifest.sourceRelease &&
       existing.meta?.targetPerTier === TARGET &&
       ["EASY", "MEDIUM", "HARD", "EXTREME"].every(tier =>
         existing.tiers?.[tier]?.length === TARGET &&
         existing.meta?.distribution?.[tier]?.english === ENGLISH_TARGET &&
         existing.meta?.distribution?.[tier]?.international === INTERNATIONAL_TARGET &&
-        existing.meta?.distribution?.[tier]?.uniquePlayers >= 500 &&
-        Object.keys(existing.meta?.categoryCounts?.[tier] ?? {}).length >= 3)) {
+        existing.meta?.distribution?.[tier]?.uniquePlayers >= 1000 &&
+        existing.meta?.distribution?.[tier]?.uniqueQuestions === TARGET &&
+        existing.meta?.formatCounts?.[tier]?.oddOneOut === ODD_ENGLISH + ODD_INTERNATIONAL &&
+        Object.keys(existing.meta?.categoryCounts?.[tier] ?? {}).length >= 4)) {
     console.log("Question bank already matches the current archive release and targets.");
     process.exit(0);
   }
