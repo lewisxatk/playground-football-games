@@ -312,12 +312,13 @@ const gamePoolPromises = new Map<string, Promise<ArchiveGamePlayer[]>>();
  * A single grouped archive pass replaces the old small hand-maintained pool
  * for random player, stats and career clue games.
  */
-export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAMES-2026-01", names?: string[], playerIds?: string[]): Promise<ArchiveGamePlayer[]> {
+export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAMES-2026-01", names?: string[], playerIds?: string[], lightweightSpecial = false): Promise<ArchiveGamePlayer[]> {
   const requestedNames = names?.map(name => name.trim().toLocaleLowerCase()).filter(Boolean) ?? [];
   const requestedIds = Array.from(new Set((playerIds ?? []).map(id => id.trim()).filter(Boolean)));
   const cacheKey = seed + ":" + limit +
     (requestedNames.length ? ":names:" + requestedNames.join("|") : "") +
-    (requestedIds.length ? ":ids:" + requestedIds.join("|") : "");
+    (requestedIds.length ? ":ids:" + requestedIds.join("|") : "") +
+    (lightweightSpecial ? ":lightweight-special" : "");
   let gamePoolPromise = gamePoolPromises.get(cacheKey);
   if (!gamePoolPromise) {
     gamePoolPromise = (async () => {
@@ -337,6 +338,49 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
       const ids = sample.map((row: any) => String(row.player_qid)).filter(Boolean);
       if (!ids.length) return [];
       const marks = ids.map(() => "(?)").join(",");
+      const englishEvidenceSql = lightweightSpecial
+        ? "english_career_evidence AS (" +
+          " SELECT cr.player_qid,comp.level,comp.country_code FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
+          " JOIN club c ON ((coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid) " +
+          " OR (coalesce(trim(cr.club_link),'')<>'' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))) " +
+          " JOIN competition_club cc ON cc.club=c.wikipedia_title JOIN competition comp ON comp.code=cc.competition " +
+          " WHERE comp.level BETWEEN 1 AND 4 AND cr.start_year IS NOT NULL AND cr.end_year IS NOT NULL " +
+          " AND try_cast(substr(cc.season,1,4) AS INTEGER) BETWEEN cr.start_year AND cr.end_year" +
+          "), "
+        : "english_career_evidence AS (" +
+          " SELECT cr.player_qid,comp.level,comp.country_code FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
+          " JOIN club c ON ((coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid) " +
+          " OR (coalesce(trim(cr.club_link),'')<>'' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))) " +
+          " JOIN competition_club cc ON cc.club=c.wikipedia_title JOIN competition comp ON comp.code=cc.competition " +
+          " WHERE comp.level BETWEEN 1 AND 4 AND cr.start_year IS NOT NULL AND cr.end_year IS NOT NULL " +
+          " AND try_cast(substr(cc.season,1,4) AS INTEGER) BETWEEN cr.start_year AND cr.end_year " +
+          " UNION ALL " +
+          " SELECT sq.player_qid,comp.level,comp.country_code FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid " +
+          " JOIN competition comp ON comp.code=sq.competition WHERE comp.level BETWEEN 1 AND 4" +
+          "), ";
+      const statRollupSql = lightweightSpecial
+        ? "stat_rollup AS (SELECT NULL::VARCHAR AS player_qid,0::BIGINT AS seasons,0::BIGINT AS league_appearances," +
+          "0::BIGINT AS league_goals,0::BIGINT AS league_goal_seasons,0::BIGINT AS league_assists,0::BIGINT AS league_assist_seasons WHERE FALSE), "
+        : "stat_rollup AS (" +
+          " SELECT st.player_qid, COUNT(DISTINCT coalesce(nullif(st.club_qid,''),nullif(st.club_link,''),st.club)||'|'||st.season) AS seasons, " +
+          " SUM(CASE WHEN st.competition_group='League' AND st.apps IS NOT NULL THEN st.apps ELSE 0 END) AS league_appearances, " +
+          " SUM(CASE WHEN st.competition_group='League' AND st.goals IS NOT NULL THEN st.goals ELSE 0 END) AS league_goals, " +
+          " COUNT(DISTINCT CASE WHEN st.competition_group='League' AND st.goals IS NOT NULL " +
+          " THEN coalesce(nullif(st.club_qid,''),nullif(st.club_link,''),st.club)||'|'||st.season END) AS league_goal_seasons, " +
+          " SUM(CASE WHEN st.competition_group='League' THEN st.assists END) AS league_assists, " +
+          " COUNT(DISTINCT CASE WHEN st.competition_group='League' AND st.assists IS NOT NULL " +
+          " THEN coalesce(nullif(st.club_qid,''),nullif(st.club_link,''),st.club)||'|'||st.season END) AS league_assist_seasons " +
+          " FROM stat_club st JOIN picked p ON p.player_qid=st.player_qid " +
+          " WHERE coalesce(st.competition_group,'')<>'Total' AND coalesce(trim(st.season),'')<>'' GROUP BY st.player_qid" +
+          "), ";
+      const squadRollupSql = lightweightSpecial
+        ? "squad_rollup AS (SELECT NULL::VARCHAR AS player_qid,NULL::VARCHAR AS nationality,NULL::VARCHAR AS position WHERE FALSE), "
+        : "squad_rollup AS (" +
+          " SELECT sq.player_qid, arg_max(sq.nationality, try_cast(substr(sq.season,1,4) AS INTEGER)) AS nationality, " +
+          " arg_max(sq.position, try_cast(substr(sq.season,1,4) AS INTEGER)) AS position " +
+          " FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid " +
+          " WHERE coalesce(trim(sq.player_qid),'')<>'' GROUP BY sq.player_qid" +
+          "), ";
       const sql =
         "WITH picked(player_qid) AS (VALUES " + marks + "), " +
         "career_rollup AS (" +
@@ -351,48 +395,24 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
         " MIN(cr.start_year) AS first_year, MAX(cr.end_year) AS last_year " +
         " FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
         " GROUP BY cr.player_qid HAVING SUM(coalesce(cr.apps,0))>=10" +
-        "), english_career_evidence AS (" +
-        " SELECT cr.player_qid,comp.level FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
-        " JOIN club c ON ((coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid) " +
-        " OR (coalesce(trim(cr.club_link),'')<>'' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))) " +
-        " JOIN competition_club cc ON cc.club=c.wikipedia_title " +
-        " JOIN competition comp ON comp.code=cc.competition " +
-        " WHERE comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 " +
-        " AND cr.start_year IS NOT NULL AND cr.end_year IS NOT NULL " +
-        " AND try_cast(substr(cc.season,1,4) AS INTEGER) BETWEEN cr.start_year AND cr.end_year " +
-        " UNION ALL " +
-        " SELECT sq.player_qid,comp.level FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid " +
-        " JOIN competition comp ON comp.code=sq.competition " +
-        " WHERE comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4" +
-        "), english_career_rollup AS (" +
-        " SELECT player_qid,BOOL_OR(level=1) AS has_premier_league_career, " +
-        " BOOL_OR(level BETWEEN 2 AND 4) AS has_efl_career " +
+        "), " + englishEvidenceSql +
+        "english_career_rollup AS (" +
+        " SELECT player_qid,BOOL_OR(country_code='ENG' AND level=1) AS has_premier_league_career, " +
+        " BOOL_OR(country_code='ENG' AND level BETWEEN 2 AND 4) AS has_efl_career, " +
+        " BOOL_OR(country_code<>'ENG') AS has_non_english_career " +
         " FROM english_career_evidence GROUP BY player_qid" +
-        "), stat_rollup AS (" +
-        " SELECT st.player_qid, COUNT(DISTINCT coalesce(nullif(st.club_qid,''),nullif(st.club_link,''),st.club)||'|'||st.season) AS seasons, " +
-        " SUM(CASE WHEN st.competition_group='League' AND st.apps IS NOT NULL THEN st.apps ELSE 0 END) AS league_appearances, " +
-        " SUM(CASE WHEN st.competition_group='League' AND st.goals IS NOT NULL THEN st.goals ELSE 0 END) AS league_goals, " +
-        " COUNT(DISTINCT CASE WHEN st.competition_group='League' AND st.goals IS NOT NULL " +
-        " THEN coalesce(nullif(st.club_qid,''),nullif(st.club_link,''),st.club)||'|'||st.season END) AS league_goal_seasons, " +
-        " SUM(CASE WHEN st.competition_group='League' THEN st.assists END) AS league_assists, " +
-        " COUNT(DISTINCT CASE WHEN st.competition_group='League' AND st.assists IS NOT NULL " +
-        " THEN coalesce(nullif(st.club_qid,''),nullif(st.club_link,''),st.club)||'|'||st.season END) AS league_assist_seasons " +
-        " FROM stat_club st JOIN picked p ON p.player_qid=st.player_qid " +
-        " WHERE coalesce(st.competition_group,'')<>'Total' AND coalesce(trim(st.season),'')<>'' GROUP BY st.player_qid" +
-        "), profile_rollup AS (" +
+        "), " + statRollupSql +
+        "profile_rollup AS (" +
         " SELECT pp.player_qid, any_value(pp.full_name) AS full_name, " +
         " any_value(pp.birth_place) AS birth_place, any_value(pp.height_cm) AS height_cm " +
         " FROM player_profile pp JOIN picked p ON p.player_qid=pp.player_qid GROUP BY pp.player_qid" +
-        "), squad_rollup AS (" +
-        " SELECT sq.player_qid, arg_max(sq.nationality, try_cast(substr(sq.season,1,4) AS INTEGER)) AS nationality, " +
-        " arg_max(sq.position, try_cast(substr(sq.season,1,4) AS INTEGER)) AS position " +
-        " FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid " +
-        " WHERE coalesce(trim(sq.player_qid),'')<>'' GROUP BY sq.player_qid" +
-        "), birth_rollup AS (" +
+        "), " + squadRollupSql +
+        "birth_rollup AS (" +
         " SELECT b.player_qid, any_value(b.birth_date) AS birth_date " +
         " FROM birth b JOIN picked p ON p.player_qid=b.player_qid WHERE b.precision=11 GROUP BY b.player_qid" +
         "), national_rollup AS (" +
-        " SELECT nt.player_qid, SUM(nt.caps) AS caps, SUM(nt.goals) AS international_goals " +
+        " SELECT nt.player_qid, SUM(nt.caps) AS caps, SUM(nt.goals) AS international_goals, " +
+        " arg_max(nt.team_name,nt.caps) AS senior_team, list(nt.team_name) AS teams " +
         " FROM national nt JOIN picked p ON p.player_qid=nt.player_qid " +
         " WHERE NOT regexp_matches(coalesce(nt.team_name,''), '(?i)\\bU[- ]?(1[789]|2[0-3])\\b') GROUP BY nt.player_qid" +
         "), club_rollup AS (" +
@@ -404,12 +424,14 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
         "coalesce(st.seasons,0) AS seasons, coalesce(st.league_appearances,0) AS league_appearances, " +
         "coalesce(st.league_goals,0) AS league_goals, coalesce(st.league_goal_seasons,0) AS league_goal_seasons, " +
         "coalesce(st.league_assists,0) AS league_assists, coalesce(st.league_assist_seasons,0) AS league_assist_seasons, " +
-        "coalesce(sq.nationality,'') AS nationality, coalesce(sq.position,'') AS position, " +
+        "coalesce(sq.nationality,nt.senior_team,'') AS nationality, coalesce(sq.position,'') AS position, " +
         "coalesce(pp.full_name,'') AS full_name, coalesce(pp.birth_place,'') AS birth_place, pp.height_cm, " +
         "coalesce(c.appearance_rows,0) AS appearance_rows, coalesce(c.goal_rows,0) AS goal_rows, " +
-        "b.birth_date, nt.caps, nt.international_goals, " +
+        "b.birth_date, nt.caps, nt.international_goals, nt.teams, " +
         "coalesce(cl.country,'') AS current_country, coalesce(cl.league,'') AS current_league, cl.division AS current_division, " +
-        "coalesce(ec.has_efl_career,false) AS has_efl_career, coalesce(ec.has_premier_league_career,false) AS has_premier_league_career " +
+        "coalesce(ec.has_efl_career,false) AS has_efl_career, " +
+        "coalesce(ec.has_premier_league_career,false) AS has_premier_league_career, " +
+        "coalesce(ec.has_non_english_career,false) AS has_non_english_career " +
         "FROM career_rollup c LEFT JOIN stat_rollup st ON st.player_qid=c.player_qid " +
         "LEFT JOIN profile_rollup pp ON pp.player_qid=c.player_qid " +
         "LEFT JOIN squad_rollup sq ON sq.player_qid=c.player_qid " +
