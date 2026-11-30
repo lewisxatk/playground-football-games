@@ -286,7 +286,7 @@ export async function getWikidataCareerPlayersByNames(names:string[]):Promise<Pl
           wikipediaUrl:item.articleTitle?"https://en.wikipedia.org/wiki/"+encodeURIComponent(item.articleTitle.replace(/ /g,"_")):"https://www.wikidata.org/wiki/"+id,
           statsScope:"Wikidata club memberships (no verified appearance, goal or assist totals)"
         };
-      }).filter(player=>player.spells.length>=2);
+      }).filter(player=>player.spells.length>=1&&player.spells.some(spell=>spell.start!==null||spell.end!==null));
       return addHistoricalEnglishLeagueFlags(resolved);
     })().catch(error=>{wikidataCareerPromises.delete(cacheKey);throw error;});
     wikidataCareerPromises.set(cacheKey,pending);
