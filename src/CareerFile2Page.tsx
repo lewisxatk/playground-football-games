@@ -548,7 +548,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     </section>
     <section className="cf-game-area cf-game-area-compact">
       <div className="cf-game-heading cf-game-heading-compact"><div><span>CAREER FILE 2.0 · THE ARCHIVE EDITION</span><strong>Identify the player</strong></div><div className="cf-round-count"><small>ROUND</small><strong>{String(round||1).padStart(3,"0")}</strong></div></div>
-      {(busy||loadingPlayer)&&<div className="cf-loading cf-v2-loading">
+      {!error&&(busy||loadingPlayer)&&<div className="cf-loading cf-v2-loading">
         <div className="cf-v2-loader-brand">PLAY<span>GROUND</span><i>®</i></div>
         <b>{loadingStage}</b>
         <div className="cf-v2-progress" role="progressbar" aria-label="Loading player archive"><span/><i>⚽</i></div>
