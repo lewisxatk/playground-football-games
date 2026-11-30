@@ -51,13 +51,15 @@ function archivePlayerToCareerFile(raw:ArchiveGamePlayer):Player{
    internationalGoals:raw.internationalGoals??null,
    teams:raw.nationalTeams??[],
    wikipediaUrl:article?"https://en.wikipedia.org/wiki/"+encodeURIComponent(article.replace(/ /g,"_")):raw.id.startsWith("Q")?"https://www.wikidata.org/wiki/"+raw.id:"",
-   statsScope:"Wikipedia senior-career club-spell totals (unverified; may include more than league appearances)"
+   statsScope:"Wikipedia senior-career club-spell totals (unverified; may include more than league appearances)",
+   hasEflCareer:raw.hasEflCareer,
+   hasPremierLeagueCareer:raw.hasPremierLeagueCareer
  };
 }
 function wikidataPlayerCandidate(player:Player,poolCategory:PlayerPoolCategory):Candidate{
  const clubs=new Set(player.spells.map(spell=>spell.clubQid||clean(spell.clubLink||spell.club)).filter(Boolean));
  return {id:player.id,name:player.name,apps:0,spells:player.spells.length,clubs:clubs.size,statSeasons:player.spells.length,
-   region:poolCategory==="EFL_LEGEND"?"ENGLISH":"INTERNATIONAL",source:"wikidata",poolCategory};
+   region:player.hasEflCareer||player.hasPremierLeagueCareer?"ENGLISH":"INTERNATIONAL",source:"wikidata",poolCategory};
 }
 function archivePlayerCandidate(player:Player,raw:ArchiveGamePlayer,poolCategory:PlayerPoolCategory):Candidate{
  const country=clean(raw.currentCountry??"");
@@ -372,7 +374,11 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
             // Current club metadata is not evidence of a player's past division.
             // Require a dated career spell overlapping an English tier 2–4 club
             // season, and reject anyone with a documented Premier League spell.
-            return candidate.source==="openfootballbase"&&raw?.hasEflCareer===true&&raw?.hasPremierLeagueCareer!==true;
+            const player=staticPlayers.current.get(candidate.id);
+            const hasEflCareer=raw?.hasEflCareer??player?.hasEflCareer;
+            const hasPremierLeagueCareer=raw?.hasPremierLeagueCareer??player?.hasPremierLeagueCareer;
+            return (candidate.source==="openfootballbase"||candidate.source==="wikidata")&&
+              hasEflCareer===true&&hasPremierLeagueCareer!==true;
           }
           return candidate.region==="INTERNATIONAL";
         })
