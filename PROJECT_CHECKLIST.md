@@ -609,3 +609,11 @@ At the end of every implementation update:
 - [ ] Confirm Cloudflare Pages deployment has completed.
 - [ ] Test /career-file-2 on iPhone Safari across Easy, Medium, Hard and Extreme, including an EFL/world fallback draw.
 - [ ] Improve the underlying verified EFL legend source; the fallback restores playability but does not increase the verified EFL profile count.
+
+
+## Career File 2.0 wording tidy-up (2026-11-30)
+
+- [x] Change the difficulty heading to “CHOOSE YOUR LEVEL”.
+- [x] Remove unnecessary numbered prefixes from the “MAKE YOUR CALL” and “THE INTELLIGENCE ROOM” section labels.
+- [x] Keep the established 95% Premier League / 3% EFL / 2% world-legend draw mix; EFL means the Championship, League One and League Two, not the Premier League.
+- [ ] Build and verify the wording update in the deployed /career-file-2 route.
