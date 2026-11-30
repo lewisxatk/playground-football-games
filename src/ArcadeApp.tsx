@@ -13,6 +13,10 @@ import { getWorldCupLineups } from "./tournamentNationData";
 import type { ArchiveGamePlayer, ArchiveCareerSpell, ArchiveGameStat } from "./careerFileData";
 import CareerFilePage from "./CareerFilePage";
 import { getCareerClubsAtYear } from "./careerFileData";
+import {
+  STRANDS_THEME_LIBRARY, isStrandsBonusWord, strandsScoutHint,
+  type StrandsHintTier
+} from "./strandsEngine";
 import "./arcade.css";
 
 type Mode = "daily" | "practice";
