@@ -87,12 +87,14 @@ if (manifest.source !== "OpenFootballBase-Data" || !Array.isArray(manifest.shard
 }
 try {
   const existing = JSON.parse(await readFile(outputPath, "utf8"));
-  if (existing.version === 2 && existing.sourceRelease === manifest.sourceRelease &&
+  if (existing.version === 3 && existing.sourceRelease === manifest.sourceRelease &&
       existing.meta?.targetPerTier === TARGET &&
       ["EASY", "MEDIUM", "HARD", "EXTREME"].every(tier =>
         existing.tiers?.[tier]?.length === TARGET &&
         existing.meta?.distribution?.[tier]?.english === ENGLISH_TARGET &&
-        existing.meta?.distribution?.[tier]?.international === INTERNATIONAL_TARGET)) {
+        existing.meta?.distribution?.[tier]?.international === INTERNATIONAL_TARGET &&
+        existing.meta?.distribution?.[tier]?.uniquePlayers >= 500 &&
+        Object.keys(existing.meta?.categoryCounts?.[tier] ?? {}).length >= 3)) {
     console.log("Question bank already matches the current archive release and targets.");
     process.exit(0);
   }
@@ -305,10 +307,24 @@ for (const player of players) {
 
 const tiers = {};
 const distribution = {};
+const categoryCounts = {};
 for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
-  const english = pools[tier].ENGLISH.sort((a, b) => stableNumber(a.id) - stableNumber(b.id)).slice(0, ENGLISH_TARGET);
-  const international = pools[tier].INTERNATIONAL.sort((a, b) => stableNumber(a.id) - stableNumber(b.id)).slice(0, INTERNATIONAL_TARGET);
-  if (english.length < ENGLISH_TARGET || international.length < INTERNATIONAL_TARGET) {
+  const oneQuestionPerPlayer = (items, salt) => {
+    const byPlayer = new Map();
+    for (const item of items) {
+      if (!byPlayer.has(item.playerId)) byPlayer.set(item.playerId, []);
+      byPlayer.get(item.playerId).push(item);
+    }
+    const uniqueQuestions = [];
+    for (const [playerId, candidates] of byPlayer) {
+      uniqueQuestions.push(shuffled(candidates, salt + ":" + playerId)[0]);
+    }
+    return shuffled(uniqueQuestions, salt);
+  };
+  const english = oneQuestionPerPlayer(pools[tier].ENGLISH, "ENGLISH:" + tier).slice(0, ENGLISH_TARGET);
+  const international = oneQuestionPerPlayer(pools[tier].INTERNATIONAL, "INTERNATIONAL:" + tier).slice(0, INTERNATIONAL_TARGET);
+  if (english.length < ENGLISH_TARGET || international.length < INTERNATIONAL_TARGET ||
+      new Set([...english, ...international].map(question => question.playerId)).size < 500) {
     const top = map => [...map.entries()].sort((a,b) => b[1] - a[1]).slice(0,18).map(([value,count]) => value + " (" + count + ")");
     throw new Error(tier + " bank shortfall: " + english.length + "/" + ENGLISH_TARGET +
       " English and " + international.length + "/" + INTERNATIONAL_TARGET +
@@ -319,11 +335,12 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
       "; clubs=" + top(diagnostics.clubSamples).join(", "));
   }
   tiers[tier] = shuffled([...english, ...international], "PLAYGROUND-QUESTION-BANK-V2:" + tier);
-  distribution[tier] = { english: english.length, international: international.length, total: tiers[tier].length };
+  categoryCounts[tier] = Object.fromEntries([...new Set(tiers[tier].map(question => question.category))].sort().map(category => [category, tiers[tier].filter(question => question.category === category).length]));
+  distribution[tier] = { english: english.length, international: international.length, total: tiers[tier].length, uniquePlayers: new Set(tiers[tier].map(question => question.playerId)).size };
 }
 
 const bank = {
-  version: 2,
+  version: 3,
   source: manifest.source,
   sourceRelease: manifest.sourceRelease,
   sourceReleaseUrl: manifest.sourceReleaseUrl ?? manifest.releaseUrl,
@@ -332,6 +349,7 @@ const bank = {
   meta: {
     targetPerTier: TARGET,
     distribution,
+    categoryCounts,
     regionalRule: "Questions are grouped by the country/league of the player's latest recorded club, not the player's nationality. United Kingdom records without English league metadata are classified as international because the source does not always distinguish the UK nations.",
     note: "English share refers to clubs identified as English by their country or league metadata. International share includes other countries and leagues present in the source archive."
   },
