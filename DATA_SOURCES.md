@@ -86,3 +86,33 @@ Career File 2.0 is a separate route and component; the original Career File rout
 Career File 2.0 optionally reads the award and national_title tables when those tables are published in the archive manifest. Ballon d'Or rankings are displayed as an award ranking, not as a general trophy list. National-team title records are explicitly labelled 'listed in winning squad'; the source warns that a listed player may not have played. If a player QID does not resolve in these tables, the relevant clue is unavailable rather than inferred from name alone.
 
 The page reuses the site's club badge resolver and country flag component. Club crests remain subject to their underlying trademark/image rights; the existing fallback text badge remains available. The v2 page uses its own local recent-player key and daily score key (career-file-2), separate from v1.
+
+
+## Quick Quiz 2.0 — source research and content boundaries (2026-11-30)
+
+Quick Quiz is a conventional football-knowledge quiz and is intentionally separate from Lowball. Lowball is a crowd-prediction / least-popular-answer game; its rules, scoring and answer model are not reused by Quick Quiz.
+
+### Current player-derived bank
+
+The current player archive is OpenFootballBase-Data release data-1.26.0. Its manifest reports 60,711 player records across 61 shards. The generator uses Wikipedia-derived (CC BY-SA 4.0) and Wikidata-derived (CC0) fields and carries the upstream warnings: career infobox totals and national caps are unverified, season statistics are partial, and missing values are not zero. This source is useful for player identity, nationality, latest squad metadata and selected career statistics; it is not a complete historical football encyclopedia.
+
+Quick Quiz 2.0's player-bank build targets 800 questions in each tier, with 600 English-region and 200 international-region questions. Each tier must contain at least 500 distinct player IDs; the new builder selects at most one question per player per tier. Runtime validation checks tier counts, distinct players, category coverage, unique question IDs, five distinct options and answer inclusion. The build must fail on a shortfall rather than publish a falsely labelled bank.
+
+### External datasets researched for the next content expansion
+
+- [openfootball/england](https://github.com/openfootball/england): CC0 public-domain structured results and competition data for English football, including Premier League, Championship, League One and League Two. First-choice source for English league tables, results and season-based club questions. It does not provide complete player honours or all player-level statistics.
+- [openfootball/leagues](https://github.com/openfootball/leagues): CC0 public-domain competition schedules/results across domestic leagues and international club competitions, including Champions League and Europa League.
+- [openfootball/worldcup](https://github.com/openfootball/worldcup): CC0 public-domain World Cup match data, including historic tournaments and 2026 material. The project already has a separate World Cup line-up file for 1982–2022.
+- [World Football Database historical results subset](https://doi.org/10.5281/zenodo.24420784): CC BY 4.0; catalogue describes 114,654 results across 57 competitions from 1888–89 to 2025–26, including EFL, Premier League, World Cup and Euros. Preserve row-level source and attribution if used.
+- [Fjelstul English Football Database](https://github.com/jfjelstul/english-football): candidate historical English results/appearance/standings source; verify exact repository availability, schema and CC BY-SA 4.0 obligations before importing.
+- [football-data.co.uk](https://www.football-data.co.uk/): match results and match statistics for multiple leagues; review reuse terms before ingestion. Publicly downloadable does not automatically mean public domain.
+
+### Import rules
+
+Do not silently merge datasets with different licences. Preserve source URL, release/version, row-level upstream attribution where supplied, and last-verified date. Normalise club/team aliases before joining; use stable competition/season/team IDs where available. Deduplicate by canonical entity and fact key, not question wording. Do not invent facts to fill category quotas.
+
+The openfootball sources primarily provide match fixtures/results and competition structure. They do not by themselves prove player medals, individual honours, exact transfer fees, or a player's personal participation in a winning squad. Those categories require additional appropriately licensed sources and explicit evidence.
+
+### Quick Quiz 2.0 gameplay
+
+Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, 75% English / 25% international and no repeated player ID in a run. Practice: 15 questions from the selected tier. The typewriter reveal takes approximately 3.5 seconds; the answer clock starts after reveal (Easy 10s, Medium 15s, Hard 25s, Extreme 30s). Base scores are 100 / 150 / 200 / 300, with a modest speed bonus. Lowball remains a separate game.
