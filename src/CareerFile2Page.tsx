@@ -67,10 +67,11 @@ function archivePlayerCandidate(player:Player,raw:ArchiveGamePlayer,poolCategory
  const normalisedLeague=league.replace(/[^a-z]/g,"");
  const englishLeague=normalisedLeague.startsWith("efl")||normalisedLeague.includes("englishfootball")||
    ["premierleague","championship","leagueone","leaguetwo","nationalleague"].includes(normalisedLeague);
- const region:Candidate["region"]=country.includes("england")||country.includes("angleterre")?"ENGLISH":
+ const currentRegion:Candidate["region"]=country.includes("england")||country.includes("angleterre")?"ENGLISH":
    country.includes("united kingdom")||country.includes("great britain")||country.includes("royaume uni")||country==="uk"||country==="gb"? (englishLeague?"ENGLISH":"INTERNATIONAL"):
    country?"INTERNATIONAL":league.replace(/[^a-z]/g,"").startsWith("eng")||league.includes("englishfootball")?"ENGLISH":
    league?"INTERNATIONAL":undefined;
+ const region:Candidate["region"]=raw.hasEflCareer||raw.hasPremierLeagueCareer?"ENGLISH":currentRegion;
  return {
    id:player.id,
    name:player.name,
