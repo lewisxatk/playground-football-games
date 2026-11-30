@@ -28,8 +28,8 @@ const BIG_FIVE = ["ENG-PL", "ESP-LL", "ITA-SA", "DEU-BL", "FRA-L1"];
 
 async function openDb(): Promise<Archive> {
   const [workerRes, manifestRes] = await Promise.all([
-    fetch(CDN + "duckdb-browser-eh.worker.js", { cache: "force-cache" }),
-    fetch("/career-data/data/manifest.json", { cache: "force-cache" })
+    fetch(CDN + "duckdb-browser-eh.worker.js", { cache: "force-cache", signal: AbortSignal.timeout(30000) }),
+    fetch("/career-data/data/manifest.json", { cache: "force-cache", signal: AbortSignal.timeout(30000) })
   ]);
   if (!workerRes.ok) throw new Error("Could not load the player archive worker (" + workerRes.status + ").");
   if (!manifestRes.ok) throw new Error("The career archive is not available right now (" + manifestRes.status + ").");
@@ -258,7 +258,7 @@ export async function getWikidataCareerPlayersByNames(names:string[]):Promise<Pl
         SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
       } ORDER BY ?player ?start ?clubLabel`;
       const url="https://query.wikidata.org/sparql?query="+encodeURIComponent(query)+"&format=json";
-      const response=await fetch(url,{headers:{Accept:"application/sparql-results+json"},cache:"force-cache"});
+      const response=await fetch(url,{headers:{Accept:"application/sparql-results+json"},cache:"force-cache",signal:AbortSignal.timeout(20000)});
       if(!response.ok)throw new Error("Wikidata career lookup failed ("+response.status+").");
       const payload=await response.json();
       const grouped=new Map<string,{name:string;birthDate:string;birthPrecision:number;nationality:string;position:string;articleTitle:string;spells:Spell[]}>();
