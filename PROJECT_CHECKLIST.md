@@ -588,3 +588,15 @@ At the end of every implementation update:
 - [ ] Verify optional award and national_title tables exist in deployed manifest; if absent, add them to archive export.
 - [ ] Check sample players across PL, EFL and international profiles for correct shirt, honours and shared-squad clues.
 - [ ] Confirm Cloudflare production deployment and manually test /career-file-2 on iPhone.
+
+
+## Career File 2.0 loading reliability and branded loader (2026-11-30)
+
+- [x] Remove the generic green asterisk/spinner from the 2.0 loading state.
+- [x] Add a PLAYGROUND wordmark loading panel with an animated football travelling along a progress bar.
+- [x] Show meaningful loading stages while the archive connects, indexes, selects and builds a career file.
+- [x] Add a 30-second browser-side timeout and actionable connection/timeout messages for the large PL history dataset.
+- [x] Add a 20-second timeout to the Cloudflare Pages upstream history request.
+- [x] Add an in-page retry action rather than requiring a full browser refresh.
+- [ ] Run typecheck and production build on this loading fix.
+- [ ] Confirm the live route loads on iPhone Safari and that slow/offline connections produce a visible retry state.
