@@ -1251,7 +1251,7 @@ function makeStrandsBoard(pack:typeof STRANDS_PACKS[number],seed:number){
 function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();const [boardNo,setBoardNo]=useState(0);const [selected,setSelected]=useState<number[]>([]);
  const pathRef=useRef<number[]>([]);const [dragging,setDragging]=useState(false);const pointerIdRef=useRef<number|null>(null);const suppressClickRef=useRef(false);
- const [found,setFound]=useState<number[]>([]);const [collection,setCollection]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem(STRANDS_COLLECTION_KEY)||"[]");return Array.isArray(saved)?saved.filter((x):x is string=>typeof x==="string"):[];}catch{return [];}});const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [hintText,setHintText]=useState("");const [hintCell,setHintCell]=useState<number|null>(null);
+ const [found,setFound]=useState<number[]>([]);const [bonusWords,setBonusWords]=useState<string[]>([]);const [earnedHints,setEarnedHints]=useState(0);const [usedHints,setUsedHints]=useState<number[]>([]);const [collection,setCollection]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem(STRANDS_COLLECTION_KEY)||"[]");return Array.isArray(saved)?saved.filter((x):x is string=>typeof x==="string"):[];}catch{return [];}});const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [hintText,setHintText]=useState("");const [hintCell,setHintCell]=useState<number|null>(null);
  const [finished,setFinished]=useState(false);const [notice,setNotice]=useState("");const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));const done=account.daily[utcDay()]?.strands!==undefined;
  useEffect(()=>{try{localStorage.setItem(STRANDS_COLLECTION_KEY,JSON.stringify(collection));}catch{/* collection remains available for this session */}},[collection]);
  const seed=mode==="daily"?"STRANDS:"+utcDay()+":"+boardNo:"STRANDS:PRACTICE:"+practiceSeed+":"+boardNo;
@@ -1283,6 +1283,10 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
      const next=[...found,foundIndex];setFound(next);setCollection(prev=>prev.includes(board.words[foundIndex])?prev:[...prev,board.words[foundIndex]]);setNotice(foundIndex===0?"SPANGRAM FOUND. BEAUTIFULLY PLAYED.":"NAME FOUND. KEEP GOING.");
      setHintCell(null);setHintText("");
      if(next.length===9){setFinished(true);if(mode==="daily"&&boardNo===9)onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}
+   }else if(isStrandsBonusWord(word,pool,board.words)){
+     const bonusKey=word.toUpperCase();
+     if(bonusWords.includes(bonusKey)){setNotice("BONUS WORD ALREADY FOUND. TRY ANOTHER.");}
+     else{const nextBonus=[...bonusWords,bonusKey];setBonusWords(nextBonus);const reward=Math.min(3,Math.floor(nextBonus.length/3));if(reward>earnedHints){setEarnedHints(reward);setNotice("BONUS WORD! SCOUT HINT "+reward+" UNLOCKED.");}else setNotice("BONUS WORD FOUND · "+(nextBonus.length%3||3)+"/3 TOWARDS YOUR NEXT HINT.");}
    }else{setWrong(v=>v+1);setNotice("NOT QUITE. TRY A DIFFERENT LETTER PATH.");}
  };
  const startPointer=(event:React.PointerEvent<HTMLDivElement>)=>{
@@ -1321,15 +1325,14 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    pathRef.current=[];pointerIdRef.current=null;setSelected([]);setDragging(false);suppressClickRef.current=false;
  };
  const nextBoard=()=>{
-   setBoardNo(v=>v+1);pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);
+   setBoardNo(v=>v+1);pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setBonusWords([]);setEarnedHints(0);setUsedHints([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);
  };
- const hint=()=>{
-   if(nudges>=3||currentDone)return;
+ const hint=(tier:StrandsHintTier)=>{
+   if(tier>earnedHints||usedHints.includes(tier)||currentDone)return;
    const index=board.words.findIndex((_word,i)=>!solved(i));if(index<0)return;
-   const word=board.words[index];const next=nudges+1;setNudges(next);
-   if(next===1)setHintText("A remaining answer has "+word.length+" letters and begins with "+word[0]+".");
-   else if(next===2)setHintText("One remaining surname ends with "+word[word.length-1]+".");
-   else {const cell=board.paths[index][Math.floor(board.paths[index].length/2)];setHintCell(cell);setHintText("A letter in one remaining answer has been highlighted in the grid.");}
+   const word=board.words[index];setNudges(v=>v+1);setUsedHints(v=>[...v,tier]);
+   setHintText(strandsScoutHint(word,pool,tier));
+   if(tier===3){const cell=board.paths[index][0];setHintCell(cell);setHintText(strandsScoutHint(word,pool,tier)+" The first letter is highlighted in the grid.");}
  };
  const currentDone=found.length===9;
  return <Frame account={account} game="strands" eyebrow="6 COLUMNS × 8 ROWS / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters on a six-wide, eight-high board. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
@@ -1357,11 +1360,11 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    <div className="strands-grid-help">{dragging?"KEEP MOVING · RELEASE TO SUBMIT":selected.length>0?"TAP ADJACENT LETTERS OR CHECK YOUR PATH":"DRAG THROUGH LETTERS OR TAP TO SELECT"}</div>
    <div className="strands-actions">
     <button className="strands-control secondary" onClick={cancelPath}>CLEAR</button>
-    <button className="strands-control primary" onClick={hint} disabled={nudges>=3||currentDone}>HINT <small>{nudges}/3</small></button>
+    <button className="strands-control primary" onClick={()=>hint(1)} disabled={earnedHints<1||usedHints.includes(1)||currentDone}>PROFILE <small>{usedHints.includes(1)?"USED":earnedHints>=1?"READY":"3 WORDS"}</small></button>
     {selected.length>1&&!dragging?<button className="strands-control confirm" onClick={()=>submitPath([...pathRef.current])}>CHECK PATH</button>:<button className="strands-control secondary" onClick={nextBoard}>SKIP BOARD ↗</button>}
    </div>
    {notice&&<div className={"strands-feedback "+(notice.startsWith("NOT")?"wrong":"")}>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
-   {hintText&&<div className="strands-hint"><b>SCOUT'S NOTE</b><span>{hintText}</span></div>}
+   {<div className="strands-scout-report"><div className="strands-scout-head"><b>THE SCOUT REPORT</b><span>{bonusWords.length} BONUS WORDS · {earnedHints}/3 HINTS EARNED</span></div><div className="strands-scout-hints"><button disabled={earnedHints<1||usedHints.includes(1)||currentDone} onClick={()=>hint(1)}><b>01 / PROFILE</b><span>{usedHints.includes(1)?"UNLOCKED · USED":earnedHints>=1?"REVEAL POSITION & NATIONALITY":"FIND 3 BONUS WORDS"}</span></button><button disabled={earnedHints<2||usedHints.includes(2)||currentDone} onClick={()=>hint(2)}><b>02 / CAREER TRAIL</b><span>{usedHints.includes(2)?"UNLOCKED · USED":earnedHints>=2?"REVEAL CLUB CAREER":"FIND 6 BONUS WORDS"}</span></button><button disabled={earnedHints<3||usedHints.includes(3)||currentDone} onClick={()=>hint(3)}><b>03 / LETTER ASSIST</b><span>{usedHints.includes(3)?"UNLOCKED · USED":earnedHints>=3?"HIGHLIGHT A LETTER":"FIND 9 BONUS WORDS"}</span></button></div>{hintText&&<div className="strands-hint"><b>SCOUT'S NOTE</b><span>{hintText}</span></div>}</div>}
    {currentDone&&<div className="strands-complete"><small>BOARD {boardNo+1} COMPLETE</small><strong>{board.spangram}</strong><p>{boardNo===9?"TEN-BOARD RUN COMPLETE.":"Every answer found. Ready for the next puzzle?"}</p><button className="strands-control primary" onClick={boardNo===9?()=>{setFinished(true);if(mode==="daily")onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}:nextBoard}>{boardNo===9?"FINISH DAILY RUN":"NEXT PUZZLE ↗"}</button></div>}
    <div className="strands-found-panel"><div className="strands-found-heading"><b>MATCHDAY COLLECTION</b><span>{collection.length} DISCOVERED</span></div><div className="strands-found-list">{collection.length?collection.map(name=><motion.span layout initial={{opacity:0,y:8,scale:.92}} animate={{opacity:1,y:0,scale:1}} key={name} className={name===board.spangram?"spangram-tag":""}>{name===board.spangram?"★ ":"✓ "}{name}</motion.span>):<small>Your footballer collection fills as you solve each board.</small>}</div></div>
    <div className="strands-legend"><span><i className="blue"/> FOOTBALLER SURNAME</span><span><i className="gold"/> FULL-NAME SPANGRAM</span></div>
