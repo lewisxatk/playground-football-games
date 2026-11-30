@@ -182,6 +182,16 @@ function shuffleCandidates<T>(items:T[],limit:number,seed?:string):T[]{
   return copy.slice(0,limit);
 }
 const RECENT_PLAYER_KEY="playground.career-file-2.recent.v1";
+const DRAW_COUNT_KEY="playground.career-file-2.practice-draw-count.v1";
+function loadPracticeDrawCount():number{
+  try{
+    const value=Number(localStorage.getItem(DRAW_COUNT_KEY)||"0");
+    return Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
+  }catch{return 0;}
+}
+function persistPracticeDrawCount(value:number){
+  try{localStorage.setItem(DRAW_COUNT_KEY,String(value));}catch{/* private browsing may disable storage */}
+}
 function loadRecentCareerIds():Set<string>{
   try{
     const value=JSON.parse(localStorage.getItem(RECENT_PLAYER_KEY)||"[]");
@@ -329,6 +339,9 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
   const [note,setNote]=useState("");
   const [copied,setCopied]=useState(false);
   const seen=useRef<Set<string>>(loadRecentCareerIds());
+  // Keep the 95/3/2 practice rotation independent of the capped no-repeat
+  // history. Otherwise a reload at 600 recent IDs would reset the slot to 0.
+  const practiceDrawCount=useRef<number>(loadPracticeDrawCount());
   const staticPlayers=useRef<Map<string,Player>>(new Map());
 
   const newPlayer=useCallback(async(deck:Candidate[],selectedMode:Mode)=>{
@@ -336,7 +349,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     const today=new Date().toISOString().slice(0,10);
     // Stable per-day seed keeps the daily category fixed across reloads.
     const dailySeed="PLAYGROUND-CAREER-FILE:"+today+":"+selectedMode+":MIXED";
-    const slot=dailyDraw?Math.floor(Date.parse(today+"T00:00:00Z")/86400000)%100:seen.current.size%100;
+    const slot=dailyDraw?Math.floor(Date.parse(today+"T00:00:00Z")/86400000)%100:practiceDrawCount.current%100;
     const desiredPool=poolCategoryForSlot(slot,selectedMode);
     let options:Candidate[]=[];
     let selectedPool=desiredPool;
@@ -440,6 +453,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
           const usable=selectedPool==="PREMIER_LEAGUE"?hasOneUsablePLRow(timeline):hasUsableSpecialCareer(timeline);
           if(!timeline.length||!usable){lastProblem="This career did not have enough usable, sourced club records.";continue;}
           seen.current.add(choice.id);persistRecentCareerIds(seen.current);
+          if(!dailyDraw){practiceDrawCount.current+=1;persistPracticeDrawCount(practiceDrawCount.current);}
           setPlayer(record);setRows(timeline);setRevealed([]);setOpened([]);
           const firstVisible=timeline[Math.floor(Math.random()*timeline.length)];
           setUnlockedClubs(firstVisible?[firstVisible.id]:[]);
