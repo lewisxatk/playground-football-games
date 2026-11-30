@@ -645,3 +645,17 @@
  .strands-grid button.strands-tile,.strands-control{transition:none}
  .strands-grid button.strands-tile.hint-cell{animation:none}
 }
+
+/* STRANDS — Scout Report and earned hint tiers */
+.strands-scout-report{margin:14px 0;padding:13px;background:#e9e6dc;border:1px solid #d0ccbf;border-top:3px solid #d5ad59}
+.strands-scout-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;color:#172638}
+.strands-scout-head b{font:900 12px 'Barlow Condensed',sans-serif;letter-spacing:.14em}
+.strands-scout-head span{font-size:8px;font-weight:900;letter-spacing:.08em;color:#77816d;text-align:right}
+.strands-scout-hints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.strands-scout-hints button{display:flex;min-width:0;min-height:70px;flex-direction:column;justify-content:space-between;gap:8px;padding:10px;border:1px solid #c9c5b9;border-radius:3px;background:#f8f6ef;color:#172638;text-align:left;cursor:pointer}
+.strands-scout-hints button b{font:900 11px 'Barlow Condensed',sans-serif;letter-spacing:.1em}
+.strands-scout-hints button span{font-size:8px;font-weight:800;line-height:1.35;color:#657365}
+.strands-scout-hints button:not(:disabled){background:#e1e9d9;border-color:#8ca07e}
+.strands-scout-hints button:disabled{opacity:.58;cursor:not-allowed}
+.strands-scout-report .strands-hint{margin:10px 0 0}
+@media(max-width:560px){.strands-scout-hints{grid-template-columns:1fr}.strands-scout-hints button{min-height:54px;flex-direction:row;align-items:center}.strands-scout-hints button span{text-align:right;max-width:52%}}
