@@ -452,9 +452,11 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     if(positionHint&&bestPosition){positionHint.value=bestPosition+" · most frequently recorded squad position";positionHint.available=true;}
     const latest=[...enrichment.seasons].sort((a,b)=>b.season.localeCompare(a.season))[0];
     const shirt=latest?.shirtNumber;
-    const honourText=enrichment.honours.slice(0,4).map(item=>item.kind==="NATIONAL_TITLE"
+    const honourText=enrichment.honours.slice(0,5).map(item=>item.kind==="NATIONAL_TITLE"
       ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (squad listing, appearance not confirmed)"
-      : item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail).join("\\n");
+      : item.kind==="CLUB_TITLE"
+        ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (club honour, individual medal not confirmed)"
+        : item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail).join("\\n");
     const notable=["cristiano ronaldo","lionel messi","wayne rooney","zlatan ibrahimovic","thierry henry","david beckham","ronaldinho","zinedine zidane","kaka","luis suarez","sergio ramos","xavi","andres iniesta","andrea pirlo","steven gerrard","frank lampard","didier drogba","samuel eto'o","neymar","karim benzema","gareth bale","paul scholes","ryan giggs","rio ferdinand","carlos tevez"];
     const teammate=enrichment.teammates.find(item=>notable.includes(item.name.toLocaleLowerCase()))??enrichment.teammates.find(item=>item.name&&item.club&&item.season);
     return [...base,
