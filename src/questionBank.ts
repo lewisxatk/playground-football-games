@@ -71,7 +71,7 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
                 (question.format === "ODD_ONE_OUT" && (!Array.isArray(question.playerIds) || question.playerIds.length !== 4 || !question.playerIds.includes(question.playerId))) ||
                 !question.options.includes(question.answer) ||
                 new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size !== question.options.length);
-          })) throw new Error("Question bank integrity failure: require 800 questions, 980 distinct player participants, 60 Odd One Out questions and 75/25 coverage.");
+          })) throw new Error("Question bank integrity failure: require 800 player questions plus 300 competition questions per tier, 980 distinct player participants and 75/25 coverage.");
       const competitionValid = tiers.every(tier => {
         const questions = bank.competitions?.[tier] ?? [];
         const counts = bank.meta?.competitionCounts?.[tier];
