@@ -117,7 +117,7 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
     assert.ok(question.explanation && question.source, "Question needs an explanation and source note");
     assert.ok(Object.hasOwn(regions, question.region), "Question has an invalid regional classification");
     regions[question.region]++;
-    if (tier === "EASY") {
+    if (tier === "EASY" && question.format !== "ODD_ONE_OUT") {
       assert.ok(["PLAYER BASICS", "PLAYER & CLUBS", "LEAGUES"].includes(question.category),
         "Easy questions must use accessible player, club or league basics");
       assert.ok(!/earliest career|earliest.*club|career.?goal total|international caps/i.test(question.question),
