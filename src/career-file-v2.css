@@ -533,3 +533,9 @@
     font-size:9px!important;
   }
 }
+
+
+.cf-page .cf-hint-row .cf-hint-flag{
+  margin-right:8px;
+  vertical-align:middle;
+}
