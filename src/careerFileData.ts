@@ -304,9 +304,12 @@ const gamePoolPromises = new Map<string, Promise<ArchiveGamePlayer[]>>();
  * A single grouped archive pass replaces the old small hand-maintained pool
  * for random player, stats and career clue games.
  */
-export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAMES-2026-01", names?: string[]): Promise<ArchiveGamePlayer[]> {
+export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAMES-2026-01", names?: string[], playerIds?: string[]): Promise<ArchiveGamePlayer[]> {
   const requestedNames = names?.map(name => name.trim().toLocaleLowerCase()).filter(Boolean) ?? [];
-  const cacheKey = seed + ":" + limit + (requestedNames.length ? ":names:" + requestedNames.join("|") : "");
+  const requestedIds = Array.from(new Set((playerIds ?? []).map(id => id.trim()).filter(Boolean)));
+  const cacheKey = seed + ":" + limit +
+    (requestedNames.length ? ":names:" + requestedNames.join("|") : "") +
+    (requestedIds.length ? ":ids:" + requestedIds.join("|") : "");
   let gamePoolPromise = gamePoolPromises.get(cacheKey);
   if (!gamePoolPromise) {
     gamePoolPromise = (async () => {
@@ -315,10 +318,13 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
       const nameFilter = requestedNames.length
         ? " AND lower(trim(player)) IN (" + requestedNames.map(() => "?").join(",") + ")"
         : "";
+      const idFilter = requestedIds.length
+        ? " AND player_qid IN (" + requestedIds.map(() => "?").join(",") + ")"
+        : "";
       const sample = await a.query(
         "SELECT player_qid FROM career WHERE player_qid IS NOT NULL AND trim(player_qid)<>'' " +
-        nameFilter + " GROUP BY player_qid ORDER BY hash(player_qid || ?) LIMIT ?",
-        [...requestedNames, seed, sampleSize]
+        nameFilter + idFilter + " GROUP BY player_qid ORDER BY hash(player_qid || ?) LIMIT ?",
+        [...requestedNames, ...requestedIds, seed, sampleSize]
       );
       const ids = sample.map((row: any) => String(row.player_qid)).filter(Boolean);
       if (!ids.length) return [];
@@ -497,12 +503,12 @@ export async function getArchiveEflGamePlayers(limit=1200):Promise<ArchiveGamePl
     " JOIN flags f ON f.player_qid=cr.player_qid "+
     " WHERE f.has_efl AND NOT f.has_pl AND length(trim(cr.player))>1 "+
     " GROUP BY cr.player_qid"+
-    ") SELECT player_name FROM names ORDER BY hash(player_name) LIMIT ?",
+    ") SELECT player_qid FROM names ORDER BY hash(player_qid) LIMIT ?",
     [limit]
   );
-  const names=Array.from(new Set(eligible.map(row=>String(row.player_name??"").trim()).filter(Boolean)));
-  if(!names.length)return [];
-  return getArchiveGamePlayers(names.length,"PLAYGROUND-EFL-HISTORICAL-POOL",names);
+  const ids=Array.from(new Set(eligible.map(row=>String(row.player_qid??"").trim()).filter(Boolean)));
+  if(!ids.length)return [];
+  return getArchiveGamePlayers(ids.length,"PLAYGROUND-EFL-HISTORICAL-POOL",undefined,ids);
 }
 
 const n = (v: unknown): number | null => v == null || v === "" ? null : Number(v);
