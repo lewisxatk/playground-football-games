@@ -17,9 +17,9 @@ Scope: Quick Quiz only. Lowball is a separate crowd-prediction game and must not
 - [x] Change bank generation to at most one question per player ID per tier.
 - [x] Add runtime checks for 800 questions, 500+ distinct players, category diversity, unique IDs and unique options.
 - [x] Document current source caveats and external dataset research.
-- [ ] Run full 61-shard question-bank generation and confirm each tier reaches 800 distinct-player questions.
-- [ ] Run TypeScript typecheck.
-- [ ] Run question-bank validation and full data validation.
+- [x] Run full 61-shard question-bank generation: all four tiers built with 800 questions and 800 distinct player IDs each.
+- [x] TypeScript typecheck passed on first CI run.
+- [ ] Update the full data validator for schema v3 (first CI run exposed its stale version-2 assertion); rerun.
 - [ ] Run production build.
 - [ ] Fix any CI/build failures and inspect final branch diff.
 - [ ] Create pull request only after all tests pass; do not merge/deploy before QA.
