@@ -990,3 +990,73 @@
 @media(prefers-reduced-motion:reduce){
  .arc-shell[class*="arc-"]::before{background-attachment:initial}
 }
+
+
+/* STRANDS COMFORT PASS — smaller targets, calmer type, clearer movement */
+.arc-strands .strands-grid{
+  gap:clamp(10px,2.1vw,15px);
+  padding:clamp(12px,2.8vw,19px);
+}
+.arc-strands .strands-grid button.strands-tile{
+  width:82%;
+  height:82%;
+  justify-self:center;
+  align-self:center;
+  font-weight:500;
+  font-size:clamp(17px,2.8vw,22px);
+  letter-spacing:.015em;
+  box-shadow:0 2px 0 #c5c5bd,0 4px 9px #07132125;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .18s ease;
+}
+.arc-strands .strands-grid button.strands-tile.selected{
+  transform:scale(1.035);
+  box-shadow:0 0 0 3px #ff765e2b,0 2px 0 #ce5946;
+}
+.arc-strands .strands-grid button.strands-tile.found,
+.arc-strands .strands-grid button.strands-tile.game-winner{
+  font-weight:550;
+}
+.arc-strands .strands-grid button.strands-tile.hint-cell{
+  outline-width:2px;
+  outline-offset:2px;
+}
+.arc-strands .strands-grid button.strands-tile:focus-visible{
+  outline:2px solid var(--volt);
+  outline-offset:3px;
+}
+.arc-strands .strands-selected-trail{
+  stroke-width:13;
+  stroke-dasharray:1;
+  filter:drop-shadow(0 0 5px #ff765e55);
+}
+.arc-strands .strands-grid-help{
+  font-size:10px;
+  letter-spacing:.09em;
+  line-height:1.6;
+}
+@media(max-width:620px){
+  .arc-strands .strands-grid{
+    width:min(100%,420px);
+    gap:clamp(8px,2.3vw,12px);
+    padding:12px;
+  }
+  .arc-strands .strands-grid button.strands-tile{
+    width:80%;
+    height:80%;
+    font-size:clamp(16px,4.6vw,20px);
+    font-weight:500;
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .arc-strands .strands-grid button.strands-tile{
+    transition:transform .18s cubic-bezier(.2,.75,.25,1),background-color .16s ease,box-shadow .18s ease;
+  }
+  .arc-strands .strands-grid button.strands-tile.selected{
+    animation:strandsPick .2s cubic-bezier(.2,.8,.25,1) both;
+  }
+  @keyframes strandsPick{
+    0%{transform:scale(.94)}
+    65%{transform:scale(1.055)}
+    100%{transform:scale(1.035)}
+  }
+}
