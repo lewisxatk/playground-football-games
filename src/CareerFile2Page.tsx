@@ -338,6 +338,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
   const [round,setRound]=useState(0);
   const [note,setNote]=useState("");
   const [copied,setCopied]=useState(false);
+  const outcomeRef=useRef<HTMLDivElement|null>(null);
   const seen=useRef<Set<string>>(loadRecentCareerIds());
   // Keep the 95/3/2 practice rotation independent of the capped no-repeat
   // history. Otherwise a reload at 600 recent IDs would reset the slot to 0.
@@ -481,6 +482,11 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     return()=>{live=false;};
   },[mode,newPlayer]);
   useEffect(()=>{
+    if(status!=="playing"&&outcomeRef.current){
+      outcomeRef.current.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+  },[status]);
+  useEffect(()=>{
     if(!player){setEnrichment(null);return;}
     let live=true;setEnrichmentLoading(true);setEnrichment(null);
     getCareerFileV2Enrichment(player.id).then(value=>{if(live)setEnrichment(value);})
@@ -532,8 +538,8 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
   };
   const submit=(event:FormEvent)=>{
     event.preventDefault();if(!player||!guess.trim()||status!=="playing")return;
-    if(matches(guess,player)){setStatus("won");setNote("FILE CRACKED. Nice read.");setGuess("");if(!dailyDone)onDailyComplete?.(score);return;}
-    const next=attempts+1;setAttempts(next);setScore(v=>Math.max(0,v-50));setNote("Not that one. Keep reading the file.");setGuess("");
+    if(matches(guess,player)){setStatus("won");setNote("CORRECT — FILE CRACKED. Nice read.");setGuess("");if(!dailyDone)onDailyComplete?.(score);return;}
+    const next=attempts+1;setAttempts(next);setScore(v=>Math.max(0,v-50));setNote("NOT QUITE — that name doesn't match. Try another answer.");setGuess("");
     if(next>=10){setStatus("lost");setRevealed(["goals","assists"]);if(!dailyDone)onDailyComplete?.(0);}
   };
   const next=async()=>{
@@ -608,11 +614,13 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
           <div className="cf-scorecard"><div><small>YOUR SCORE</small><strong>{score.toLocaleString("en-GB")}<i> PTS</i></strong></div><div><small>GUESSES LEFT</small><strong>{left}<i> / 10</i></strong></div>
             <div className="cf-score-track"><motion.i animate={{width:score/1000*100+"%"}}/></div></div>
           <section className="cf-side-panel cf-guess-panel"><span className="cf-side-kicker">MAKE YOUR CALL</span><label htmlFor="cf-guess">WHO IS THE PLAYER?</label>
-            <form onSubmit={submit}><input id="cf-guess" autoFocus value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Full name or surname…" disabled={status!=="playing"} autoComplete="off"/>
-              <button disabled={!guess.trim()||status!=="playing"}>LOCK IT IN ↗</button></form>
+            <form onSubmit={submit} className="cf-answer-form"><input id="cf-guess" type="text" autoFocus value={guess} onChange={e=>setGuess(e.target.value)}
+                onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing){event.preventDefault();event.currentTarget.form?.requestSubmit();}}}
+                placeholder="Full name or surname…" disabled={status!=="playing"} autoComplete="off" enterKeyHint="go" aria-label="Enter the player's full name or surname"/>
+              <button type="submit" disabled={!guess.trim()||status!=="playing"}>LOCK IT IN ↗</button></form>
             <div className="cf-guess-rules"><span>10 GUESSES</span><span>−50 PTS / WRONG ANSWER</span></div>
-            {note&&<motion.p className="cf-message" initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>{note}</motion.p>}
-            {status!=="playing"&&<div className={"cf-outcome "+status}><span>{status==="won"?"FILE CRACKED":"CASE CLOSED"}</span><strong>{player.name}</strong>
+            {note&&<motion.p className={"cf-message "+(status==="won"?"correct":"")} role="status" aria-live="polite" aria-atomic="true" initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>{note}</motion.p>}
+            {status!=="playing"&&<div ref={outcomeRef} className={"cf-outcome "+status} role="status" aria-live="polite"><span>{status==="won"?"CORRECT ANSWER · FILE CRACKED":"CASE CLOSED"}</span><strong>{player.name}</strong>
               <p>{status==="won"?"You found the player with "+score+" points.":"The player was "+player.name+". The complete record is now revealed."}</p>
               <button onClick={share}>{copied?"COPIED ✓":"SHARE RESULT ↗"}</button></div>}
           </section>
