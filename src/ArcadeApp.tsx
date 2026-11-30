@@ -1218,7 +1218,11 @@ function makeStrandsBoard(pack:typeof STRANDS_PACKS[number],seed:number){
  const baseSpine=[0,8,16,24,32,40,41,42,43,44,45,46,47];
  const spine=pack.spangram.length===14?[1,...baseSpine]:baseSpine;
  const spineSet=new Set(spine);const rest:number[]=[];
- for(let r=0;r<5;r++){const cols=Array.from({length:7},(_,i)=>i+1);if(r%2)cols.reverse();for(const c of cols){const cell=r*8+c;if(!spineSet.has(cell))rest.push(cell);}}
+ if((seed&4)===0){
+   for(let r=0;r<5;r++){const cols=Array.from({length:7},(_,i)=>i+1);if(r%2)cols.reverse();for(const c of cols){const cell=r*8+c;if(!spineSet.has(cell))rest.push(cell);}}
+ }else{
+   for(let c=1;c<8;c++){const rows=Array.from({length:5},(_,i)=>i);if(c%2===0)rows.reverse();for(const r of rows){const cell=r*8+c;if(!spineSet.has(cell))rest.push(cell);}}
+ }
  const words=[pack.spangram,...pack.words];let at=0;
  words.forEach((word,wi)=>{
    const path=wi===0?spine:rest.slice(at,at+word.length);
