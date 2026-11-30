@@ -19,6 +19,7 @@ jobs:
       # Fail fast on TypeScript before the slower full-archive grid generation.
       - run: npm run typecheck
       - run: npm run build:questions
+      - run: npm run build:competition-questions
       - run: npm run validate:data
       - run: npm run validate:career-file-pools
       - run: npm run build:football-grid
