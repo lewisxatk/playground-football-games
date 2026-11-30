@@ -194,6 +194,60 @@ export type ArchiveGamePlayer = {
   statSourceRevision?: number | null;
 };
 
+export type CareerFileSpecialPools = {
+  format: "playground-career-file-special-pools";
+  version: number;
+  meta: {
+    sourceRelease?: string;
+    sourceDate?: string;
+    generatedAt?: string;
+    license?: string;
+    licenseUrl?: string;
+    eflCount?: number;
+    worldCount?: number;
+    [key: string]: unknown;
+  };
+  eflPlayers: ArchiveGamePlayer[];
+  worldPlayers: ArchiveGamePlayer[];
+};
+
+let careerFileSpecialPoolsPromise: Promise<CareerFileSpecialPools> | undefined;
+
+/** Load the prebuilt special-player archive; mobile clients never scan the full Parquet dataset. */
+export async function getCareerFileSpecialPools(): Promise<CareerFileSpecialPools> {
+  if (!careerFileSpecialPoolsPromise) {
+    careerFileSpecialPoolsPromise = (async () => {
+      let response: Response;
+      try {
+        response = await fetch("/data/career-file-special-pools.json", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(30000)
+        });
+      } catch {
+        throw new Error("The verified EFL and world-player archive could not be reached. Please try again.");
+      }
+      if (!response.ok) {
+        throw new Error("The verified EFL and world-player archive is not available yet (" + response.status + "). Please try again.");
+      }
+      let payload: CareerFileSpecialPools;
+      try {
+        payload = await response.json() as CareerFileSpecialPools;
+      } catch {
+        throw new Error("The special-player archive returned an incomplete file. Please try again.");
+      }
+      if (payload.format !== "playground-career-file-special-pools" || payload.version !== 1 ||
+          !Array.isArray(payload.eflPlayers) || !Array.isArray(payload.worldPlayers)) {
+        throw new Error("The special-player archive has an unexpected format.");
+      }
+      return payload;
+    })().catch(error => {
+      careerFileSpecialPoolsPromise = undefined;
+      throw error;
+    });
+  }
+  return careerFileSpecialPoolsPromise;
+}
+
 const wikidataCareerPromises = new Map<string, Promise<Player[]>>();
 
 async function addHistoricalEnglishLeagueFlags(players:Player[]):Promise<Player[]>{

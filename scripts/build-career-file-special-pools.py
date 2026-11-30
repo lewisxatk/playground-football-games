@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""Build a compact, mobile-ready Career File special-player archive.
+
+The expensive Parquet classification runs in GitHub Actions, never in a
+player's browser. Output is committed as public/data/career-file-special-pools.json.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import pathlib
+import shutil
+import tempfile
+import urllib.parse
+import urllib.request
+
+import duckdb
+
+DATA_SITE = "https://florentfougeres.github.io/OpenFootballBase/"
+MANIFEST_URL = urllib.parse.urljoin(DATA_SITE, "data/manifest.json")
+RELEASE_API = "https://api.github.com/repos/florentfougeres/OpenFootballBase-Data/releases/latest"
+TABLES = ("career", "club", "competition_club", "competition", "player_profile", "birth", "national")
+POOL_LIMIT = 400
+USER_AGENT = "PLAYGROUND-CareerFile-PoolBuilder/1.0"
+
+
+def request(url: str, token: str | None = None):
+    headers = {"User-Agent": USER_AGENT, "Accept": "*/*"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=180)
+
+
+def download(url: str, destination: pathlib.Path) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with request(url) as response, destination.open("wb") as output:
+        shutil.copyfileobj(response, output, length=1024 * 1024)
+
+
+def rows_as_dicts(cursor):
+    columns = [item[0] for item in cursor.description]
+    return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+
+def safe_int(value):
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def safe_float(value):
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def safe_text(value):
+    return "" if value is None else str(value)
+
+
+def season_years(start, end):
+    if start is not None and end is not None:
+        return str(start) if start == end else f"{start}–{end}"
+    if start is not None:
+        return f"{start}–"
+    if end is not None:
+        return f"–{end}"
+    return ""
+
+
+def in_query(connection, sql_prefix: str, ids: list[str]):
+    if not ids:
+        return []
+    marks = ",".join("?" for _ in ids)
+    return rows_as_dicts(connection.execute(sql_prefix.format(marks=marks), ids))
+
+
+def main() -> None:
+    token = os.environ.get("GITHUB_TOKEN", "")
+    release = {}
+    try:
+        with request(RELEASE_API, token) as response:
+            release = json.loads(response.read().decode("utf-8"))
+    except Exception as error:
+        print("Release metadata lookup warning:", error)
+
+    with request(MANIFEST_URL) as response:
+        manifest = json.loads(response.read().decode("utf-8"))
+
+    with tempfile.TemporaryDirectory(prefix="playground-career-pools-") as temp:
+        data_dir = pathlib.Path(temp) / "data"
+        table_paths: dict[str, pathlib.Path] = {}
+        for table in TABLES:
+            entry = manifest.get("tables", {}).get(table)
+            if not entry or not entry.get("path"):
+                raise RuntimeError("OpenFootballBase manifest is missing table: " + table)
+            relative = str(entry["path"]).lstrip("/")
+            if relative.startswith("data/"):
+                relative = relative[5:]
+            local = data_dir / table / pathlib.Path(relative).name
+            url = urllib.parse.urljoin(DATA_SITE + "data/", relative)
+            print(f"Downloading {table}: {url}")
+            download(url, local)
+            table_paths[table] = local
+
+        connection = duckdb.connect(database=":memory:")
+        connection.execute("SET threads=4")
+        for table, path in table_paths.items():
+            literal = str(path).replace("'", "''")
+            connection.execute(f"CREATE VIEW {table} AS SELECT * FROM read_parquet('{literal}')")
+
+        candidate_sql = """
+        WITH evidence AS (
+          SELECT cr.player_qid, comp.country_code, comp.level
+          FROM career cr
+          JOIN club c ON (
+            (coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid)
+            OR (coalesce(trim(cr.club_qid),'')='' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))
+          )
+          JOIN competition_club cc ON cc.club=c.wikipedia_title
+          JOIN competition comp ON comp.code=cc.competition
+          WHERE coalesce(trim(cr.player_qid),'')<>''
+            AND cr.start_year IS NOT NULL AND cr.end_year IS NOT NULL
+            AND comp.level BETWEEN 1 AND 4
+            AND try_cast(substr(cc.season,1,4) AS INTEGER) BETWEEN cr.start_year-1 AND cr.end_year
+        ), flags AS (
+          SELECT player_qid,
+            BOOL_OR(country_code='ENG' AND level=1) AS has_pl,
+            BOOL_OR(country_code='ENG' AND level BETWEEN 2 AND 4) AS has_efl,
+            BOOL_OR(country_code<>'ENG' AND level=1) AS has_non_english
+          FROM evidence GROUP BY player_qid
+        ), career_totals AS (
+          SELECT player_qid, any_value(player) AS name,
+            SUM(coalesce(apps,0)) AS appearances,
+            SUM(coalesce(goals,0)) AS goals,
+            COUNT(DISTINCT club_name) AS clubs
+          FROM career
+          WHERE coalesce(trim(player_qid),'')<>''
+          GROUP BY player_qid
+          HAVING SUM(coalesce(apps,0))>=20
+            AND length(trim(any_value(player)))>1
+            AND lower(trim(any_value(player))) NOT IN ('unknown','unknown player','unnamed','unnamed player','n/a','tbd')
+        ), categorized AS (
+          SELECT totals.*, flags.has_pl, flags.has_efl, flags.has_non_english,
+            CASE WHEN flags.has_efl AND NOT flags.has_pl THEN 'EFL' ELSE 'WORLD' END AS category
+          FROM career_totals totals
+          JOIN flags ON flags.player_qid=totals.player_qid
+          WHERE (flags.has_efl AND NOT flags.has_pl)
+             OR (flags.has_non_english AND NOT flags.has_pl AND NOT flags.has_efl)
+        ), ranked AS (
+          SELECT *, ROW_NUMBER() OVER (
+            PARTITION BY category ORDER BY appearances DESC, clubs DESC, player_qid
+          ) AS pool_rank
+          FROM categorized
+        )
+        SELECT player_qid, category, name, appearances, goals, clubs,
+          has_pl, has_efl, has_non_english
+        FROM ranked WHERE pool_rank<=?
+        ORDER BY category, pool_rank
+        """
+        candidate_rows = rows_as_dicts(connection.execute(candidate_sql, [POOL_LIMIT]))
+        efl_candidates = [row for row in candidate_rows if row["category"] == "EFL"]
+        world_candidates = [row for row in candidate_rows if row["category"] == "WORLD"]
+        print(f"Verified historical candidates: EFL={len(efl_candidates)}, world={len(world_candidates)}")
+        if not efl_candidates or not world_candidates:
+            raise RuntimeError("The source returned an empty EFL or world pool; refusing to publish an unusable archive.")
+
+        ids = [str(row["player_qid"]) for row in candidate_rows]
+        career_rows = in_query(
+            connection,
+            "SELECT player_qid,player,seq,club_name,start_year,end_year,club_link,club_qid,loan,apps,goals,source_title,source_revid "
+            "FROM career WHERE player_qid IN ({marks}) ORDER BY player_qid,seq",
+            ids,
+        )
+        career_by_id: dict[str, list[dict]] = {}
+        for row in career_rows:
+            career_by_id.setdefault(str(row["player_qid"]), []).append(row)
+
+        profiles = in_query(
+            connection,
+            "SELECT player_qid,any_value(full_name) AS full_name,any_value(birth_place) AS birth_place,any_value(height_cm) AS height_cm "
+            "FROM player_profile WHERE player_qid IN ({marks}) GROUP BY player_qid",
+            ids,
+        )
+        profile_by_id = {str(row["player_qid"]): row for row in profiles}
+
+        births = in_query(
+            connection,
+            "SELECT player_qid,any_value(birth_date) AS birth_date,any_value(precision) AS precision "
+            "FROM birth WHERE player_qid IN ({marks}) GROUP BY player_qid",
+            ids,
+        )
+        birth_by_id = {str(row["player_qid"]): row for row in births}
+
+        internationals = in_query(
+            connection,
+            "SELECT player_qid,"
+            "SUM(caps) FILTER (WHERE NOT regexp_matches(coalesce(team_name,''),'(?i)\\\\bU[- ]?(1[789]|2[0-3])\\\\b')) AS caps,"
+            "SUM(goals) FILTER (WHERE NOT regexp_matches(coalesce(team_name,''),'(?i)\\\\bU[- ]?(1[789]|2[0-3])\\\\b')) AS international_goals,"
+            "arg_max(team_name,caps) FILTER (WHERE NOT regexp_matches(coalesce(team_name,''),'(?i)\\\\bU[- ]?(1[789]|2[0-3])\\\\b')) AS senior_team,"
+            "list(team_name) FILTER (WHERE NOT regexp_matches(coalesce(team_name,''),'(?i)\\\\bU[- ]?(1[789]|2[0-3])\\\\b')) AS teams "
+            "FROM national WHERE player_qid IN ({marks}) GROUP BY player_qid",
+            ids,
+        )
+        international_by_id = {str(row["player_qid"]): row for row in internationals}
+
+        current_club_qids = []
+        current_rows: dict[str, dict] = {}
+        for player_id, rows in career_by_id.items():
+            current = max(
+                rows,
+                key=lambda row: (safe_int(row.get("end_year")) or safe_int(row.get("start_year")) or 0,
+                                 safe_int(row.get("seq")) or 0),
+            )
+            current_rows[player_id] = current
+            qid = safe_text(current.get("club_qid")).strip()
+            if qid:
+                current_club_qids.append(qid)
+        current_club_qids = sorted(set(current_club_qids))
+        club_by_qid = {}
+        if current_club_qids:
+            clubs = in_query(
+                connection,
+                "SELECT wikidata_qid,any_value(country) AS country,any_value(league) AS league,any_value(division) AS division "
+                "FROM club WHERE wikidata_qid IN ({marks}) GROUP BY wikidata_qid",
+                current_club_qids,
+            )
+            club_by_qid = {str(row["wikidata_qid"]): row for row in clubs}
+
+        players_by_category = {"EFL": [], "WORLD": []}
+        for candidate in candidate_rows:
+            player_id = str(candidate["player_qid"])
+            rows = career_by_id.get(player_id, [])
+            if not rows:
+                continue
+            spells = []
+            clubs = []
+            for index, row in enumerate(rows):
+                club_name = safe_text(row.get("club_name")).strip()
+                if not club_name:
+                    continue
+                start_year = safe_int(row.get("start_year"))
+                end_year = safe_int(row.get("end_year"))
+                spells.append({
+                    "seq": safe_int(row.get("seq")) if safe_int(row.get("seq")) is not None else index,
+                    "years": season_years(start_year, end_year),
+                    "club": club_name,
+                    "startYear": start_year,
+                    "endYear": end_year,
+                    "clubLink": safe_text(row.get("club_link")),
+                    "clubQid": safe_text(row.get("club_qid")),
+                    "loan": bool(row.get("loan")),
+                    "apps": safe_int(row.get("apps")),
+                    "goals": safe_int(row.get("goals")),
+                    "sourceTitle": safe_text(row.get("source_title")),
+                    "sourceRevision": safe_int(row.get("source_revid")),
+                })
+                if club_name not in clubs:
+                    clubs.append(club_name)
+            if not spells:
+                continue
+
+            current = current_rows.get(player_id, rows[-1])
+            current_qid = safe_text(current.get("club_qid")).strip()
+            club_info = club_by_qid.get(current_qid, {})
+            profile = profile_by_id.get(player_id, {})
+            birth = birth_by_id.get(player_id, {})
+            international = international_by_id.get(player_id, {})
+            teams = [safe_text(team) for team in (international.get("teams") or []) if safe_text(team)]
+            source_row = next((row for row in rows if row.get("source_title")), rows[0])
+            first_years = [safe_int(row.get("start_year")) for row in rows if safe_int(row.get("start_year")) is not None]
+            last_years = [safe_int(row.get("end_year")) for row in rows if safe_int(row.get("end_year")) is not None]
+
+            player = {
+                "id": player_id,
+                "name": safe_text(candidate.get("name")),
+                "fullName": safe_text(profile.get("full_name")) or safe_text(candidate.get("name")),
+                "nationality": safe_text(international.get("senior_team")),
+                "position": "",
+                "clubs": clubs,
+                "spells": spells,
+                "stats": [],
+                "seasonStats": [],
+                "currentClub": safe_text(current.get("club_name")),
+                "appearances": safe_int(candidate.get("appearances")) or 0,
+                "goals": safe_int(candidate.get("goals")) or 0,
+                "careerAppearanceRows": sum(1 for row in rows if row.get("apps") is not None),
+                "careerGoalRows": sum(1 for row in rows if row.get("goals") is not None),
+                "leagueAppearanceRows": 0,
+                "leagueGoalRows": 0,
+                "leagueAppearances": 0,
+                "leagueGoals": 0,
+                "leagueGoalSeasons": 0,
+                "leagueAssists": 0,
+                "leagueAssistSeasons": 0,
+                "seasons": 0,
+                "firstYear": min(first_years) if first_years else None,
+                "lastYear": max(last_years) if last_years else None,
+                "caps": safe_int(international.get("caps")),
+                "internationalGoals": safe_int(international.get("international_goals")),
+                "nationalRows": len(teams),
+                "nationalTeams": teams,
+                "birthDate": safe_text(birth.get("birth_date")),
+                "birthPrecision": safe_int(birth.get("precision")),
+                "birthPlace": safe_text(profile.get("birth_place")),
+                "heightCm": safe_float(profile.get("height_cm")),
+                "currentCountry": safe_text(club_info.get("country")),
+                "currentLeague": safe_text(club_info.get("league")),
+                "currentDivision": safe_int(club_info.get("division")),
+                "careerSourceTitle": safe_text(source_row.get("source_title")),
+                "careerSourceRevision": safe_int(source_row.get("source_revid")),
+                "statSourceTitle": "",
+                "statSourceRevision": None,
+                "hasEflCareer": bool(candidate.get("has_efl")),
+                "hasPremierLeagueCareer": bool(candidate.get("has_pl")),
+                "hasNonEnglishCareer": bool(candidate.get("has_non_english")),
+            }
+            players_by_category[candidate["category"]].append(player)
+
+        payload = {
+            "format": "playground-career-file-special-pools",
+            "version": 1,
+            "meta": {
+                "source": "OpenFootballBase-Data",
+                "sourceUrl": "https://github.com/florentfougeres/OpenFootballBase-Data",
+                "sourceRelease": release.get("tag_name", ""),
+                "sourceDate": release.get("published_at", ""),
+                "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
+                "license": "CC BY-SA 4.0",
+                "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "attribution": "OpenFootballBase-Data; Wikipedia-derived career text under CC BY-SA 4.0; Wikidata-derived fields CC0.",
+                "eflCount": len(players_by_category["EFL"]),
+                "worldCount": len(players_by_category["WORLD"]),
+                "notes": "Career infobox appearances and goals are source-reported and may be incomplete; unavailable season-level statistics are left blank. EFL means English competition tiers 2–4; Premier League tier 1 is excluded.",
+            },
+            "eflPlayers": players_by_category["EFL"],
+            "worldPlayers": players_by_category["WORLD"],
+        }
+
+        output = pathlib.Path("public/data/career-file-special-pools.json")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        print("Wrote", output, "EFL", payload["meta"]["eflCount"], "world", payload["meta"]["worldCount"])
+        if not payload["eflPlayers"] or not payload["worldPlayers"]:
+            raise RuntimeError("The generated archive is missing a category; refusing to publish it.")
+
+
+if __name__ == "__main__":
+    main()

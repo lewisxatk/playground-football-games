@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import { getArchiveEflGamePlayers, getArchiveGamePlayersByNames, getWikidataCareerPlayersByNames, getCareerFileV2Enrichment, type CareerFileV2Enrichment, type Candidate, type Player, type ArchiveGamePlayer, type CareerDifficulty, type PlayerPoolCategory } from "./careerFileData";
+import { getCareerFileSpecialPools, getCareerFileV2Enrichment, type CareerFileV2Enrichment, type Candidate, type Player, type ArchiveGamePlayer, type CareerDifficulty, type PlayerPoolCategory } from "./careerFileData";
 import { getQuizFcCareerCandidates, getQuizFcCareerPlayer, getQuizFcStatEligibleCandidates } from "./quizFcCareerData";
 import { ClubBadge, CountryFlag } from "./ClubBadge";
 import "./career-file-v2.css";
@@ -57,11 +57,6 @@ function archivePlayerToCareerFile(raw:ArchiveGamePlayer):Player{
    hasNonEnglishCareer:raw.hasNonEnglishCareer
  };
 }
-function wikidataPlayerCandidate(player:Player,poolCategory:PlayerPoolCategory):Candidate{
- const clubs=new Set(player.spells.map(spell=>spell.clubQid||clean(spell.clubLink||spell.club)).filter(Boolean));
- return {id:player.id,name:player.name,apps:0,spells:player.spells.length,clubs:clubs.size,statSeasons:player.spells.length,
-   region:player.hasEflCareer||player.hasPremierLeagueCareer?"ENGLISH":player.hasNonEnglishCareer?"INTERNATIONAL":undefined,source:"wikidata",poolCategory};
-}
 function archivePlayerCandidate(player:Player,raw:ArchiveGamePlayer,poolCategory:PlayerPoolCategory):Candidate{
  const country=clean(raw.currentCountry??"");
  const league=clean(raw.currentLeague??"");
@@ -84,74 +79,6 @@ function archivePlayerCandidate(player:Player,raw:ArchiveGamePlayer,poolCategory
  };
 }
 
-const EFL_LEGEND_NAMES = [
- "Bartosz Bialkowski","Richard Keogh","Aden Flint","Tom Lees","Jed Wallace","Lewis McGugan",
- "Paul McKenna","Sean Scannell","Fernando Forestieri","Lee Trundle","Ross McCormack",
- "Britt Assombalonga","Dele Adebola","Will Grigg","Billy Paynter","Brett Pitman",
- "Robin Friday","Steve Fletcher","Simon Garner","Graham Ford","Geoff Bradford",
- "Wilf Kirkham","Dean Lewington","Steve Bull","Tommy Tynan","Jimmy Chamberlain",
- "Billy Sharp","Rickie Lambert","Kevin Davies","Peter Beardsley","Chris Waddle",
- "Alan Shearer","Les Ferdinand","Stan Collymore","Sadio Mané","Jamie Vardy",
- "Jack Lester","Neil Warnock","Gareth Ainsworth","Ian Holloway","Paul Peschisolido",
- "Lee Hughes","Andy Ritchie","Andy Booth","Dean Windass","David Healy",
- "Michael Chopra","Marcus Stewart","Nicky Maynard","Jason Roberts","Nathan Ellington",
- "Ade Akinbiyi","Iwan Roberts","Robert Earnshaw","Craig Bellamy","John Hartson",
- "Nathan Tyson","Grant Holt","Adam Le Fondre","Jordan Rhodes",
- "Chris O'Grady","Leon Clarke","Sam Winnall","Marlon King","Darius Henderson",
- "Sylvan Ebanks-Blake","Michael Kightly","Matt Le Tissier","Gordon Strachan","Chris Sutton",
- "Duncan Ferguson","Teddy Sheringham","Troy Deeney","Micky Quinn","Peter Crouch",
- "Shaun Goater","Paolo Di Canio","Benjani","Yakubu","Aiyegbeni Yakubu",
- "Rafael van der Vaart","Kevin Phillips","Bobby Zamora","Clinton Morrison","Leroy Lita",
- "Steve Howard","James Beattie","David Nugent","Neil Mellor","Tommy Smith",
- "Paul Dickov","Andy Johnson","Jason Koumas","Gary McSheffrey","Lee Bowyer",
- "Stephen Hunt","Keith Gillespie","Gary Speed","Robbie Blake","Michael Ricketts",
- "Darren Huckerby","Geoff Horsfield","Dean Ashton","Danny Graham","Chris Iwelumo",
- "Michael Reddy","Paul Furlong","Steve Claridge","Darren Byfield","Paul Rideout",
- "John Aldridge","Frank Worthington","Peter Osgood","Bobby Charlton","Tom Finney",
- "Jimmy Greaves","Nat Lofthouse","Billy Wright","Stanley Matthews","Dixie Dean",
- "Jackie Milburn","Kevin Keegan","Peter Shilton","Tony Cottee","Mark Hughes",
- "John Barnes","Chris Kamara","Alan Smith","Brian Deane","Andy Cole",
- "Robbie Fowler","Ian Wright","David Platt","Paul Merson","Steve McManaman"
-];
-const WORLD_LEGEND_NAMES = [
- "Lionel Messi","Diego Maradona","Zinedine Zidane","Ronaldinho","Xavi","Andrés Iniesta",
- "Paolo Maldini","Gianluigi Buffon","Andrea Pirlo","Francesco Totti","Alessandro Del Piero",
- "Johan Cruyff","Franz Beckenbauer","Eusébio","Michel Platini","Roberto Baggio",
- "Hristo Stoichkov","Luís Figo","Zico","Iker Casillas","Raúl","Juan Román Riquelme",
- "Gabriel Batistuta","Miroslav Klose","Lothar Matthäus","Rivaldo","Neymar","Karim Benzema",
- "Robert Lewandowski","Cristiano Ronaldo","Ronaldo Nazário","Romário","Kaká","Cafu",
- "Roberto Carlos","Dunga","Sócrates","Jairzinho","Garrincha","Carlos Valderrama",
- "Mario Kempes","Daniel Passarella","Enzo Francescoli","Diego Forlán","Luis Suárez",
- "Edinson Cavani","Sergio Agüero","Ángel Di María","Juan Sebastián Verón","Pablo Aimar",
- "Carlos Tevez","Gabriel Heinze","Javier Zanetti","Esteban Cambiasso","Hernán Crespo",
- "Zlatan Ibrahimović","Henrik Larsson","George Weah","Didier Drogba","Samuel Eto'o",
- "Yaya Touré","Abedi Pele","Roger Milla","Jay-Jay Okocha","Nwankwo Kanu",
- "Sadio Mané","Mohamed Salah","Riyad Mahrez","Son Heung-min","Park Ji-sung",
- "Hidetoshi Nakata","Shinji Kagawa","Ali Daei","Cha Bum-kun","Tim Cahill",
- "Harry Kewell","Christian Vieri","Filippo Inzaghi","Gennaro Gattuso","Fabio Cannavaro",
- "Gianluca Zambrotta","Alessandro Nesta","Franco Baresi","Dino Zoff","Gigi Riva",
- "Giuseppe Meazza","Gianni Rivera","Roberto Mancini","Ruud Gullit","Marco van Basten",
- "Dennis Bergkamp","Clarence Seedorf","Edgar Davids","Patrick Kluivert","Arjen Robben",
- "Wesley Sneijder","Robin van Persie","Virgil van Dijk","Ruud van Nistelrooy","Patrick Vieira",
- "Thierry Henry","Eric Cantona","David Trezeguet","Just Fontaine",
- "Jean-Pierre Papin","Michel Laudrup","Brian Laudrup","Peter Schmeichel","Michael Laudrup",
- "Preben Elkjær","Pavel Nedvěd","Tomáš Rosický","Petr Čech","Andriy Shevchenko",
- "Oleksandr Shovkovskyi","Davor Šuker","Luka Modrić","Ivan Rakitić","Nemanja Vidić",
- "Dejan Stanković","Dragan Stojković","Siniša Mihajlović","Gheorghe Hagi","Gheorghe Popescu",
- "Rui Costa","Deco","Fernando Torres","David Villa","Iker Muniain",
- "Sergio Ramos","Gerard Piqué","Carles Puyol","David Silva","Cesc Fàbregas",
- "Luis Enrique","Fernando Hierro","Emilio Butragueño","Telmo Zarra","Guti",
- "Raúl González","Rivaldo","Romário","Hugo Sánchez","Rafael Márquez",
- "Cuauhtémoc Blanco","Claudio Pizarro","Iván Zamorano","Marcelo Salas","Elias Figueroa",
- "Enzo Scifo","Eden Hazard","Kevin De Bruyne","Jan Ceulemans","Jean-Marie Pfaff",
- "Michael Ballack","Bastian Schweinsteiger","Philipp Lahm","Thomas Müller","Toni Kroos",
- "Mesut Özil","Mats Hummels","Mario Götze","Luca Toni","Claude Makélélé",
- "Fernando Redondo","Diego Milito","Radamel Falcao","James Rodríguez","Antoine Griezmann",
- "Juninho Pernambucano","David Trezeguet","Javier Saviola","Diego Godín","Diego Costa",
- "László Kubala","Ferenc Puskás","Sándor Kocsis","Nándor Hidegkuti","Lev Yashin",
- "Oleg Blokhin","Rinat Dasayev","George Best","Bobby Charlton","Bobby Moore",
- "Gordon Banks","Kenny Dalglish","Graeme Souness","Denis Law","Eusébio"
-];
 const MODES: { name:Mode; note:string; colour:string }[] = [
   {name:"EASY",note:"Well-known Premier League careers and major clubs",colour:"lime"},
   {name:"MEDIUM",note:"Established Premier League players with less obvious paths",colour:"blue"},
@@ -365,57 +292,27 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     if(desiredPool==="PREMIER_LEAGUE"){
       options=deck.filter(candidate=>candidate.poolCategory==="PREMIER_LEAGUE"&&fits(candidate,selectedMode));
     }else{
-      const names=desiredPool==="EFL_LEGEND"?EFL_LEGEND_NAMES:WORLD_LEGEND_NAMES;
-      setLoadingStage("SEARCHING THE LEGENDS ARCHIVE");
-      setNote(desiredPool==="EFL_LEGEND"?"Searching dated English league records and curated EFL legends…":"Loading the curated world legend files…");
-      // Both loaders query the same DuckDB-WASM connection. Run them in
-      // sequence so prepared statements cannot contend on a single connection.
-      // EFL draws are sourced from every historical English tier 2–4 squad
-      // record in the archive, not just the curated name list. The curated
-      // names remain an additional route for older legends outside squad
-      // coverage. Both paths require dated, sourced career records.
-      // Start the independent Wikidata request while DuckDB resolves the
-      // archive records. The DuckDB reads themselves remain sequential because
-      // they share one connection.
-      const wikidataPromise=getWikidataCareerPlayersByNames(names).catch(()=>[]);
-      const historicalEflRows=desiredPool==="EFL_LEGEND"
-        ?await getArchiveEflGamePlayers(400).catch(()=>[])
-        :[];
-      const curatedArchiveRows=await getArchiveGamePlayersByNames(names,true).catch(()=>[]);
-      const archiveRows=Array.from(new Map([...historicalEflRows,...curatedArchiveRows].map(raw=>[raw.id,raw])).values());
-      const wikidataRows=await wikidataPromise;
+      setLoadingStage("LOADING THE VERIFIED PLAYER ARCHIVE");
+      setNote(desiredPool==="EFL_LEGEND"?"Loading verified Championship, League One and League Two careers…":"Loading verified international legend careers…");
+      const specialPools=await getCareerFileSpecialPools();
+      const archiveRows=desiredPool==="EFL_LEGEND"?specialPools.eflPlayers:specialPools.worldPlayers;
       const archiveById=new Map(archiveRows.map(raw=>[raw.id,raw]));
-      const playerById=new Map(wikidataRows.map(player=>[player.id,player]));
+      const playerById=new Map<string,Player>();
       for(const raw of archiveRows){
         const player=archivePlayerToCareerFile(raw);
         if(hasUsableSpecialCareer(makeRows(player)))playerById.set(player.id,player);
       }
       staticPlayers.current=playerById;
-      // Keep the weighted categories distinct: a player already present in
-      // the Premier League history pool must not be redrawn as an EFL/global
-      // special. QIDs are the primary identity key, so this also catches
-      // spelling/alias variants across the curated name lists.
-      const premierLeagueIds = new Set(deck.map(candidate => candidate.id));
+      const premierLeagueIds=new Set(deck.map(candidate=>candidate.id));
       options=Array.from(playerById.values()).map(player=>{
         const raw=archiveById.get(player.id);
-        return raw&&player.statsScope?.startsWith("Wikipedia")?archivePlayerCandidate(player,raw,desiredPool):wikidataPlayerCandidate(player,desiredPool);
-      }).filter(candidate=>!premierLeagueIds.has(candidate.id))
-        // A name list is not proof of category. EFL files need historical
-        // English tier 2–4 evidence and no Premier League evidence; world files
-        // need a sourced non-English league or squad record.
+        return raw?archivePlayerCandidate(player,raw,desiredPool):null;
+      }).filter((candidate):candidate is Candidate=>Boolean(candidate))
+        .filter(candidate=>!premierLeagueIds.has(candidate.id))
         .filter(candidate=>{
-          if(desiredPool==="EFL_LEGEND"){
-            const raw=archiveById.get(candidate.id);
-            // Current club metadata is not evidence of a player's past division.
-            // Require a dated career spell overlapping an English tier 2–4 club
-            // season, and reject anyone with a documented Premier League spell.
-            const player=staticPlayers.current.get(candidate.id);
-            const hasEflCareer=raw?.hasEflCareer??player?.hasEflCareer;
-            const hasPremierLeagueCareer=raw?.hasPremierLeagueCareer??player?.hasPremierLeagueCareer;
-            return (candidate.source==="openfootballbase"||candidate.source==="wikidata")&&
-              hasEflCareer===true&&hasPremierLeagueCareer!==true;
-          }
-          return candidate.region==="INTERNATIONAL";
+          const raw=archiveById.get(candidate.id);
+          if(desiredPool==="EFL_LEGEND")return raw?.hasEflCareer===true&&raw.hasPremierLeagueCareer!==true;
+          return raw?.hasNonEnglishCareer===true&&raw.hasEflCareer!==true&&raw.hasPremierLeagueCareer!==true;
         })
         .filter(candidate=>{
           if(desiredPool!=="WORLD_LEGEND")return true;

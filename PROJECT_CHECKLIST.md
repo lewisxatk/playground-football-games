@@ -672,3 +672,15 @@ At the end of every implementation update:
 - [ ] Verify answer submission with Enter and visible correct/incorrect feedback on iPhone Safari.
 - [ ] Verify England and other nationality flags render as images, including fallback behaviour.
 - [ ] Recheck mobile contrast in a fresh production screenshot; do not mark complete based only on source changes.
+
+
+## Career File 2.0 — prebuilt special-player archive (2026-11-30)
+
+- [x] Move EFL/world special-pool classification out of the iPhone browser; the client now loads a compact static archive instead of scanning remote Parquet tables.
+- [x] Add a repeatable GitHub Actions generator using the versioned OpenFootballBase-Data source and CC BY-SA 4.0 attribution.
+- [x] Keep EFL strictly to English competition tiers 2–4 and exclude any player with a verified Premier League tier-1 career.
+- [x] Keep world legends to non-English top-division careers with no verified English EFL/Premier League overlap.
+- [ ] Run the archive-generation workflow and verify the actual EFL/world profile counts.
+- [ ] Confirm the generated JSON commit reaches Cloudflare Pages.
+- [ ] Re-test Career File 2.0 on a 390px mobile viewport: EFL draw, world draw, all four levels, no stuck loader, and no horizontal overflow.
+- [ ] Confirm optional shirt-number, position, shared-squad and honours enrichment completes after the player is displayed.
