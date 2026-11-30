@@ -1144,6 +1144,16 @@ function MissingXIPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  </Frame>;
 }
 
+function strandsTheme(label:string){
+ const nationNames:Record<string,string>={BRA:"Brazil",ARG:"Argentina",ENG:"England",FRA:"France",ESP:"Spain",GER:"Germany",ITA:"Italy",POR:"Portugal",NED:"Netherlands",URU:"Uruguay",BEL:"Belgium",CRO:"Croatia"};
+ if(label.startsWith("NATIONALITY / ")){
+   const raw=label.slice("NATIONALITY / ".length);
+   const nation=nationNames[raw.toUpperCase()]??raw;
+   return nation.toUpperCase()+" INTERNATIONALS";
+ }
+ if(label.startsWith("CLUB / "))return label.slice(7).toUpperCase()+" CONNECTIONS";
+ return "FOOTBALLER CONNECTIONS";
+}
 function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS_PACKS[number]|null{
  const groups:{label:string;members:GamePlayer[]}[]=[];
  const addGroup=(label:string,items:GamePlayer[])=>{
@@ -1172,7 +1182,7 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS
      const spangram=anchor.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
      if(spangram.length!==13&&spangram.length!==14)continue;
      const target=48-spangram.length;
-     const anchorSurname=anchor.surname.toUpperCase();
+     const anchorSurname=anchor.surname.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
      const candidates=[...new Set(orderedMembers.filter(p=>p.archiveId!==anchor.archiveId)
        .map(p=>p.surname.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,""))
        .filter(word=>word.length>=3&&word.length<=7&&word!==anchorSurname))];
@@ -1189,51 +1199,56 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS
        }
      }
      const words=dp[8].get(target);
-     if(words&&new Set(words).size===8)return {spangram,words,theme:group.label+" / PLAYER CONNECTIONS"};
+     if(words&&new Set(words).size===8)return {spangram,words,theme:strandsTheme(group.label)};
    }
  }
  return null;
 }
 
-function makeStrandsBoard(pack:typeof STRANDS_PACKS[number]){
- const cells=Array(48).fill("");const paths:number[][]=[];
- // Both spangram lengths start on the top edge and finish on the bottom edge.
- // The 14-letter route adds a top-edge entry cell, preserving the same terminal.
+function makeStrandsBoard(pack:typeof STRANDS_PACKS[number],seed:number){
+ const baseCells=Array(48).fill("");const basePaths:number[][]=[];
  const baseSpine=[0,8,16,24,32,40,41,42,43,44,45,46,47];
  const spine=pack.spangram.length===14?[1,...baseSpine]:baseSpine;
- const spineSet=new Set(spine);
- const rest:number[]=[];
+ const spineSet=new Set(spine);const rest:number[]=[];
  for(let r=0;r<5;r++){const cols=Array.from({length:7},(_,i)=>i+1);if(r%2)cols.reverse();for(const c of cols){const cell=r*8+c;if(!spineSet.has(cell))rest.push(cell);}}
  const words=[pack.spangram,...pack.words];let at=0;
  words.forEach((word,wi)=>{
    const path=wi===0?spine:rest.slice(at,at+word.length);
    if(wi>0)at+=word.length;
    if(path.length!==word.length)throw new Error("This Strands pack does not fit the 6 × 8 board.");
-   paths.push(path);
-   word.split("").forEach((letter,i)=>{cells[path[i]]=letter;});
+   basePaths.push(path);word.split("").forEach((letter,i)=>{baseCells[path[i]]=letter;});
  });
- if(cells.some(letter=>!letter))throw new Error("A Strands board has an empty letter cell.");
+ if(baseCells.some(letter=>!letter))throw new Error("A Strands board has an empty letter cell.");
+ // Deterministic reflections give each board a different route layout while preserving
+ // adjacency, a complete 48-cell fill and the spangram's opposite-edge connection.
+ const flipX=(seed&1)===1,flipY=(Math.floor(seed/2)&1)===1;
+ const mapCell=(cell:number)=>{
+   let row=Math.floor(cell/8),col=cell%8;
+   if(flipX)col=7-col;if(flipY)row=5-row;
+   return row*8+col;
+ };
+ const cells=Array(48).fill("");const paths=basePaths.map(path=>path.map(mapCell));
+ paths.forEach((path,wi)=>path.forEach((cell,i)=>{cells[cell]=words[wi][i];}));
  return {cells,paths,words,spangram:pack.spangram};
 }
 function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
- const [mode,setMode]=useMode();const [boardNo,setBoardNo]=useState(0);const [selected,setSelected]=useState<number[]>([]);const pathRef=useRef<number[]>([]);const [dragging,setDragging]=useState(false);const [found,setFound]=useState<number[]>([]);const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [finished,setFinished]=useState(false);const [notice,setNotice]=useState("");const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));const done=account.daily[utcDay()]?.strands!==undefined;
+ const [mode,setMode]=useMode();const [boardNo,setBoardNo]=useState(0);const [selected,setSelected]=useState<number[]>([]);
+ const pathRef=useRef<number[]>([]);const [dragging,setDragging]=useState(false);const pointerIdRef=useRef<number|null>(null);const suppressClickRef=useRef(false);
+ const [found,setFound]=useState<number[]>([]);const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [hintText,setHintText]=useState("");const [hintCell,setHintCell]=useState<number|null>(null);
+ const [finished,setFinished]=useState(false);const [notice,setNotice]=useState("");const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));const done=account.daily[utcDay()]?.strands!==undefined;
  const seed=mode==="daily"?"STRANDS:"+utcDay()+":"+boardNo:"STRANDS:PRACTICE:"+practiceSeed+":"+boardNo;
+ const boardSeed=hashSeed(seed);
  const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const pool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer),[archivePlayers]);
- const dynamicPack=useMemo(()=>pool.length>=30?makeDynamicStrandsPack(pool,hashSeed(seed)):null,[pool,seed]);
+ const dynamicPack=useMemo(()=>pool.length>=30?makeDynamicStrandsPack(pool,boardSeed):null,[pool,boardSeed]);
  const staticOrder=useMemo(()=>shuffle(STRANDS_PACKS,hashSeed("STRANDS:"+utcDay())),[]);
- const pack=dynamicPack??(mode==="daily"?staticOrder[boardNo%staticOrder.length]:STRANDS_PACKS[hashSeed(seed)%STRANDS_PACKS.length]);
- const board=useMemo(()=>makeStrandsBoard(pack),[pack]);
+ const staticPack=mode==="daily"?staticOrder[boardNo%staticOrder.length]:STRANDS_PACKS[boardSeed%STRANDS_PACKS.length];
+ const pack=dynamicPack??{...staticPack,theme:"FOOTBALLER SURNAME MIX"};
+ const board=useMemo(()=>makeStrandsBoard(pack,boardSeed),[pack,boardSeed]);
  const solved=(index:number)=>found.includes(index);
  const isBlocked=(cell:number)=>board.paths.some((path,idx)=>solved(idx)&&path.includes(cell));
- const beginPath=(cell:number,event:React.PointerEvent<HTMLButtonElement>)=>{
-   if(finished||isBlocked(cell))return;
-   event.preventDefault();
-   // Avoid pointer capture on the first tile: cross-tile pointerenter is needed for drag selection.
-   pathRef.current=[cell];setSelected([cell]);setDragging(true);setNotice("");
- };
  const extendPath=(cell:number)=>{
-   if(!dragging||finished||isBlocked(cell))return;
+   if(finished||isBlocked(cell))return;
    const path=pathRef.current;const existing=path.indexOf(cell);
    if(existing>=0){const clipped=path.slice(0,existing+1);pathRef.current=clipped;setSelected(clipped);return;}
    const last=path[path.length-1];if(last===undefined)return;
@@ -1241,45 +1256,95 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    if(Math.max(Math.abs(r-rr),Math.abs(c-cc))!==1)return;
    const next=[...path,cell];pathRef.current=next;setSelected(next);
  };
- const finishPath=()=>{
-   if(!dragging)return;
-   setDragging(false);const path=[...pathRef.current];pathRef.current=[];setSelected(path);
+ const submitPath=(path:number[])=>{
+   if(path.length<2)return;
    const word=path.map(cell=>board.cells[cell]).join("");
    const foundIndex=board.words.findIndex((w,idx)=>!solved(idx)&&(w===word||w.split("").reverse().join("")===word));
+   pathRef.current=[];setSelected([]);
    if(foundIndex>=0){
-     const next=[...found,foundIndex];setFound(next);setSelected([]);setNotice("");
-     if(next.length===9){setFinished(true);if(mode==="daily"&&boardNo===9)onDaily("strands",1000-nudges*80-wrong*15);}
-   }else{setWrong(v=>v+1);setNotice(path.length>1?"No footballer on that path. Try another route.":"Drag through adjacent letters to make a name.");setSelected([]);}
+     const next=[...found,foundIndex];setFound(next);setNotice(foundIndex===0?"SPANGRAM FOUND. BEAUTIFULLY PLAYED.":"NAME FOUND. KEEP GOING.");
+     setHintCell(null);setHintText("");
+     if(next.length===9){setFinished(true);if(mode==="daily"&&boardNo===9)onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}
+   }else{setWrong(v=>v+1);setNotice("NOT QUITE. TRY A DIFFERENT LETTER PATH.");}
  };
- const cancelPath=()=>{pathRef.current=[];setSelected([]);setDragging(false);};
- const nextBoard=()=>{setBoardNo(v=>v+1);pathRef.current=[];setSelected([]);setFound([]);setWrong(0);setNudges(0);setNotice("");setDragging(false);setFinished(false);};
- const hint=()=>{if(nudges>=3)return;setNudges(v=>v+1);};
+ const startPointer=(event:React.PointerEvent<HTMLDivElement>)=>{
+   const tile=(event.target as HTMLElement).closest<HTMLButtonElement>("[data-strands-cell]");
+   if(!tile||finished)return;
+   const cell=Number(tile.dataset.strandsCell);if(!Number.isInteger(cell)||isBlocked(cell))return;
+   event.preventDefault();pointerIdRef.current=event.pointerId;suppressClickRef.current=false;
+   pathRef.current=[cell];setSelected([cell]);setDragging(true);setNotice("");
+   try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
+ };
+ const movePointer=(event:React.PointerEvent<HTMLDivElement>)=>{
+   if(!dragging||pointerIdRef.current!==event.pointerId)return;
+   event.preventDefault();
+   const under=document.elementFromPoint(event.clientX,event.clientY);
+   const tile=under?.closest<HTMLButtonElement>("[data-strands-cell]");
+   if(tile){const cell=Number(tile.dataset.strandsCell);if(Number.isInteger(cell))extendPath(cell);}
+ };
+ const endPointer=(event:React.PointerEvent<HTMLDivElement>)=>{
+   if(pointerIdRef.current!==event.pointerId)return;
+   pointerIdRef.current=null;setDragging(false);
+   try{if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}catch{}
+   const path=[...pathRef.current];
+   if(path.length>1){suppressClickRef.current=true;submitPath(path);}
+ };
+ const tapCell=(cell:number)=>{
+   if(suppressClickRef.current){suppressClickRef.current=false;return;}
+   if(dragging||finished||isBlocked(cell))return;
+   setNotice("");
+   if(pathRef.current.length===0){pathRef.current=[cell];setSelected([cell]);return;}
+   extendPath(cell);
+ };
+ const cancelPath=()=>{
+   pathRef.current=[];pointerIdRef.current=null;setSelected([]);setDragging(false);suppressClickRef.current=true;
+ };
+ const nextBoard=()=>{
+   setBoardNo(v=>v+1);pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);
+ };
+ const hint=()=>{
+   if(nudges>=3||currentDone)return;
+   const index=board.words.findIndex((_word,i)=>!solved(i));if(index<0)return;
+   const word=board.words[index];const next=nudges+1;setNudges(next);
+   if(next===1)setHintText("A remaining answer has "+word.length+" letters and begins with "+word[0]+".");
+   else if(next===2)setHintText("One remaining surname ends with "+word[word.length-1]+".");
+   else {const cell=board.paths[index][Math.floor(board.paths[index].length/2)];setHintCell(cell);setHintText("A letter in one remaining answer has been highlighted in the grid.");}
+ };
  const currentDone=found.length===9;
- return <Frame account={account} game="strands" eyebrow="6 × 8 LETTER PUZZLE / 10 BOARDS" title="FOOTBALL STRANDS." description="Drag through touching letters to trace footballer surnames. Find the full-name spangram connecting the grid's edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];setSelected([]);setFound([]);setWrong(0);setNudges(0);setNotice("");setDragging(false);setFinished(false);}}>
+ return <Frame account={account} game="strands" eyebrow="6 × 8 LETTER PUZZLE / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
  {done&&mode==="daily"?<Success title="TEN BOARDS CLEARED." detail="Your ten-puzzle Strands run is complete. Unlimited archive-generated practice is open." button="PRACTICE STRANDS" onAgain={()=>{setMode("practice");setPracticeSeed(String(Math.floor(Math.random()*1e12)));nextBoard();}}/>:
   <Card className="strands-game">
-   <div className="arc-game-meta"><span>PUZZLE {boardNo+1} / 10</span><b>{found.length}/9 NAMES FOUND</b></div>
-   <div className="strands-theme"><small>THE THEME</small><strong>{pack.theme}</strong><span>{dynamicPack?"Generated from shared club and nationality player groups.":"Curated fallback board while the archive pool is loading."} Drag from letter to letter; diagonal moves are allowed.</span></div>
-   {loading&&pool.length===0&&<div className="strands-pool-note">LOADING PLAYER NAMES…</div>}
-   <div className={"strands-grid "+(dragging?"is-dragging":"")} onPointerUp={finishPath} onPointerCancel={cancelPath} onContextMenu={e=>e.preventDefault()}>
+   <div className="strands-topline"><span>DAILY FOOTBALL PUZZLE</span><b>{mode==="daily"?"TODAY'S CHALLENGE":"UNLIMITED PRACTICE"}</b></div>
+   <div className="strands-title-row"><div><small>FOOTBALL STRANDS</small><h2>FIND THE NAMES.</h2></div><div className="strands-round"><small>PUZZLE</small><b>{String(boardNo+1).padStart(2,"0")}<i>/10</i></b></div></div>
+   <div className="strands-progress-head"><b>DAILY RUN</b><span>{boardNo+1} OF 10 BOARDS</span></div>
+   <div className="strands-progress">{Array.from({length:10},(_,i)=><span key={i} className={i<boardNo?"complete":i===boardNo?"current":""}/>)}</div>
+   <div className="arc-game-meta"><span>BOARD {String(boardNo+1).padStart(2,"0")}</span><b>{found.length}/9 ANSWERS FOUND</b></div>
+   <div className="strands-theme"><small>THE FOOTBALL CONNECTION</small><strong>{pack.theme}</strong><span>{dynamicPack?"All nine answers come from the same verified player group.":"Curated footballer-name practice board. Player-group themes load when the archive is available."}</span></div>
+   {loading&&pool.length===0&&<div className="strands-pool-note">LOADING FOOTBALLER ARCHIVE…</div>}
+   <div className={"strands-grid "+(dragging?"is-dragging":"")} onPointerDown={startPointer} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={cancelPath} onContextMenu={e=>e.preventDefault()}>
     <svg className="strands-trail" viewBox="0 0 800 600" preserveAspectRatio="none" aria-hidden="true">
-     {selected.length>1&&<polyline points={selected.map(cell=>{const row=Math.floor(cell/8),col=cell%8;return ((col+.5)/8*800)+","+((row+.5)/6*600);}).join(" ")} fill="none" stroke="currentColor" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round"/>}
+     {selected.length>1&&<polyline points={selected.map(cell=>{const row=Math.floor(cell/8),col=cell%8;return ((col+.5)/8*800)+","+((row+.5)/6*600);}).join(" ")} fill="none" stroke="currentColor" strokeWidth="17" strokeLinecap="round" strokeLinejoin="round"/>}
     </svg>
     {board.cells.map((letter,i)=>{
       const foundWord=found.findIndex(idx=>board.paths[idx].includes(i));const pathIndex=selected.indexOf(i);
-      return <motion.button type="button" key={i} layout onPointerDown={e=>beginPath(i,e)} onPointerEnter={()=>extendPath(i)}
-        className={(pathIndex>=0?"selected ":"")+(foundWord>=0?(foundWord===0?"spangram":"found"):"")}
+      return <motion.button type="button" key={i} data-strands-cell={i} layout onClick={()=>tapCell(i)}
+        className={"strands-tile "+(pathIndex>=0?"selected ":"")+(hintCell===i?"hint-cell ":"")+(foundWord>=0?(foundWord===0?"spangram":"found"):"")}
         animate={{scale:pathIndex>=0?1.08:1}} transition={{type:"spring",stiffness:430,damping:26}}
         aria-label={"Row "+(Math.floor(i/8)+1)+", column "+(i%8+1)+", letter "+letter}>{letter}</motion.button>;
     })}
    </div>
-   <div className="strands-actions"><button className="arc-quiet" onClick={cancelPath}>CLEAR PATH</button><button className="arc-button" onClick={hint} disabled={nudges>=3}>HINT {nudges}/3</button><button className="arc-quiet" onClick={nextBoard}>SKIP / NEXT ↗</button></div>
-   {dragging&&<p className="strands-drag-live">KEEP DRAGGING · RELEASE TO CHECK</p>}
-   {notice&&<div className="strands-feedback"><span>{notice}</span><button onClick={cancelPath}>DISMISS</button></div>}
-   {nudges>0&&<p className="arc-muted">Nudge: an unfound name starts with {board.words.find((_word,i)=>!solved(i))?.[0]??"?"} and has {board.words.find((_word,i)=>!solved(i))?.length??5} letters. Each nudge reduces the run score.</p>}
-   {currentDone&&<div className="arc-feedback"><b>BOARD {boardNo+1} COMPLETE.</b><p>SPANGRAM: {board.spangram}</p><button className="arc-button" onClick={boardNo===9?()=>{setFinished(true);if(mode==="daily")onDaily("strands",1000-nudges*80-wrong*15);}:nextBoard}>{boardNo===9?"FINISH TEN-BOARD RUN":"NEXT BOARD ↗"}</button></div>}
-   <div className="strands-legend"><span><i className="blue"/> FOOTBALLER</span><span><i className="gold"/> SPANGRAM / FULL NAME</span></div>
-   {error&&<div className="arc-feedback"><b>ARCHIVE FALLBACK</b><p>Curated Strands packs remain playable while the player pool is unavailable.</p><button className="arc-quiet" onClick={retry}>RETRY ARCHIVE</button></div>}
+   <div className="strands-grid-help">{dragging?"KEEP MOVING · RELEASE TO SUBMIT":selected.length>0?"TAP ADJACENT LETTERS OR CHECK YOUR PATH":"DRAG THROUGH LETTERS OR TAP TO SELECT"}</div>
+   <div className="strands-actions">
+    <button className="strands-control secondary" onClick={cancelPath}>CLEAR</button>
+    <button className="strands-control primary" onClick={hint} disabled={nudges>=3||currentDone}>HINT <small>{nudges}/3</small></button>
+    {selected.length>1&&!dragging?<button className="strands-control confirm" onClick={()=>submitPath([...pathRef.current])}>CHECK PATH</button>:<button className="strands-control secondary" onClick={nextBoard}>SKIP BOARD ↗</button>}
+   </div>
+   {notice&&<div className={"strands-feedback "+(notice.startsWith("NOT")?"wrong":"")}>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+   {hintText&&<div className="strands-hint"><b>SCOUT'S NOTE</b><span>{hintText}</span></div>}
+   {currentDone&&<div className="strands-complete"><small>BOARD {boardNo+1} COMPLETE</small><strong>{board.spangram}</strong><p>{boardNo===9?"TEN-BOARD RUN COMPLETE.":"Every answer found. Ready for the next puzzle?"}</p><button className="strands-control primary" onClick={boardNo===9?()=>{setFinished(true);if(mode==="daily")onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}:nextBoard}>{boardNo===9?"FINISH DAILY RUN":"NEXT PUZZLE ↗"}</button></div>}
+   <div className="strands-found-panel"><div className="strands-found-heading"><b>FOUND FOOTBALLERS</b><span>{found.length} / 9</span></div><div className="strands-found-list">{found.length?found.slice().sort((a,b)=>a-b).map(index=><span key={index} className={index===0?"spangram-tag":""}>{index===0?"★ ":"✓ "}{board.words[index]}</span>):<small>Your discovered names will collect here.</small>}</div></div>
+   <div className="strands-legend"><span><i className="blue"/> FOOTBALLER SURNAME</span><span><i className="gold"/> FULL-NAME SPANGRAM</span></div>
+   {error&&<div className="arc-feedback"><b>PLAYER ARCHIVE UNAVAILABLE</b><p>Curated football puzzles remain playable. Retry the archive to unlock more player-group themes.</p><button className="arc-quiet" onClick={retry}>RETRY ARCHIVE</button></div>}
   </Card>}
  </Frame>;
 }
