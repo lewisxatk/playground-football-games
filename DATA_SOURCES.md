@@ -120,7 +120,7 @@ Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, 75%
 
 ## Quick Quiz 2.0 — mixed-format player question bank (2026-11-30)
 
-The v4 Quick Quiz bank retains the 60,711-player OpenFootballBase-Data release and creates 800 questions per tier. Each tier contains 720 conventional multiple-choice questions and 80 Odd One Out questions. The Odd One Out sets use four distinct player records and compare the archive's recorded position or nationality; all four player IDs are retained as participants so round selection can avoid reusing any player within a round. Each tier reserves 1,040 distinct player participants across its 800 questions. The daily round deliberately includes one Odd One Out question at each difficulty, while practice mixes both formats.
+The v4 Quick Quiz bank retains the 60,711-player OpenFootballBase-Data release and creates 800 questions per tier. Each tier contains 740 conventional multiple-choice questions and 60 Odd One Out questions. The Odd One Out sets use four distinct player records and compare the archive's recorded position or nationality; all four player IDs are retained as participants so round selection can avoid reusing any player within a round. Each tier reserves 980 distinct player participants across its 800 questions. The daily round deliberately includes one Odd One Out question at each difficulty, while practice mixes both formats.
 
 The Odd One Out comparison is only as reliable as the source's latest squad-record nationality and position fields. It is a database-trait puzzle, not a claim about a player's preferred or historical role. The standard questions still use archive-derived career and squad fields, with the unverified-stat and incomplete-coverage caveats above.
 
