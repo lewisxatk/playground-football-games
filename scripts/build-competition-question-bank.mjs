@@ -9,7 +9,7 @@ const source = JSON.parse(await readFile(sourcePath, "utf8"));
 const bank = JSON.parse(await readFile(bankPath, "utf8"));
 
 if (bank.version !== 4 || !bank.tiers) throw new Error("Build the v4 player question bank before importing competition results.");
-if (source.version !== 2 || !source.tiers || source.meta?.uniqueMatchIdsAcrossAllTiers !== 1200 || !source.meta?.competitionTypes) {
+if (source.version !== 3 || !source.tiers || source.meta?.uniqueMatchIdsAcrossAllTiers !== 1200 || !source.meta?.competitionTypes) {
   throw new Error("Pinned competition question source is missing or has an unexpected schema.");
 }
 for (const tier of tiers) {
@@ -19,7 +19,10 @@ for (const tier of tiers) {
   if (questions.length !== 300 || ids.size !== 300 ||
       counts?.english !== 225 || counts?.international !== 75 ||
       counts?.total !== 300 || counts?.uniqueMatches !== 300 ||
-      source.meta.competitionTypes?.[tier]?.premierLeague !== 225 ||
+      source.meta.competitionTypes?.[tier]?.premierLeague !== 125 ||
+      source.meta.competitionTypes?.[tier]?.championship !== 50 ||
+      source.meta.competitionTypes?.[tier]?.leagueOne !== 25 ||
+      source.meta.competitionTypes?.[tier]?.leagueTwo !== 25 ||
       source.meta.competitionTypes?.[tier]?.championsLeague !== 25 ||
       source.meta.competitionTypes?.[tier]?.europeanChampionship !== 25 ||
       source.meta.competitionTypes?.[tier]?.worldCup !== 25) {
@@ -28,7 +31,7 @@ for (const tier of tiers) {
   for (const question of questions) {
     if (!question.id || !question.question || !question.answer || !question.explanation ||
         !question.source || question.options?.length !== 5 ||
-        !["PREMIER_LEAGUE", "CHAMPIONS_LEAGUE", "EUROPEAN_CHAMPIONSHIP", "WORLD_CUP"].includes(question.competitionType) ||
+        !["PREMIER_LEAGUE", "CHAMPIONSHIP", "LEAGUE_ONE", "LEAGUE_TWO", "CHAMPIONS_LEAGUE", "EUROPEAN_CHAMPIONSHIP", "WORLD_CUP"].includes(question.competitionType) ||
         new Set(question.options.map(option => String(option).trim().toLowerCase())).size !== 5 ||
         !question.options.includes(question.answer) ||
         !Array.isArray(question.participantIds) || question.participantIds.length !== 1 ||
