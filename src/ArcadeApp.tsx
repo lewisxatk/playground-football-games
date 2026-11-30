@@ -1425,11 +1425,12 @@ function makeDailyTimedQuiz(bank:QuestionBank,seed:number):QuizQuestion[]{
   {tier:"EXTREME",english:1,international:1}
  ];
  const pick=(tier:QuizDifficulty,region:"ENGLISH"|"INTERNATIONAL",format:"STANDARD"|"ODD_ONE_OUT",count:number,salt:number)=>{
-  const candidates=shuffle(bank.tiers[tier].filter(question=>question.region===region&&
+  const pool=format==="ODD_ONE_OUT"?bank.tiers[tier]:[...bank.tiers[tier],...(bank.competitions?.[tier]??[])];
+  const candidates=shuffle(pool.filter(question=>question.region===region&&
     (question.format??"STANDARD")===format),seed+salt);
   const chosen:QuizQuestion[]=[];
   for(const question of candidates){
-   const participants=question.playerIds?.length?question.playerIds:[question.playerId];
+   const participants=question.participantIds?.length?question.participantIds:question.playerIds?.length?question.playerIds:[question.playerId];
    if(participants.some(id=>usedPlayers.has(id)))continue;
    chosen.push(question);participants.forEach(id=>usedPlayers.add(id));
    if(chosen.length===count)break;
@@ -1510,7 +1511,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
   finished?<Success title="FULL-TIME." detail={"You scored "+score+" points across "+standardCount+" questions."} button="NEW QUIZ" onAgain={()=>restart(mode)}/>:
   <Card className="quiz-game">
    <div className="grid-difficulty">{QUIZ_LEVELS.map(level=><button key={level} disabled={mode==="daily"} className={mode==="daily"?"":difficulty===level?"active":""} onClick={()=>restart(mode,level)}>{level==="MEDIUM"?"MEDIUM / STANDARD":level}</button>)}</div>
-   <div className="arc-game-meta"><span>{mode==="daily"?"5 EASY · 5 MEDIUM · 5 HARD · 2 EXTREME":"800 QUESTIONS IN THIS TIER"}</span><b>QUESTION {index+1} / {questions.length}</b></div>
+   <div className="arc-game-meta"><span>{mode==="daily"?"5 EASY · 5 MEDIUM · 5 HARD · 2 EXTREME":"1,100 QUESTIONS IN THIS TIER"}</span><b>QUESTION {index+1} / {questions.length}</b></div>
    <div className="quiz-scoreboard"><div><small>YOUR SCORE</small><strong>{score}</strong></div><div><small>QUESTION LEVEL</small><b>{activeTier==="MEDIUM"?"MEDIUM / STANDARD":activeTier}</b></div><div><small>TIME LEFT</small><strong className={seconds<=3?"urgent":""}>{typingDone?seconds:"—"}</strong></div></div>
    <div className="quiz-question"><div className="quiz-type-cursor"/>{question.format==="ODD_ONE_OUT"&&<small className="quiz-format-tag">ODD ONE OUT / FOUR PLAYERS</small>}<h2>{typed}{!typingDone&&<i className="quiz-caret"/>}</h2><div className="quiz-progress"><i style={{width:(progress*100)+"%"}}/></div></div>
    {typingDone&&<motion.div className="quiz-options" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>{question.options.map(option=><motion.button key={option} whileTap={{scale:.985}} onClick={()=>choose(option)} disabled={locked} className={locked&&option===question.answer?"correct":locked&&option===chosen?"wrong":""}>{option}</motion.button>)}</motion.div>}
