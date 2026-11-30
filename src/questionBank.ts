@@ -7,6 +7,7 @@ export type QuizQuestion = {
   playerId: string;
   playerIds?: string[];
   participantIds?: string[];
+  competitionType?: "PREMIER_LEAGUE" | "CHAMPIONS_LEAGUE" | "EUROPEAN_CHAMPIONSHIP" | "WORLD_CUP";
   format?: "STANDARD" | "ODD_ONE_OUT";
   region: "ENGLISH" | "INTERNATIONAL";
   category: string;
@@ -28,6 +29,7 @@ export type QuestionBank = {
     distribution: Record<QuizTier, { english: number; international: number; total: number; uniquePlayers: number; uniqueQuestions: number }>;
     formatCounts: Record<QuizTier, { standard: number; oddOneOut: number }>;
     competitionCounts: Record<QuizTier, { english: number; international: number; total: number; uniqueMatches: number }>;
+    competitionTypes: Record<QuizTier, { premierLeague: number; championsLeague: number; europeanChampionship: number; worldCup: number }>;
     competitionSources?: Record<string, unknown>;
     categoryCounts: Record<QuizTier, Record<string, number>>;
     regionalRule: string;
@@ -75,13 +77,16 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
       const competitionValid = tiers.every(tier => {
         const questions = bank.competitions?.[tier] ?? [];
         const counts = bank.meta?.competitionCounts?.[tier];
+        const types = bank.meta?.competitionTypes?.[tier];
         const matchIds = new Set(questions.map(question => question.playerId));
         const participants = new Set(questions.flatMap(question => question.participantIds?.length ? question.participantIds : [question.playerId]));
         return questions.length === 300 && matchIds.size === 300 && participants.size === 300 &&
           counts?.english === 225 && counts?.international === 75 && counts?.total === 300 && counts?.uniqueMatches === 300 &&
+          types?.premierLeague === 225 && types?.championsLeague === 25 && types?.europeanChampionship === 25 && types?.worldCup === 25 &&
           questions.every(question => question.format === "STANDARD" && question.options?.length === 5 &&
             new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size === 5 &&
             question.options.includes(question.answer) && question.category &&
+            ["PREMIER_LEAGUE", "CHAMPIONS_LEAGUE", "EUROPEAN_CHAMPIONSHIP", "WORLD_CUP"].includes(question.competitionType ?? "") &&
             question.source?.includes("CC0 1.0") && question.explanation && question.participantIds?.length === 1);
       });
       const allCompetitionIds = tiers.flatMap(tier => (bank.competitions?.[tier] ?? []).map(question => question.playerId));
