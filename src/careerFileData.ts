@@ -17,6 +17,7 @@ export type Player = {
   teams: string[]; wikipediaUrl: string; aliases?: string[];
   careerApps?: number | null; careerGoals?: number | null;
   careerAppsComplete?: boolean; careerGoalsComplete?: boolean; statsScope?: string;
+  hasEflCareer?: boolean; hasPremierLeagueCareer?: boolean;
 };
 export type Transfer = { year: string; from: string; to: string; fee: string; league: string };
 
@@ -186,6 +187,43 @@ export type ArchiveGamePlayer = {
 
 const wikidataCareerPromises = new Map<string, Promise<Player[]>>();
 
+async function addHistoricalEnglishLeagueFlags(players:Player[]):Promise<Player[]>{
+  if(!players.length)return players;
+  const ids=Array.from(new Set(players.map(player=>player.id).filter(Boolean)));
+  const spells=players.flatMap(player=>player.spells
+    .filter(spell=>spell.clubQid&&spell.start!==null&&spell.end!==null)
+    .map(spell=>({playerId:player.id,clubQid:spell.clubQid,start:spell.start as number,end:spell.end as number})));
+  const playerValues=ids.map(()=>"(?)").join(",");
+  const spellValues=spells.length?spells.map(()=>"(?,?,?,?)").join(","):"";
+  const spellCte=spells.length
+    ?"SELECT * FROM (VALUES "+spellValues+") AS v(player_qid,club_qid,start_year,end_year)"
+    :"SELECT NULL::VARCHAR AS player_qid,NULL::VARCHAR AS club_qid,NULL::INTEGER AS start_year,NULL::INTEGER AS end_year WHERE FALSE";
+  const sql=
+    "WITH picked(player_qid) AS (VALUES "+playerValues+"), "+
+    "dated_spells AS ("+spellCte+"), "+
+    "evidence AS ("+
+    " SELECT sq.player_qid,comp.level FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid "+
+    " JOIN competition comp ON comp.code=sq.competition "+
+    " WHERE comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 "+
+    " UNION ALL "+
+    " SELECT ds.player_qid,comp.level FROM dated_spells ds "+
+    " JOIN club c ON c.wikidata_qid=ds.club_qid "+
+    " JOIN competition_club cc ON cc.club=c.wikipedia_title "+
+    " JOIN competition comp ON comp.code=cc.competition "+
+    " WHERE comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 "+
+    " AND try_cast(substr(cc.season,1,4) AS INTEGER) BETWEEN ds.start_year AND ds.end_year"+
+    ") "+
+    "SELECT player_qid,BOOL_OR(level=1) AS has_premier_league_career,"+
+    "BOOL_OR(level BETWEEN 2 AND 4) AS has_efl_career FROM evidence GROUP BY player_qid";
+  const params=[...ids,...spells.flatMap(spell=>[spell.playerId,spell.clubQid,spell.start,spell.end])];
+  const rows=await (await careerArchive()).query(sql,params);
+  const flags=new Map(rows.map(row=>[String(row.player_qid),{
+    hasEflCareer:Boolean(row.has_efl_career),
+    hasPremierLeagueCareer:Boolean(row.has_premier_league_career)
+  }]));
+  return players.map(player=>({...player,...(flags.get(player.id)??{hasEflCareer:false,hasPremierLeagueCareer:false})}));
+}
+
 /** Fallback career path for curated legends missing from the OpenFootballBase infobox export. */
 export async function getWikidataCareerPlayersByNames(names:string[]):Promise<Player[]>{
   const cleanNames=Array.from(new Set(names.map(name=>name.trim()).filter(Boolean)));
@@ -238,7 +276,7 @@ export async function getWikidataCareerPlayersByNames(names:string[]):Promise<Pl
           sourceTitle:item.articleTitle||name,sourceRevision:null
         });
       }
-      return Array.from(grouped.entries()).map(([id,item]):Player=>{
+      const resolved=Array.from(grouped.entries()).map(([id,item]):Player=>{
         item.spells.sort((a,b)=>(a.start??9999)-(b.start??9999)||a.club.localeCompare(b.club));
         item.spells.forEach((spell,index)=>{spell.seq=index;});
         return {
@@ -249,6 +287,7 @@ export async function getWikidataCareerPlayersByNames(names:string[]):Promise<Pl
           statsScope:"Wikidata club memberships (no verified appearance, goal or assist totals)"
         };
       }).filter(player=>player.spells.length>=2);
+      return addHistoricalEnglishLeagueFlags(resolved);
     })().catch(error=>{wikidataCareerPromises.delete(cacheKey);throw error;});
     wikidataCareerPromises.set(cacheKey,pending);
   }
