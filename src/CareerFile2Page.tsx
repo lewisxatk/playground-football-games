@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { motion } from "motion/react";
 import { getArchiveGamePlayersByNames, getWikidataCareerPlayersByNames, getCareerFileV2Enrichment, type CareerFileV2Enrichment, type Candidate, type Player, type ArchiveGamePlayer, type CareerDifficulty, type PlayerPoolCategory } from "./careerFileData";
 import { getQuizFcCareerCandidates, getQuizFcCareerPlayer, getQuizFcStatEligibleCandidates } from "./quizFcCareerData";
-import { ClubBadge } from "./ClubBadge";
+import { ClubBadge, CountryFlag } from "./ClubBadge";
 import "./career-file-v2.css";
 
 type Mode = CareerDifficulty;
@@ -450,9 +450,10 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     const honourText=enrichment.honours.slice(0,4).map(item=>item.kind==="NATIONAL_TITLE"
       ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (squad listing, appearance not confirmed)"
       : item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail).join("\\n");
-    const teammate=enrichment.teammates.find(item=>item.name&&item.club&&item.season);
+    const notable=["cristiano ronaldo","lionel messi","wayne rooney","zlatan ibrahimovic","thierry henry","david beckham","ronaldinho","zinedine zidane","kaka","luis suarez","sergio ramos","xavi","andres iniesta","andrea pirlo","steven gerrard","frank lampard","didier drogba","samuel eto'o","neymar","karim benzema","gareth bale","paul scholes","ryan giggs","rio ferdinand","carlos tevez"];
+    const teammate=enrichment.teammates.find(item=>notable.includes(item.name.toLocaleLowerCase()))??enrichment.teammates.find(item=>item.name&&item.club&&item.season);
     return [...base,
-      {id:"shirtNumber",label:"Shirt number",cost:100,value:shirt===null||shirt===undefined?"Shirt number not recorded":"No. "+shirt+" · "+latest.club+" · "+latest.season,available:shirt!==null&&shirt!==undefined},
+      {id:"shirtNumber",label:"Shirt number",cost:100,value:shirt===null||shirt===undefined?"Shirt number not recorded":"No. "+shirt+" · "+(latest?.club??"Club not recorded")+" · "+(latest?.season??"Season not recorded"),available:shirt!==null&&shirt!==undefined},
       {id:"sharedSquad",label:"Shared squad clue",cost:140,value:teammate?teammate.name+" · "+teammate.club+" · "+teammate.season:"No shared squad clue recorded",available:!!teammate},
       {id:"honours",label:"Honours & awards",cost:180,value:honourText||"No sourced honours or award records found",available:!!honourText}
     ];
@@ -533,6 +534,15 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
                 <td>{isVisible?<span className={status!=="playing"||revealed.includes("assists")||r.assists===null?"":"cf-blur"}>{fmt(r.assists)}</span>:"•••"}</td>
               </motion.tr>;
             })}</tbody></table></div>
+          <section className="cf-v2-timeline">
+            <div className="cf-v2-timeline-head"><span>CAREER TIMELINE</span><small>{visibleRows.length} / {rows.length} CLUB SPELLS REVEALED</small></div>
+            <div className="cf-v2-timeline-track">{visibleRows.map((row,index)=><div className="cf-v2-timeline-stop" key={row.id}>
+              <span className="cf-v2-timeline-node"><ClubBadge name={row.club} size={42}/></span>
+              <strong>{row.club}</strong><small>{row.season}</small>{row.loan&&<i>LOAN</i>}
+              {index<visibleRows.length-1&&<span className="cf-v2-timeline-link"/>}
+            </div>)}</div>
+            {player.nationality&&<div className="cf-v2-nationality"><CountryFlag name={player.nationality}/><span>PLAYER NATIONALITY</span><b>{player.nationality}</b></div>}
+          </section>
           <div className="cf-record-foot"><span>{player.statsScope?.startsWith("Wikidata")?"APPS / GOALS / ASSISTS: NOT IN WIKIDATA CAREER RECORD":player.statsScope?"APPS / GOALS: WIKIPEDIA CLUB-SPELL TOTALS · UNVERIFIED":"APPS / GOALS / ASSISTS: PREMIER LEAGUE LEAGUE TOTALS"}</span><span>— = NOT RECORDED</span></div>
           <div className="cf-source-note">{player.statsScope?.startsWith("Wikidata")?"This career pathway uses Wikidata club-membership records. Club affiliations and dates may be incomplete; appearances, goals and assists are not provided by this source.":player.statsScope?"EFL and world-legend appearances and goals are sourced from Wikipedia senior-career club-spell infoboxes. These figures are unverified and are not directly comparable with Premier League league-only statistics. Assists are not included for these files until complete, comparable data is available.":"Premier League league appearances, goals and assists (1992/93 onward). Cup, European and EFL figures are excluded. Club dates are first and last recorded PL seasons, not exact transfer dates; gaps remain unrecorded. Missing figures remain unrecorded."} <a href={player.wikipediaUrl} target="_blank" rel="noreferrer">OPEN PLAYER IDENTITY ↗</a></div>
         </section>
