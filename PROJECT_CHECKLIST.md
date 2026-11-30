@@ -680,8 +680,8 @@ At the end of every implementation update:
 - [x] Add a repeatable GitHub Actions generator using the versioned OpenFootballBase-Data source and CC BY-SA 4.0 attribution.
 - [x] Keep EFL strictly to English competition tiers 2–4 and exclude any player with a verified Premier League tier-1 career.
 - [x] Keep world legends to non-English top-division careers with no verified English EFL/Premier League overlap.
-- [x] Run the archive-generation workflow: **300 EFL and 300 world profiles** generated from dated historical competition records.
-- [x] Commit the minified **2,065,109-byte** static archive to main; the client no longer scans remote Parquet data before revealing either PL or special-category players.
+- [x] Run the archive-generation workflow successfully: **300 EFL and 300 world profiles** generated from dated historical competition records; final JSON serialization validated by the generator.
+- [x] Commit the minified **~2.06 MB** static archive to main; the client no longer scans remote Parquet data before revealing either PL or special-category players.
 - [x] Display OpenFootballBase-Data / CC BY-SA 4.0 and Wikidata / CC0 attribution in the EFL/world source note.
 - [x] Make an empty or not-yet-published static archive retryable instead of caching an empty result.
 - [x] Add a CI validator for pool counts, identity uniqueness, source flags and usable career spells.
