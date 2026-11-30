@@ -5,15 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "predev": "npm run build:questions && npm run build:football-grid",
-    "build": "npm run build:questions && npm run build:football-grid && tsc -b && vite build",
+    "predev": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid",
+    "build": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b",
     "validate:data": "node scripts/validate-data.mjs",
     "build:questions": "node scripts/build-question-bank.mjs",
     "build:football-grid": "node scripts/build-football-grid.mjs",
     "audit:football-grid": "node scripts/audit-football-grid.mjs",
-    "validate:career-file-pools": "node scripts/validate-career-file-special-pools.mjs"
+    "validate:career-file-pools": "node scripts/validate-career-file-special-pools.mjs",
+    "build:competition-questions": "node scripts/build-competition-question-bank.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",
