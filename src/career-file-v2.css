@@ -416,3 +416,120 @@
     padding:12px 15px;
   }
 }
+
+
+/* Answer-state feedback and cross-platform input rendering */
+.cf-page .cf-guess-panel .cf-answer-form{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto;
+  min-height:58px;
+  border:1px solid #dce6d9!important;
+  border-radius:3px;
+  overflow:hidden;
+  background:#f3f5ed!important;
+}
+.cf-page .cf-guess-panel .cf-answer-form input{
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:56px;
+  padding:13px 14px!important;
+  appearance:none;
+  -webkit-appearance:none;
+  background:#f3f5ed!important;
+  color:#14201d!important;
+  -webkit-text-fill-color:#14201d!important;
+  caret-color:#14201d!important;
+  opacity:1!important;
+  font-size:16px!important;
+  font-weight:700;
+  line-height:1.25;
+}
+.cf-page .cf-guess-panel .cf-answer-form input::placeholder{
+  color:#59675f!important;
+  -webkit-text-fill-color:#59675f!important;
+  opacity:1!important;
+}
+.cf-page .cf-guess-panel .cf-answer-form button{
+  min-width:112px;
+  padding:0 15px!important;
+  background:#d5ff67!important;
+  color:#14201d!important;
+  -webkit-text-fill-color:#14201d!important;
+  opacity:1!important;
+  font-size:10px!important;
+  font-weight:1000!important;
+}
+.cf-page .cf-guess-panel .cf-answer-form button:disabled{
+  background:#64746a!important;
+  color:#f3f5ed!important;
+  -webkit-text-fill-color:#f3f5ed!important;
+  opacity:1!important;
+}
+.cf-page .cf-message{
+  display:block;
+  margin-top:12px!important;
+  padding:11px 12px;
+  border-left:3px solid #ff795e;
+  background:#30443e;
+  color:#f3f5ed!important;
+  font-size:12px!important;
+  font-weight:900!important;
+  line-height:1.4;
+}
+.cf-page .cf-message.correct{
+  border-left-color:#d5ff67;
+  background:#334b35;
+  color:#e5ffad!important;
+}
+.cf-page .cf-outcome{
+  background:#d5ff67!important;
+  color:#14201d!important;
+  border:2px solid #d5ff67!important;
+  padding:16px!important;
+}
+.cf-page .cf-outcome strong,
+.cf-page .cf-outcome p,
+.cf-page .cf-outcome span{
+  color:#14201d!important;
+}
+.cf-page .cf-outcome.lost{
+  background:#ffddd4!important;
+  border-color:#ff9b84!important;
+}
+.cf-page .cf-outcome.lost strong,
+.cf-page .cf-outcome.lost p,
+.cf-page .cf-outcome.lost span{
+  color:#321d19!important;
+}
+.cf-page .cf-v2-nationality .pg-country-flag{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:32px;
+  height:22px;
+  overflow:hidden;
+  flex:0 0 32px;
+  font-size:21px;
+}
+.cf-page .cf-v2-nationality .pg-country-flag img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+@media(max-width:620px){
+  .cf-page .cf-guess-panel .cf-answer-form{
+    grid-template-columns:minmax(0,1fr) 112px;
+    min-height:56px;
+  }
+  .cf-page .cf-guess-panel .cf-answer-form input{
+    min-height:56px;
+    padding:12px 10px!important;
+  }
+  .cf-page .cf-guess-panel .cf-answer-form button{
+    min-width:0;
+    padding:0 8px!important;
+    font-size:9px!important;
+  }
+}
