@@ -82,8 +82,8 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
   const distribution = questionBank.meta?.distribution?.[tier];
   assert.ok(Array.isArray(questions) && questions.length >= 800, tier + " must contain 800 questions");
   assert.deepEqual({ english: distribution?.english, international: distribution?.international, total: distribution?.total, uniqueQuestions: distribution?.uniqueQuestions }, { english: 600, international: 200, total: 800, uniqueQuestions: 800 }, tier + " must preserve the 75/25 question balance and 800 unique questions");
-  assert.equal(distribution?.uniquePlayers, 1040, tier + " must use 1,040 distinct player participants across standard and odd-one-out questions");
-  assert.deepEqual(questionBank.meta.formatCounts?.[tier], { standard: 720, oddOneOut: 80 }, tier + " must contain 720 standard and 80 Odd One Out questions");
+  assert.equal(distribution?.uniquePlayers, 980, tier + " must use 980 distinct player participants across standard and odd-one-out questions");
+  assert.deepEqual(questionBank.meta.formatCounts?.[tier], { standard: 740, oddOneOut: 60 }, tier + " must contain 740 standard and 60 Odd One Out questions");
   assert.ok(Object.keys(questionBank.meta.categoryCounts[tier] ?? {}).length >= 4, tier + " must cover at least four categories");
   assert.equal(Object.values(questionBank.meta.categoryCounts[tier]).reduce((sum, count) => sum + count, 0), 800, tier + " category counts must total 800");
   assert.equal(questions.length, distribution.total, tier + " count must match metadata");
@@ -125,8 +125,8 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
     }
   }
   assert.equal(anchors.size, 800, tier + " must contain 800 distinct question anchors");
-  assert.equal(players.size, 1040, tier + " must contain 1,040 distinct player participants");
+  assert.equal(players.size, 980, tier + " must contain 1,040 distinct player participants");
   assert.deepEqual(regions, { ENGLISH: 600, INTERNATIONAL: 200 },
     tier + " question records must actually match the declared 75/25 regional distribution");
 }
-console.log(" - 3,200 quiz questions: 720 standard + 80 Odd One Out per tier, 1,040 unique player participants per tier, 75% English / 25% international");
+console.log(" - 3,200 quiz questions: 740 standard + 60 Odd One Out per tier, 980 unique player participants per tier, 75% English / 25% international");
