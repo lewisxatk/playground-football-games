@@ -169,3 +169,22 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
 assert.equal(competitionIds.size, 1200, "Competition bank must use 1,200 unique match records across all tiers");
 console.log(" - 3,200 player questions: 740 standard + 60 Odd One Out per tier, 980 unique player participants per tier, 75% English / 25% international");
 console.log(" - 1,200 CC0 competition questions from 1,200 unique Premier League, EFL, Champions League, Euros and World Cup matches");
+
+
+const competitionBank = JSON.parse(await readFile(new URL("../public/data/competition-quiz-bank.json", import.meta.url), "utf8"));
+assert.equal(competitionBank.version, 3, "Competition bank version mismatch");
+assert.equal(competitionBank.meta?.uniqueMatchIdsAcrossAllTiers, 1200, "Competition bank must have 1,200 unique match records");
+for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
+  const matches = competitionBank.tiers?.[tier];
+  const counts = competitionBank.meta?.counts?.[tier];
+  assert.ok(Array.isArray(matches) && matches.length === 300, tier + " competition bank must contain 300 questions");
+  assert.deepEqual(counts, { english: 225, international: 75, total: 300, uniqueMatches: 300 }, tier + " competition questions must preserve 75/25 split");
+  assert.equal(new Set(matches.map(question => question.playerId)).size, 300, tier + " must not repeat match IDs");
+  assert.ok(matches.every(question => question.format === "STANDARD" && question.options?.length === 5 &&
+    question.options.includes(question.answer) && question.source && question.explanation &&
+    ["PREMIER_LEAGUE", "CHAMPIONSHIP", "LEAGUE_ONE", "LEAGUE_TWO", "CHAMPIONS_LEAGUE", "EUROPEAN_CHAMPIONSHIP", "WORLD_CUP"].includes(question.competitionType)),
+    tier + " contains an invalid competition-result question");
+}
+const competitionMatches = Object.values(competitionBank.tiers).flat().map(question => question.playerId);
+assert.equal(new Set(competitionMatches).size, 1200, "Competition match IDs must be unique across tiers");
+console.log(" - 1,200 pinned CC0 competition-result questions across English leagues, Champions League, Euros and World Cup");
