@@ -1409,8 +1409,34 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
 }
 
 type QuizDifficulty=QuizTier;
-function makeTimedQuiz(bank: QuestionBank,difficulty:QuizDifficulty,seed:number,count=15):QuizQuestion[]{
+const QUIZ_LEVELS:QuizDifficulty[]=["EASY","MEDIUM","HARD","EXTREME"];
+const QUIZ_TIME:Record<QuizDifficulty,number>={EASY:10,MEDIUM:15,HARD:25,EXTREME:30};
+const QUIZ_POINTS:Record<QuizDifficulty,number>={EASY:100,MEDIUM:150,HARD:200,EXTREME:300};
+function makeTimedQuiz(bank:QuestionBank,difficulty:QuizDifficulty,seed:number,count=15):QuizQuestion[]{
  return makeQuestionRound(bank,difficulty,seed,count);
+}
+function makeDailyTimedQuiz(bank:QuestionBank,seed:number):QuizQuestion[]{
+ const selected:QuizQuestion[]=[];
+ const usedPlayers=new Set<string>();
+ const plan:{tier:QuizDifficulty;english:number;international:number}[]=[
+  {tier:"EASY",english:4,international:1},
+  {tier:"MEDIUM",english:4,international:1},
+  {tier:"HARD",english:4,international:1},
+  {tier:"EXTREME",english:1,international:1}
+ ];
+ plan.forEach((slot,tierIndex)=>{
+  const candidates=makeQuestionRound(bank,slot.tier,seed+(tierIndex+1)*7919,240);
+  for(const region of ["ENGLISH","INTERNATIONAL"] as const){
+   const needed=region==="ENGLISH"?slot.english:slot.international;
+   const matches=candidates.filter(q=>q.region===region&&!usedPlayers.has(q.playerId));
+   for(const question of matches.slice(0,needed)){
+    selected.push(question);
+    usedPlayers.add(question.playerId);
+   }
+  }
+ });
+ if(selected.length!==17||usedPlayers.size!==17)return [];
+ return selected.sort((left,right)=>hashSeed(seed+":"+left.id)-hashSeed(seed+":"+right.id));
 }
 function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();const [difficulty,setDifficulty]=useState<QuizDifficulty>("EASY");
@@ -1418,60 +1444,64 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  const [index,setIndex]=useState(0);const [chosen,setChosen]=useState("");const [locked,setLocked]=useState(false);
  const [score,setScore]=useState(0);const [seconds,setSeconds]=useState(10);const [typed,setTyped]=useState("");const [typingDone,setTypingDone]=useState(false);const [finished,setFinished]=useState(false);
  const done=account.daily[utcDay()]?.["timed-quiz"]!==undefined;
- const seed=mode==="daily"?"QUIZ:"+utcDay()+":"+difficulty:"QUIZ:PRACTICE:"+practiceSeed+":"+difficulty;
+ const seed=mode==="daily"?"QUIZ:"+utcDay():"QUIZ:PRACTICE:"+practiceSeed+":"+difficulty;
  const {bank,loading,error,retry}=useQuestionBank();
- const questions=useMemo(()=>bank?makeTimedQuiz(bank,difficulty,hashSeed(seed),15):[],[bank,difficulty,seed]);
+ const questions=useMemo(()=>bank?(mode==="daily"?makeDailyTimedQuiz(bank,hashSeed(seed)):makeTimedQuiz(bank,difficulty,hashSeed(seed),15)):[],[bank,mode,difficulty,seed]);
  const question=questions[index];
+ const activeTier=question?.tier??difficulty;
+ const questionSeconds=QUIZ_TIME[activeTier];
  const progress=question?typed.length/question.question.length:0;
- const levels:QuizDifficulty[]=["EASY","MEDIUM","HARD","EXTREME"];
  useEffect(()=>{
-   setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);
+  setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);
  },[difficulty,mode,practiceSeed]);
  useEffect(()=>{
-   if(!question||finished)return;
-   setTyped("");setTypingDone(false);setSeconds(10);setChosen("");setLocked(false);
-   let cursor=0;
-   const timer=window.setInterval(()=>{
-     cursor+=1;
-     setTyped(question.question.slice(0,cursor));
-     if(cursor>=question.question.length){window.clearInterval(timer);setTypingDone(true);}
-   },24);
-   return()=>window.clearInterval(timer);
- },[question?.question,finished]);
+  if(!question||finished)return;
+  setTyped("");setTypingDone(false);setSeconds(QUIZ_TIME[question.tier]);setChosen("");setLocked(false);
+  let cursor=0;
+  const characterDelay=Math.max(12,3500/Math.max(1,question.question.length));
+  const timer=window.setInterval(()=>{
+   cursor+=1;setTyped(question.question.slice(0,cursor));
+   if(cursor>=question.question.length){window.clearInterval(timer);setTypingDone(true);}
+  },characterDelay);
+  return()=>window.clearInterval(timer);
+ },[question?.id,finished]);
  useEffect(()=>{
-   if(!typingDone||locked||finished)return;
-   if(seconds<=0){setLocked(true);setChosen("");return;}
-   const timer=window.setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);
-   return()=>window.clearTimeout(timer);
+  if(!typingDone||locked||finished)return;
+  if(seconds<=0){setLocked(true);setChosen("");return;}
+  const timer=window.setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);
+  return()=>window.clearTimeout(timer);
  },[typingDone,locked,finished,seconds]);
  const choose=(value:string)=>{
-   if(!typingDone||locked||finished||!question)return;
-   setChosen(value);setLocked(true);
-   if(value===question.answer)setScore(v=>v+100+(question.tier==="EXTREME"?100:question.tier==="HARD"?50:0));
+  if(!typingDone||locked||finished||!question)return;
+  setChosen(value);setLocked(true);
+  if(value===question.answer){
+   const speedBonus=Math.max(0,Math.ceil((seconds/questionSeconds)*50));
+   setScore(v=>v+QUIZ_POINTS[question.tier]+speedBonus);
+  }
  };
  const next=()=>{
-   if(index+1>=questions.length){setFinished(true);if(mode==="daily")onDaily("timed-quiz",score);return;}
-   setIndex(v=>v+1);
+  if(index+1>=questions.length){setFinished(true);if(mode==="daily")onDaily("timed-quiz",score);return;}
+  setIndex(v=>v+1);
  };
  const restart=(newMode:Mode=mode,newDifficulty:QuizDifficulty=difficulty)=>{
-   setDifficulty(newDifficulty);setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);
-   if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
+  setDifficulty(newDifficulty);setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);
+  if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
  };
  const standardCount=questions.length;
- return <Frame account={account} game="timed-quiz" eyebrow="FIFTEEN QUESTIONS / TEN SECONDS EACH" title="THE QUICK QUIZ." description="A football question arrives like live commentary. Choose one of five answers before the clock runs out." number="16" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
- {done&&mode==="daily"?<Success title="FULL-TIME." detail="Today's fifteen-question quiz has been banked. Unlimited practice is ready." button="PRACTICE QUIZ" onAgain={()=>{setMode("practice");restart("practice");}}/>:
-  loading&&!bank?<Card className="quiz-loading"><motion.div animate={{scale:[1,1.08,1],rotate:[0,12,-12,0]}} transition={{duration:1.4,repeat:Infinity}}>⚽</motion.div><b>THE QUIZMASTER IS PICKING THE QUESTIONS</b><span>OPENING THE VALIDATED 3,200-QUESTION BANK…</span></Card>:
-  error||!bank?<Card className="arc-feedback"><b>QUESTION BANK UNAVAILABLE</b><p>{error||"The validated question bank could not be opened."}</p><button className="arc-button" onClick={retry}>RETRY QUESTION BANK ↗</button></Card>:
-  !questions.length?<Card className="arc-feedback"><b>NOT ENOUGH QUESTIONS FOR THIS RUN</b><p>There were not enough distinct player records to build a balanced round.</p><button className="arc-button" onClick={retry}>RETRY QUESTION BANK ↗</button></Card>:
+ return <Frame account={account} game="timed-quiz" eyebrow={mode==="daily"?"17 QUESTIONS / FOUR DIFFICULTIES":"15 QUESTIONS / CHOOSE YOUR LEVEL"} title="THE QUICK QUIZ." description="Pure football knowledge. Four choices, a ticking clock and no second go." number="16" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
+ {done&&mode==="daily"?<Success title="FULL-TIME." detail="Today's 17-question challenge has been banked. Unlimited practice is ready." button="PRACTICE QUIZ" onAgain={()=>{setMode("practice");restart("practice");}}/>:
+  loading&&!bank?<Card className="quiz-loading"><motion.div animate={{scale:[1,1.08,1],rotate:[0,12,-12,0]}} transition={{duration:1.4,repeat:Infinity}}>⚽</motion.div><b>THE QUIZMASTER IS PICKING THE QUESTIONS</b><span>CHECKING THE VALIDATED QUESTION ARCHIVE…</span></Card>:
+  error||!bank?<Card className="arc-feedback"><b>QUESTION BANK UNAVAILABLE</b><p>{error||"The validated football question bank could not be opened."}</p><button className="arc-button" onClick={retry}>RETRY QUESTION BANK ↗</button></Card>:
+  !questions.length?<Card className="arc-feedback"><b>NOT ENOUGH DISTINCT QUESTIONS</b><p>This round could not be built without repeating a player. Retry the question archive or start a fresh practice round.</p><button className="arc-button" onClick={()=>{retry();restart(mode);}}>RETRY QUESTION BANK ↗</button></Card>:
   finished?<Success title="FULL-TIME." detail={"You scored "+score+" points across "+standardCount+" questions."} button="NEW QUIZ" onAgain={()=>restart(mode)}/>:
   <Card className="quiz-game">
-   <div className="grid-difficulty">{levels.map(level=><button key={level} className={difficulty===level?"active":""} onClick={()=>restart(mode,level)}>{level==="MEDIUM"?"MEDIUM / STANDARD":level}</button>)}</div>
-   <div className="arc-game-meta"><span>{bank.meta.distribution[difficulty].total} QUESTIONS / {bank.meta.distribution[difficulty].english} ENGLISH / {bank.meta.distribution[difficulty].international} OTHER LEAGUES</span><b>QUESTION {index+1} / {questions.length}</b></div>
-   <div className="quiz-scoreboard"><div><small>YOUR SCORE</small><strong>{score}</strong></div><div><small>DIFFICULTY</small><b>{difficulty==="MEDIUM"?"MEDIUM / STANDARD":difficulty}</b></div><div><small>TIME LEFT</small><strong className={seconds<=3?"urgent":""}>{typingDone?seconds:"—"}</strong></div></div>
+   <div className="grid-difficulty">{QUIZ_LEVELS.map(level=><button key={level} disabled={mode==="daily"} className={mode==="daily"?"":difficulty===level?"active":""} onClick={()=>restart(mode,level)}>{level==="MEDIUM"?"MEDIUM / STANDARD":level}</button>)}</div>
+   <div className="arc-game-meta"><span>{mode==="daily"?"5 EASY · 5 MEDIUM · 5 HARD · 2 EXTREME":"800 QUESTIONS IN THIS TIER"}</span><b>QUESTION {index+1} / {questions.length}</b></div>
+   <div className="quiz-scoreboard"><div><small>YOUR SCORE</small><strong>{score}</strong></div><div><small>QUESTION LEVEL</small><b>{activeTier==="MEDIUM"?"MEDIUM / STANDARD":activeTier}</b></div><div><small>TIME LEFT</small><strong className={seconds<=3?"urgent":""}>{typingDone?seconds:"—"}</strong></div></div>
    <div className="quiz-question"><div className="quiz-type-cursor"/><h2>{typed}{!typingDone&&<i className="quiz-caret"/>}</h2><div className="quiz-progress"><i style={{width:(progress*100)+"%"}}/></div></div>
    {typingDone&&<motion.div className="quiz-options" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>{question.options.map(option=><motion.button key={option} whileTap={{scale:.985}} onClick={()=>choose(option)} disabled={locked} className={locked&&option===question.answer?"correct":locked&&option===chosen?"wrong":""}>{option}</motion.button>)}</motion.div>}
    {locked&&<motion.div className={"arc-feedback "+(chosen===question.answer?"quiz-goal":"quiz-miss")} initial={{opacity:0,y:12,scale:.98}} animate={{opacity:1,y:0,scale:1}}><b>{chosen===question.answer?"GOAL! CORRECT.":chosen?"NOT THIS TIME.":"TIME'S UP."}</b><p>{question.explanation}</p><small>{question.source}</small><button className="arc-button" onClick={next}>{index+1===questions.length?"SEE FINAL SCORE":"NEXT QUESTION ↗"}</button></motion.div>}
-   <div className="arc-game-foot"><span>{question?.category} / {question?.region==="ENGLISH"?"ENGLISH FOOTBALL":"OTHER EUROPEAN LEAGUES"}</span><span>ONE ANSWER / NO SECOND GO</span></div>
+   <div className="arc-game-foot"><span>{question?.category} / {question?.region==="ENGLISH"?"ENGLISH FOOTBALL":"OTHER LEAGUES"}</span><span>{typingDone?questionSeconds+" SECOND ANSWER WINDOW":"QUESTION REVEAL · 3.5 SECONDS"}</span></div>
   </Card>}
  </Frame>;
 }
