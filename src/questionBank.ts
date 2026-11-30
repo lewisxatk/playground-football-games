@@ -24,7 +24,8 @@ export type QuestionBank = {
   warnings: string[];
   meta: {
     targetPerTier: number;
-    distribution: Record<QuizTier, { english: number; international: number; total: number; uniquePlayers: number }>;
+    distribution: Record<QuizTier, { english: number; international: number; total: number; uniquePlayers: number; uniqueQuestions: number }>;
+    formatCounts: Record<QuizTier, { standard: number; oddOneOut: number }>;
     categoryCounts: Record<QuizTier, Record<string, number>>;
     regionalRule: string;
     note: string;
@@ -42,7 +43,7 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
       const bank = await response.json() as QuestionBank;
       const tiers: QuizTier[] = ["EASY", "MEDIUM", "HARD", "EXTREME"];
       if (bank.version !== 4 || bank.source !== "OpenFootballBase-Data" ||
-          !bank.meta || bank.meta.targetPerTier < 500 || !bank.tiers || !bank.meta.categoryCounts ||
+          !bank.meta || bank.meta.targetPerTier < 500 || !bank.tiers || !bank.meta.categoryCounts || !bank.meta.formatCounts ||
           tiers.some(tier => {
             const questions = bank.tiers[tier];
             const distribution = bank.meta?.distribution?.[tier];
