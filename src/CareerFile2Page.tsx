@@ -442,7 +442,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
       staticPlayers.current.clear();
       setPool(list);
       await newPlayer(list,mode);
-    })().catch(e=>{if(live)setError(e instanceof Error?e.message:"Could not open the player archive.");})
+    })().catch(e=>{if(live){setLoadingPlayer(false);setError(e instanceof Error?e.message:"Could not open the player archive.");}})
       .finally(()=>{if(live)setBusy(false);});
     return()=>{live=false;};
   },[mode,newPlayer]);
@@ -506,7 +506,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     if(!pool.length)return;
     setPlayer(null);setRows([]);setGuess("");setAttempts(0);setScore(1000);setRevealed([]);setOpened([]);setUnlockedClubs([]);
     setStatus("playing");setNote("");setCopied(false);setError("");
-    try{await newPlayer(pool,mode);}catch(e){setError(e instanceof Error?e.message:"Could not load another player.");}
+    try{await newPlayer(pool,mode);}catch(e){setLoadingPlayer(false);setError(e instanceof Error?e.message:"Could not load another player.");}
   };
   const share=async()=>{
     const text="PLAYGROUND CAREER FILE 2.0 · "+(player?.name??"Mystery player")+" · "+attempts+"/10 wrong guesses · "+score+" points";
@@ -535,7 +535,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
         <small>LOADING YOUR NEXT CAREER FILE</small>
         <p>We’re checking the player archive and building a verified career pathway. This can take a moment on mobile.</p>
       </div>}
-      {error&&<div className="cf-error"><strong>THE ARCHIVE HIT A SNAG</strong><p>{error}</p><button onClick={()=>{setError("");setBusy(true);setLoadingStage("RECONNECTING TO THE PLAYER ARCHIVE");getQuizFcCareerCandidates().then(list=>{setPool(list);return newPlayer(list,mode);}).catch(e=>setError(e instanceof Error?e.message:"Could not open the player archive.")).finally(()=>setBusy(false));}}>TRY AGAIN ↗</button></div>}
+      {error&&<div className="cf-error"><strong>THE ARCHIVE HIT A SNAG</strong><p>{error}</p><button onClick={()=>{setError("");setBusy(true);setLoadingStage("RECONNECTING TO THE PLAYER ARCHIVE");getQuizFcCareerCandidates().then(list=>{setPool(list);return newPlayer(list,mode);}).catch(e=>{setLoadingPlayer(false);setError(e instanceof Error?e.message:"Could not open the player archive.");}).finally(()=>setBusy(false));}}>TRY AGAIN ↗</button></div>}
       {player&&!busy&&!loadingPlayer&&<div className="cf-layout">
         <section className="cf-record">
           <div className="cf-record-head"><span>CONFIDENTIAL / FOOTBALL CAREER PATHWAY</span><span>SUBJECT: ████████</span></div>
