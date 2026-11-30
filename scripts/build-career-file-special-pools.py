@@ -338,7 +338,7 @@ def main() -> None:
 
         output = pathlib.Path("public/data/career-file-special-pools.json")
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(payload, ensure_ascii=False, separators=(',', ':')) + "\\n", encoding="utf-8")
+        output.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print("Wrote", output, "bytes", output.stat().st_size, "EFL", payload["meta"]["eflCount"], "world", payload["meta"]["worldCount"])
         if not payload["eflPlayers"] or not payload["worldPlayers"]:
             raise RuntimeError("The generated archive is missing a category; refusing to publish it.")
