@@ -250,28 +250,40 @@
 }
 
 
-/* Individual club unlocks: keep the blurred pathway actionable and its cost legible. */
+/* Restrained editorial reveal control, matched to the Career File paper-and-ink palette. */
 .cf-club-unlock{
-  display:flex;width:100%;min-width:0;flex-direction:column;align-items:flex-start;gap:4px;
-  padding:7px 5px;border:0;background:transparent;color:var(--cf-ink,#171717);
-  text-align:left;cursor:pointer;font:inherit;
+  display:flex;width:100%;min-width:0;align-items:center;justify-content:space-between;gap:5px;
+  padding:7px 7px;border:1px solid #b9b8ac;border-left:3px solid #899954;
+  border-radius:2px;background:rgba(244,243,235,.78);color:#171f1c;
+  text-align:left;cursor:pointer;font:inherit;transition:background .18s ease,border-color .18s ease,transform .18s ease;
 }
-.cf-club-unlock strong{
-  filter:blur(5px);user-select:none;font-size:11px;letter-spacing:.02em;
+.cf-club-unlock-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px;overflow:hidden}
+.cf-club-unlock-copy strong{
+  display:block;overflow:hidden;filter:blur(4px);user-select:none;
+  font-size:10px;line-height:1.15;letter-spacing:.045em;white-space:nowrap;
 }
-.cf-club-unlock small{
-  filter:blur(4px);user-select:none;color:var(--cf-muted,#858585);
-  font-size:8px;font-weight:800;letter-spacing:.05em;
+.cf-club-unlock-copy small{
+  display:block;filter:blur(3px);user-select:none;color:#858779;
+  font-size:8px;font-weight:800;letter-spacing:.06em;white-space:nowrap;
 }
-.cf-club-unlock b{
-  display:block;margin-top:2px;color:#66763d;font-size:8px;font-weight:900;
-  letter-spacing:.045em;white-space:normal;
+.cf-club-unlock-cost{
+  display:flex;flex:0 0 auto;align-items:center;gap:3px;padding:4px 5px;
+  background:#e4e9d1;color:#596b35;border:1px solid #cbd3ae;border-radius:2px;
 }
-.cf-club-unlock:disabled{cursor:default;opacity:.65}
+.cf-club-unlock-cost b{font-size:9px;font-weight:900;line-height:1}
+.cf-club-unlock-cost small{font-size:7px;font-weight:900;letter-spacing:.04em}
+.cf-club-unlock-cost i{margin-left:2px;font-size:10px;font-style:normal}
+.cf-club-unlock:not(:disabled):hover{background:#eeeee3;border-color:#899954}
 .cf-club-unlock:not(:disabled):active{transform:translateY(1px)}
+.cf-club-unlock:focus-visible{outline:2px solid #718346;outline-offset:2px}
+.cf-club-unlock:disabled{cursor:default;opacity:.65}
 .cf-pathway-table .cf-locked-row td{background:#deddd5!important}
 @media(max-width:620px){
-  .cf-club-unlock{gap:3px;padding:5px 2px}
-  .cf-club-unlock strong{font-size:9px}
-  .cf-club-unlock b{font-size:7px;line-height:1.2}
+  .cf-club-unlock{gap:3px;padding:6px 4px}
+  .cf-club-unlock-copy strong{font-size:8px}
+  .cf-club-unlock-copy small{font-size:7px}
+  .cf-club-unlock-cost{gap:2px;padding:4px 3px}
+  .cf-club-unlock-cost b{font-size:8px}
+  .cf-club-unlock-cost small{font-size:6px}
+  .cf-club-unlock-cost i{font-size:8px}
 }
