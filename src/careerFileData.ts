@@ -56,7 +56,7 @@ async function openDb(): Promise<Archive> {
   // Optional enrichment tables add individual awards and national-team title
   // squad records. Keep the core Career File usable if an older archive release
   // does not publish either table.
-  for (const table of ["award", "national_title"]) {
+  for (const table of ["award", "national_title", "winner"]) {
     const path = manifest.tables?.[table]?.path;
     if (!path) continue;
     const file = table + ".parquet";
@@ -650,7 +650,7 @@ export type CareerFileV2SeasonClue = {
   season:string; club:string; shirtNumber:number|null; position:string; nationality:string;
 };
 export type CareerFileV2Honour = {
-  kind:"BALLON_DOR"|"NATIONAL_TITLE"; label:string; year:number; detail:string; rank:number|null;
+  kind:"BALLON_DOR"|"NATIONAL_TITLE"|"CLUB_TITLE"; label:string; year:number; detail:string; rank:number|null;
 };
 export type CareerFileV2Teammate = { name:string; club:string; season:string };
 export type CareerFileV2Enrichment = {
@@ -695,6 +695,21 @@ export async function getCareerFileV2Enrichment(playerQid:string):Promise<Career
     for(const row of titles)honours.push({
       kind:"NATIONAL_TITLE",label:String(row.competition??"International title").replace(/_/g," "),
       year:Number(row.year),detail:"Listed in winning squad · "+String(row.team??""),
+      rank:null
+    });
+  }catch{/* Older release or optional table unavailable. */}
+  try{
+    const clubTitles=await a.query(
+      "SELECT DISTINCT w.competition, w.season_start, w.winner_name " +
+      "FROM career c JOIN winner w ON c.club_qid=w.winner_qid " +
+      "WHERE c.player_qid=? AND c.start_year IS NOT NULL " +
+      "AND w.season_start>=c.start_year AND (c.end_year IS NULL OR w.season_start<=c.end_year) " +
+      "ORDER BY w.season_start DESC LIMIT 30",
+      [playerQid]
+    );
+    for(const row of clubTitles)honours.push({
+      kind:"CLUB_TITLE",label:String(row.competition??"Club honour").replace(/_/g," "),
+      year:Number(row.season_start),detail:"Club title during recorded career spell · "+String(row.winner_name??""),
       rank:null
     });
   }catch{/* Older release or optional table unavailable. */}
