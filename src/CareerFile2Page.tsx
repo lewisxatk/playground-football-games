@@ -445,6 +445,11 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
   const hints=useMemo(()=>{
     const base=player?careerHint(player):[];
     if(!player||!enrichment)return base;
+    const positionCounts=new Map<string,number>();
+    for(const season of enrichment.seasons){const label=positionLabel(season.position);if(label)positionCounts.set(label,(positionCounts.get(label)??0)+1);}
+    const bestPosition=[...positionCounts.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0];
+    const positionHint=base.find(item=>item.id==="position");
+    if(positionHint&&bestPosition){positionHint.value=bestPosition+" · most frequently recorded squad position";positionHint.available=true;}
     const latest=[...enrichment.seasons].sort((a,b)=>b.season.localeCompare(a.season))[0];
     const shirt=latest?.shirtNumber;
     const honourText=enrichment.honours.slice(0,4).map(item=>item.kind==="NATIONAL_TITLE"
