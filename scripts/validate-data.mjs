@@ -73,7 +73,7 @@ try {
 
 
 const questionBank = JSON.parse(await readFile(new URL("../public/data/question-bank.json", import.meta.url), "utf8"));
-assert.equal(questionBank.version, 3, "Question bank version mismatch");
+assert.equal(questionBank.version, 4, "Question bank version mismatch");
 assert.equal(questionBank.source, "OpenFootballBase-Data", "Question bank source metadata mismatch");
 assert.equal(questionBank.meta?.targetPerTier, 800, "Question bank target must be 800 per tier");
 assert.ok(questionBank.meta?.categoryCounts, "Question bank must include category coverage metadata");
@@ -81,21 +81,37 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
   const questions = questionBank.tiers?.[tier];
   const distribution = questionBank.meta?.distribution?.[tier];
   assert.ok(Array.isArray(questions) && questions.length >= 800, tier + " must contain 800 questions");
-  assert.deepEqual(distribution, { english: 600, international: 200, total: 800, uniquePlayers: 800 }, tier + " must preserve 75/25 balance and one question per player");
-  assert.ok(Object.keys(questionBank.meta.categoryCounts[tier] ?? {}).length >= 3, tier + " must cover at least three categories");
+  assert.deepEqual({ english: distribution?.english, international: distribution?.international, total: distribution?.total, uniqueQuestions: distribution?.uniqueQuestions }, { english: 600, international: 200, total: 800, uniqueQuestions: 800 }, tier + " must preserve the 75/25 question balance and 800 unique questions");
+  assert.equal(distribution?.uniquePlayers, 1040, tier + " must use 1,040 distinct player participants across standard and odd-one-out questions");
+  assert.deepEqual(questionBank.meta.formatCounts?.[tier], { standard: 720, oddOneOut: 80 }, tier + " must contain 720 standard and 80 Odd One Out questions");
+  assert.ok(Object.keys(questionBank.meta.categoryCounts[tier] ?? {}).length >= 4, tier + " must cover at least four categories");
   assert.equal(Object.values(questionBank.meta.categoryCounts[tier]).reduce((sum, count) => sum + count, 0), 800, tier + " category counts must total 800");
   assert.equal(questions.length, distribution.total, tier + " count must match metadata");
   const ids = new Set();
   const players = new Set();
+  const anchors = new Set();
   const regions = { ENGLISH: 0, INTERNATIONAL: 0 };
   for (const question of questions) {
     assert.ok(question.id && !ids.has(question.id), tier + " question IDs must be unique");
     ids.add(question.id);
-    assert.ok(!players.has(question.playerId), tier + " must not repeat a player ID");
-    players.add(question.playerId);
+    const participants = question.playerIds?.length ? question.playerIds : [question.playerId];
+    assert.ok(!anchors.has(question.playerId), tier + " must not repeat question anchor IDs");
+    anchors.add(question.playerId);
+    for (const playerId of participants) {
+      assert.ok(!players.has(playerId), tier + " must not reuse a player across question formats");
+      players.add(playerId);
+    }
+    assert.ok(participants.includes(question.playerId), tier + " anchor must be a participant in its question");
     assert.equal(question.tier, tier, "Question tier mismatch");
     assert.ok(question.playerId && question.question && question.answer, "Question is missing core fields");
-    assert.ok(question.options && question.options.length === 5, "Every quiz question must have five options");
+    const expectedOptions = question.format === "ODD_ONE_OUT" ? 4 : 5;
+    assert.ok(question.options && question.options.length === expectedOptions, "Question option count must match its format");
+    if (question.format === "ODD_ONE_OUT") {
+      assert.equal(participants.length, 4, "Odd One Out questions must identify four distinct player participants");
+      assert.ok(question.category.startsWith("ODD ONE OUT /"), "Odd One Out questions need a visible category label");
+    } else {
+      assert.equal(question.format ?? "STANDARD", "STANDARD", "Unknown question format");
+    }
     assert.ok(question.options.includes(question.answer), "Every question must include its answer in the options");
     assert.equal(new Set(question.options).size, 5, "Answer options must be unique");
     assert.ok(question.explanation && question.source, "Question needs an explanation and source note");
@@ -108,8 +124,9 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
         "Easy questions must not use obscure career-history or advanced-stat templates");
     }
   }
-  assert.equal(players.size, 800, tier + " must contain 800 distinct player IDs");
+  assert.equal(anchors.size, 800, tier + " must contain 800 distinct question anchors");
+  assert.equal(players.size, 1040, tier + " must contain 1,040 distinct player participants");
   assert.deepEqual(regions, { ENGLISH: 600, INTERNATIONAL: 200 },
     tier + " question records must actually match the declared 75/25 regional distribution");
 }
-console.log(" - 3,200 curated quiz questions: 800 unique-player questions per tier, 75% English / 25% international, with category coverage");
+console.log(" - 3,200 quiz questions: 720 standard + 80 Odd One Out per tier, 1,040 unique player participants per tier, 75% English / 25% international");
