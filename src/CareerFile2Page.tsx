@@ -365,9 +365,9 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
         const raw=archiveById.get(player.id);
         return raw&&player.statsScope?.startsWith("Wikipedia")?archivePlayerCandidate(player,raw,desiredPool):wikidataPlayerCandidate(player,desiredPool);
       }).filter(candidate=>!premierLeagueIds.has(candidate.id))
-        // A name list is not proof of category. EFL files must have an English
-        // football archive classification; global files must be international.
-        // Wikidata-only records do not carry enough league-country evidence for EFL.
+        // A name list is not proof of category. EFL files need historical
+        // English tier 2–4 evidence and no Premier League evidence; world files
+        // need a sourced non-English league or squad record.
         .filter(candidate=>{
           if(desiredPool==="EFL_LEGEND"){
             const raw=archiveById.get(candidate.id);
