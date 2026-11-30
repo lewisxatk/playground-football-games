@@ -139,6 +139,10 @@ const WORLD_LEGEND_NAMES = [
  "Raúl González","Rivaldo","Romário","Hugo Sánchez","Rafael Márquez",
  "Cuauhtémoc Blanco","Claudio Pizarro","Iván Zamorano","Marcelo Salas","Elias Figueroa",
  "Enzo Scifo","Eden Hazard","Kevin De Bruyne","Jan Ceulemans","Jean-Marie Pfaff",
+ "Michael Ballack","Bastian Schweinsteiger","Philipp Lahm","Thomas Müller","Toni Kroos",
+ "Mesut Özil","Mats Hummels","Mario Götze","Luca Toni","Claude Makélélé",
+ "Fernando Redondo","Diego Milito","Radamel Falcao","James Rodríguez","Antoine Griezmann",
+ "Juninho Pernambucano","David Trezeguet","Javier Saviola","Diego Godín","Diego Costa",
  "László Kubala","Ferenc Puskás","Sándor Kocsis","Nándor Hidegkuti","Lev Yashin",
  "Oleg Blokhin","Rinat Dasayev","George Best","Bobby Charlton","Bobby Moore",
  "Gordon Banks","Kenny Dalglish","Graeme Souness","Denis Law","Eusébio"
@@ -197,7 +201,8 @@ function makeRows(p:Player):Row[]{
    const lastYear=spell.end??(knownYears.length?Math.max(...knownYears):firstYear);
    const total=(key:"apps"|"goals"|"assists")=>{
      if(p.statsScope)return key==="assists"?null:spell[key]??null;
-     if(!matchingStats.length||matchingStats.some(stat=>stat[key]===null||stat[key]===undefined))return null;
+     if(!matchingStats.length)return key==="assists"?null:spell[key]??null;
+     if(matchingStats.some(stat=>stat[key]===null||stat[key]===undefined))return null;
      if(key==="apps"&&matchingStats.some(stat=>stat.statsLevel!==undefined&&stat.statsLevel!=="full"))return null;
      if(key==="goals"&&matchingStats.some(stat=>stat.statsLevel==="none"))return null;
      return matchingStats.reduce((sum,stat)=>sum+(stat[key]??0),0);
@@ -285,7 +290,7 @@ function careerHint(p:Player):Hint[]{
  const surnameInitial=name[name.length-1]?.[0]?.toUpperCase()??"";
  const age=ageOf(p);
  return [
-  {id:"position",label:"Position",cost:60,value:positionLabel(p.position)||"Position not recorded",available:!!p.position},
+  {id:"position",label:"Position",cost:60,value:positionLabel(p.position)||"Position not recorded",available:!!positionLabel(p.position)},
   {id:"firstInitial",label:"First-name initial",cost:100,value:firstInitial||"Initial not recorded",available:!!firstInitial},
   {id:"surnameInitial",label:"Surname initial",cost:100,value:surnameInitial||"Initial not recorded",available:!!surnameInitial},
   {id:"age",label:"Current age",cost:110,value:age?age+" years old":"Full birth date not recorded",available:!!age},
@@ -358,6 +363,12 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
         .filter(candidate=>desiredPool==="EFL_LEGEND"
           ?candidate.source==="openfootballbase"&&candidate.region==="ENGLISH"
           :candidate.region==="INTERNATIONAL")
+        .filter(candidate=>{
+          if(desiredPool!=="WORLD_LEGEND")return true;
+          const player=staticPlayers.current.get(candidate.id);
+          const birthYear=player?.birthDate?Number(player.birthDate.slice(0,4)):null;
+          return !birthYear||birthYear>=1955;
+        })
         .filter(candidate=>fits(candidate,selectedMode))
         .filter(candidate=>{const player=staticPlayers.current.get(candidate.id);return Boolean(player&&hasUsableSpecialCareer(makeRows(player)));});
       if(!options.length){
