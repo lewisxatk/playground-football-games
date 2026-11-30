@@ -3,7 +3,7 @@ const SOURCE_URL = "https://quiz-fc.com/data/pl-history.v2.json";
 export async function onRequestGet(): Promise<Response> {
   try {
     const upstream = await fetch(SOURCE_URL, {
-      headers: { accept: "application/json" },
+      headers: { accept: "application/json" },\n      signal: AbortSignal.timeout(20000),
       // Cache the public source at Cloudflare's edge for one day. The browser
       // also receives a shorter cache lifetime so source corrections propagate.
       cf: { cacheTtl: 86400, cacheEverything: true }
