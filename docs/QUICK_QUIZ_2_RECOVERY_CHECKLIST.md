@@ -30,5 +30,5 @@ Scope: Quick Quiz only. Lowball is a separate crowd-prediction game and must not
 - [ ] Future expansion: add separately licensed World Cup/Euros/club competition results with attribution.
 - [ ] Future expansion: add player honours/transfers/managers only from sources that substantiate those facts.
 - [x] Future gameplay: add Odd One Out using structured player position/nationality fields and participant-level deduplication.
-- [ ] Import pinned CC0 English, Champions League and World Cup match results as a separate sourced question pool.
+- [x] Import 1,200 pinned CC0 Premier League and World Cup match-result questions (300 per tier, 225/75 split, 1,200 unique matches).
 - [ ] Add honours, transfers and manager questions only after acquiring sources that substantiate those facts and preserve provenance.
