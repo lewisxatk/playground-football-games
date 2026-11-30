@@ -639,3 +639,19 @@ At the end of every implementation update:
 - [ ] Measure the live playable EFL-only profile count and inspect sample profiles (Bialkowski, Keogh, Flint, Trundle, Grigg and others).
 - [ ] Confirm a full 100-pick practice cycle is 95 PL / 3 EFL / 2 world at every difficulty.
 - [ ] Verify Cloudflare deployment and test all four difficulty levels on iPhone Safari.
+
+
+## Career File 2.0 — historical EFL pool repair (2026-11-30)
+
+- [x] Define EFL correctly as English tiers 2–4 (Championship, League One, League Two); keep tier 1 Premier League separate.
+- [x] Add a historical EFL candidate query using season-by-season squad evidence and dated career-spell overlap with English league competitions.
+- [x] Exclude any candidate with documented English tier-1 / Premier League evidence from the EFL-only pool.
+- [x] Resolve dynamic EFL candidates by stable Wikidata player QID, not name-only matching, to avoid namesake collisions.
+- [x] Combine the dynamic historical EFL pool with the curated EFL legend list for older or missing squad records.
+- [x] Keep source-backed career pathways only; do not invent appearances, goals or assists for Wikidata-only membership records.
+- [x] Make Easy / Medium / Hard / Extreme fame-rank bands mutually exclusive; remove the previous Easy/Medium overlap.
+- [x] Ensure the branded loading panel is hidden whenever an archive error is displayed.
+- [ ] Verify the EFL query against the current published manifest and record eligible profile counts by difficulty.
+- [ ] Pass GitHub Actions typecheck, data validation, question-bank build, Football Grid build/audit and Vite production build.
+- [ ] Confirm Cloudflare Pages deployment and live /career-file-2 response.
+- [ ] Play-test all four levels on desktop and iPhone Safari, including at least one EFL-only draw and one world-legend draw.
