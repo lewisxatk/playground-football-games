@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import os
 import pathlib
 import shutil
 import tempfile
@@ -21,7 +20,7 @@ DATA_SITE = "https://florentfougeres.github.io/OpenFootballBase/"
 MANIFEST_URL = urllib.parse.urljoin(DATA_SITE, "data/manifest.json")
 RELEASE_API = "https://api.github.com/repos/florentfougeres/OpenFootballBase-Data/releases/latest"
 TABLES = ("career", "club", "competition_club", "competition", "player_profile", "birth", "national")
-POOL_LIMIT = 400
+POOL_LIMIT = 300
 USER_AGENT = "PLAYGROUND-CareerFile-PoolBuilder/1.0"
 
 
@@ -83,10 +82,9 @@ def in_query(connection, sql_prefix: str, ids: list[str]):
 
 
 def main() -> None:
-    token = os.environ.get("GITHUB_TOKEN", "")
     release = {}
     try:
-        with request(RELEASE_API, token) as response:
+        with request(RELEASE_API) as response:
             release = json.loads(response.read().decode("utf-8"))
     except Exception as error:
         print("Release metadata lookup warning:", error)
@@ -286,13 +284,9 @@ def main() -> None:
                 "position": "",
                 "clubs": clubs,
                 "spells": spells,
-                "stats": [],
-                "seasonStats": [],
                 "currentClub": safe_text(current.get("club_name")),
                 "appearances": safe_int(candidate.get("appearances")) or 0,
                 "goals": safe_int(candidate.get("goals")) or 0,
-                "careerAppearanceRows": sum(1 for row in rows if row.get("apps") is not None),
-                "careerGoalRows": sum(1 for row in rows if row.get("goals") is not None),
                 "leagueAppearanceRows": 0,
                 "leagueGoalRows": 0,
                 "leagueAppearances": 0,
@@ -316,8 +310,6 @@ def main() -> None:
                 "currentDivision": safe_int(club_info.get("division")),
                 "careerSourceTitle": safe_text(source_row.get("source_title")),
                 "careerSourceRevision": safe_int(source_row.get("source_revid")),
-                "statSourceTitle": "",
-                "statSourceRevision": None,
                 "hasEflCareer": bool(candidate.get("has_efl")),
                 "hasPremierLeagueCareer": bool(candidate.get("has_pl")),
                 "hasNonEnglishCareer": bool(candidate.get("has_non_english")),
@@ -330,8 +322,8 @@ def main() -> None:
             "meta": {
                 "source": "OpenFootballBase-Data",
                 "sourceUrl": "https://github.com/florentfougeres/OpenFootballBase-Data",
-                "sourceRelease": release.get("tag_name", ""),
-                "sourceDate": release.get("published_at", ""),
+                "sourceRelease": release.get("tag_name") or manifest.get("version") or manifest.get("meta", {}).get("version", ""),
+                "sourceDate": release.get("published_at") or manifest.get("meta", {}).get("sourceDate", ""),
                 "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "license": "CC BY-SA 4.0",
                 "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
