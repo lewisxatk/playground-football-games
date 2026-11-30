@@ -66,7 +66,7 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
                 question.options.length !== (question.format === "ODD_ONE_OUT" ? 4 : 5) ||
                 (question.format === "ODD_ONE_OUT" && (!Array.isArray(question.playerIds) || question.playerIds.length !== 4 || !question.playerIds.includes(question.playerId))) ||
                 !question.options.includes(question.answer) ||
-                new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size !== 5);
+                new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size !== question.options.length);
           })) throw new Error("Question bank integrity failure: require 800 questions, 1,040 distinct player participants, 80 Odd One Out questions and 75/25 coverage.");
       return bank;
     }).catch(error => { bankPromise = null; throw error; });
