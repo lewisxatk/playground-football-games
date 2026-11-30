@@ -1150,6 +1150,8 @@ function MissingXIPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
 }
 
 function strandsTheme(label:string){
+ const curated=STRANDS_THEME_LIBRARY.find(theme=>theme.label===label);
+ if(curated)return curated.label;
  const nationNames:Record<string,string>={BRA:"Brazil",ARG:"Argentina",ENG:"England",FRA:"France",ESP:"Spain",GER:"Germany",ITA:"Italy",POR:"Portugal",NED:"Netherlands",URU:"Uruguay",BEL:"Belgium",CRO:"Croatia"};
  if(label.startsWith("NATIONALITY / ")){
    const raw=label.slice("NATIONALITY / ".length);
@@ -1187,6 +1189,23 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS
  for(const group of byNation.values())addGroup("NATIONALITY / "+group.label,group.members);
  for(const group of byPosition.values())addGroup("POSITION / "+group.label,group.members);
  for(const group of byLeague.values())addGroup("LEAGUE / "+group.label,group.members);
+ const premierLeagueClubs=new Set(["Arsenal","Aston Villa","Bournemouth","Brentford","Brighton","Burnley","Chelsea","Crystal Palace","Everton","Fulham","Leeds United","Leicester City","Liverpool","Manchester City","Manchester United","Newcastle United","Nottingham Forest","Southampton","Tottenham","West Ham","Wolverhampton Wanderers","Sunderland","Ipswich Town","Norwich City","Watford","Stoke City","West Bromwich Albion","Swansea City","Cardiff City","Hull City","Middlesbrough","Blackburn Rovers","Bolton Wanderers"]);
+ const hasPLSpell=(p:GamePlayer)=>p.clubs.some(club=>premierLeagueClubs.has(club));
+ const curatedGroups=[
+   ["pl-strikers",players.filter(p=>p.position==="FWD"&&hasPLSpell(p))],
+   ["midfield-present",players.filter(p=>p.position==="MID"&&p.active)],
+   ["midfield-past",players.filter(p=>p.position==="MID"&&!p.active)],
+   ["pl-defenders",players.filter(p=>p.position==="DEF"&&hasPLSpell(p))],
+   ["goalkeepers",players.filter(p=>p.position==="GK")],
+   ["english-icons",players.filter(p=>p.nationality==="England")],
+   ["european-icons",players.filter(p=>["England","France","Spain","Italy","Germany","Portugal","Netherlands","Belgium"].includes(p.nationality))],
+   ["liverpool-icons",players.filter(p=>p.clubs.includes("Liverpool"))],
+   ["arsenal-icons",players.filter(p=>p.clubs.includes("Arsenal"))],
+   ["manchester-icons",players.filter(p=>p.clubs.includes("Manchester United")||p.clubs.includes("Manchester City"))],
+   ["chelsea-icons",players.filter(p=>p.clubs.includes("Chelsea"))],
+   ["world-stars",players.filter(p=>p.nationality&&p.nationality!=="Unlisted")]
+ ] as const;
+ for(const [id,members] of curatedGroups){const theme=STRANDS_THEME_LIBRARY.find(item=>item.id===id);if(theme)addGroup(theme.label,[...members]);}
  const orderedGroups=shuffle(groups,seed);
  for(let groupIndex=0;groupIndex<orderedGroups.length;groupIndex++){
    const group=orderedGroups[groupIndex];
@@ -1329,13 +1348,13 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
  };
  const hint=(tier:StrandsHintTier)=>{
    if(tier>earnedHints||usedHints.includes(tier)||currentDone)return;
-   const index=board.words.findIndex((_word,i)=>!solved(i));if(index<0)return;
+   const index=board.words.findIndex((_word,i)=>i>0&&!solved(i));if(index<0)return;
    const word=board.words[index];setNudges(v=>v+1);setUsedHints(v=>[...v,tier]);
    setHintText(strandsScoutHint(word,pool,tier));
    if(tier===3){const cell=board.paths[index][0];setHintCell(cell);setHintText(strandsScoutHint(word,pool,tier)+" The first letter is highlighted in the grid.");}
  };
  const currentDone=found.length===9;
- return <Frame account={account} game="strands" eyebrow="6 COLUMNS × 8 ROWS / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters on a six-wide, eight-high board. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
+ return <Frame account={account} game="strands" eyebrow="6 COLUMNS × 8 ROWS / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters on a six-wide, eight-high board. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setBonusWords([]);setEarnedHints(0);setUsedHints([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
  {done&&mode==="daily"?<Success title="TEN BOARDS CLEARED." detail="Your ten-puzzle Strands run is complete. Unlimited archive-generated practice is open." button="PRACTICE STRANDS" onAgain={()=>{setMode("practice");setPracticeSeed(String(Math.floor(Math.random()*1e12)));nextBoard();}}/>:
   <Card className="strands-game">
    <div className="strands-topline"><span>DAILY FOOTBALL PUZZLE</span><b>{mode==="daily"?"TODAY'S CHALLENGE":"UNLIMITED PRACTICE"}</b></div>
