@@ -167,4 +167,5 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
   assert.deepEqual(questionBank.meta.competitionTypes?.[tier], { premierLeague: 225, championsLeague: 25, europeanChampionship: 25, worldCup: 25 }, tier + " competition-type metadata mismatch");
 }
 assert.equal(competitionIds.size, 1200, "Competition bank must use 1,200 unique match records across all tiers");
-console.log(" - 3,200 player questions: 740 standard + 60 Odd One Out per tier, 980 unique player participants per tier, 75% English / 25% international");\nconsole.log(" - 1,200 CC0 competition questions from 1,200 unique Premier League, Champions League, Euros and World Cup matches");
+console.log(" - 3,200 player questions: 740 standard + 60 Odd One Out per tier, 980 unique player participants per tier, 75% English / 25% international");
+console.log(" - 1,200 CC0 competition questions from 1,200 unique Premier League, Champions League, Euros and World Cup matches");
