@@ -260,28 +260,28 @@ for (const player of players) {
     if (firstClub) add("MEDIUM", player, region, "earliest-club", "CAREER PATH",
       "Which club appears earliest in " + player.name + "'s available career record?", firstClub, clubs,
       firstClub + " is the earliest club in the available record for " + player.name + ". This is not necessarily their first-ever senior club.");
-    if (clubCount >= 2) add("MEDIUM", player, region, "club-count", "CAREER PATH",
+    if (clubCount >= 2) add("MEDIUM", player, region, "club-count", "CAREER STATISTICS",
       "How many distinct clubs are listed in " + player.name + "'s recorded career?", String(clubCount), clubCounts,
       player.name + " has " + clubCount + " distinct club names in the available career record.", true);
     if (league) add("MEDIUM", player, region, "latest-league", "LEAGUES",
       "Which league is listed for " + player.name + "'s latest recorded club?", league, leagues,
       "The archive associates " + latestClub + " with " + league + " in its latest club metadata.");
-    if (country && latestClub) add("MEDIUM", player, region, "club-country", "LEAGUES",
+    if (country && latestClub) add("MEDIUM", player, region, "club-country", "CLUB GEOGRAPHY",
       "Which country is listed for " + latestClub + " in " + player.name + "'s latest club record?", country, countries,
       "The source's latest-club metadata associates " + latestClub + " with " + country + ".");
   }
 
   if (hardEligible(player)) {
-    if (recordedLeagueGoals !== null && (player.leagueGoalRows ?? 0) > 0) add("HARD", player, region, "league-goals", "RECORDED STATISTICS",
+    if (recordedLeagueGoals !== null && (player.leagueGoalRows ?? 0) > 0) add("HARD", player, region, "league-goals", "LEAGUE STATISTICS",
       "How many league goals are recorded for " + player.name + " across the available club-season rows?", String(recordedLeagueGoals), leagueGoals,
       "The source records " + recordedLeagueGoals + " league goals across the player's available league rows; this is not guaranteed to be a complete career total.", true);
-    if (goals !== null && (player.careerGoalRows ?? player.goalRows ?? 0) > 0) add("HARD", player, region, "career-goals", "RECORDED STATISTICS",
+    if (goals !== null && (player.careerGoalRows ?? player.goalRows ?? 0) > 0) add("HARD", player, region, "career-goals", "CAREER STATISTICS",
       "What career-goal total is recorded for " + player.name + " in the source's career rows?", String(goals), careerGoals,
       "The source records " + goals + " career-spell goals for " + player.name + "; coverage is not guaranteed complete.", true);
     if (recordedCaps !== null && (player.nationalRows ?? 0) > 0) add("HARD", player, region, "international-caps", "INTERNATIONAL RECORD",
       "How many international caps are recorded for " + player.name + "?", String(recordedCaps), caps,
       "The national-team rows record " + recordedCaps + " caps for " + player.name + ". National-team coverage varies.", true);
-    if (appearances !== null && (player.careerAppearanceRows ?? player.appearanceRows ?? 0) > 0) add("HARD", player, region, "career-appearances", "RECORDED STATISTICS",
+    if (appearances !== null && (player.careerAppearanceRows ?? player.appearanceRows ?? 0) > 0) add("HARD", player, region, "career-appearances", "CAREER STATISTICS",
       "What career-appearance total is recorded for " + player.name + " in the source's career rows?", String(appearances), careerApps,
       "The source records " + appearances + " career-spell appearances for " + player.name + "; coverage is not guaranteed complete.", true);
   }
@@ -299,7 +299,7 @@ for (const player of players) {
     if (recordedInternationalGoals !== null && (player.nationalRows ?? 0) > 0) add("EXTREME", player, region, "international-goals", "INTERNATIONAL RECORD",
       "How many international goals are recorded for " + player.name + "?", String(recordedInternationalGoals), internationalGoals,
       "The national-team rows record " + recordedInternationalGoals + " international goals for " + player.name + ". Coverage varies.", true);
-    if (clubCount >= 2) add("EXTREME", player, region, "spell-count", "CAREER CHRONOLOGY",
+    if (clubCount >= 2) add("EXTREME", player, region, "spell-count", "CLUB SPELLS",
       "How many separate club spells are listed for " + player.name + "?", String(spellCount), spellCounts,
       "The available career timeline lists " + spellCount + " club spells for " + player.name + ".", true);
   }
