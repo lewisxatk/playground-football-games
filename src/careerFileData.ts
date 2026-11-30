@@ -206,14 +206,14 @@ async function addHistoricalEnglishLeagueFlags(players:Player[]):Promise<Player[
   const spellCte=spells.length
     ?"SELECT * FROM (VALUES "+spellValues+") AS v(player_qid,club_qid,start_year,end_year)"
     :"SELECT NULL::VARCHAR AS player_qid,NULL::VARCHAR AS club_qid,NULL::INTEGER AS start_year,NULL::INTEGER AS end_year WHERE FALSE";
+  // Use dated career-spell/competition overlap for this small curated set.
+  // Scanning all 27 season squad Parquet files for every lookup was too slow
+  // on mobile; squad snapshots are supplementary, not required for a verified
+  // dated career spell.
   const sql=
     "WITH picked(player_qid) AS (VALUES "+playerValues+"), "+
     "dated_spells AS ("+spellCte+"), "+
     "evidence AS ("+
-    " SELECT sq.player_qid,comp.level,comp.country_code FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid "+
-    " JOIN competition comp ON comp.code=sq.competition "+
-    " WHERE comp.level BETWEEN 1 AND 4 "+
-    " UNION ALL "+
     " SELECT ds.player_qid,comp.level,comp.country_code FROM dated_spells ds "+
     " JOIN club c ON c.wikidata_qid=ds.club_qid "+
     " JOIN competition_club cc ON cc.club=c.wikipedia_title "+
