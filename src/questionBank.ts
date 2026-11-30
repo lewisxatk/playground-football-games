@@ -93,6 +93,14 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
       if (!competitionValid || new Set(allCompetitionIds).size !== 1200) {
         throw new Error("Competition bank integrity failure: require 300 unique match questions per tier, 75/25 English/World Cup coverage and 1,200 non-repeating matches.");
       }
+      if (!bank.competitions || tiers.some(tier => {
+        const matches = bank.competitions?.[tier];
+        const ids = new Set((matches ?? []).map(question => question.playerId));
+        return !Array.isArray(matches) || matches.length !== 300 || ids.size !== 300 ||
+          matches.some(question => question.format !== "STANDARD" || !question.question || !question.answer ||
+            !question.options || question.options.length !== 5 || !question.options.includes(question.answer) ||
+            !question.source || !question.explanation || !question.competitionType);
+      })) throw new Error("Competition question bank integrity failure: require 300 unique sourced match questions per tier.");
       return bank;
     }).catch(error => { bankPromise = null; throw error; });
   }
