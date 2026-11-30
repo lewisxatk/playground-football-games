@@ -239,6 +239,9 @@ export async function getCareerFileSpecialPools(): Promise<CareerFileSpecialPool
           !Array.isArray(payload.eflPlayers) || !Array.isArray(payload.worldPlayers)) {
         throw new Error("The special-player archive has an unexpected format.");
       }
+      if (!payload.eflPlayers.length || !payload.worldPlayers.length) {
+        throw new Error("The verified EFL and world-player archive is still being prepared. Please try again.");
+      }
       return payload;
     })().catch(error => {
       careerFileSpecialPoolsPromise = undefined;
