@@ -26,6 +26,7 @@ type Account = {
   totals: Record<string, number>;
 };
 const STORAGE_KEY = "playground.local-account.v1";
+const STRANDS_COLLECTION_KEY = "playground.strands-collection.v1";
 const difficultyLabel=(level:string)=>level==="STANDARD"?"MEDIUM / STANDARD":level;
 const difficultyDescription=(level:string)=>({
  EASY:"Well-known players, major clubs and straightforward football facts.",
@@ -1246,8 +1247,9 @@ function makeStrandsBoard(pack:typeof STRANDS_PACKS[number],seed:number){
 function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();const [boardNo,setBoardNo]=useState(0);const [selected,setSelected]=useState<number[]>([]);
  const pathRef=useRef<number[]>([]);const [dragging,setDragging]=useState(false);const pointerIdRef=useRef<number|null>(null);const suppressClickRef=useRef(false);
- const [found,setFound]=useState<number[]>([]);const [collection,setCollection]=useState<string[]>([]);const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [hintText,setHintText]=useState("");const [hintCell,setHintCell]=useState<number|null>(null);
+ const [found,setFound]=useState<number[]>([]);const [collection,setCollection]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem(STRANDS_COLLECTION_KEY)||"[]");return Array.isArray(saved)?saved.filter((x):x is string=>typeof x==="string"):[];}catch{return [];}});const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [hintText,setHintText]=useState("");const [hintCell,setHintCell]=useState<number|null>(null);
  const [finished,setFinished]=useState(false);const [notice,setNotice]=useState("");const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));const done=account.daily[utcDay()]?.strands!==undefined;
+ useEffect(()=>{try{localStorage.setItem(STRANDS_COLLECTION_KEY,JSON.stringify(collection));}catch{/* collection remains available for this session */}},[collection]);
  const seed=mode==="daily"?"STRANDS:"+utcDay()+":"+boardNo:"STRANDS:PRACTICE:"+practiceSeed+":"+boardNo;
  const boardSeed=hashSeed(seed);
  const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
@@ -1326,7 +1328,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    else {const cell=board.paths[index][Math.floor(board.paths[index].length/2)];setHintCell(cell);setHintText("A letter in one remaining answer has been highlighted in the grid.");}
  };
  const currentDone=found.length===9;
- return <Frame account={account} game="strands" eyebrow="6 COLUMNS × 8 ROWS / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters on a six-wide, eight-high board. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setCollection([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
+ return <Frame account={account} game="strands" eyebrow="6 COLUMNS × 8 ROWS / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters on a six-wide, eight-high board. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
  {done&&mode==="daily"?<Success title="TEN BOARDS CLEARED." detail="Your ten-puzzle Strands run is complete. Unlimited archive-generated practice is open." button="PRACTICE STRANDS" onAgain={()=>{setMode("practice");setPracticeSeed(String(Math.floor(Math.random()*1e12)));nextBoard();}}/>:
   <Card className="strands-game">
    <div className="strands-topline"><span>DAILY FOOTBALL PUZZLE</span><b>{mode==="daily"?"TODAY'S CHALLENGE":"UNLIMITED PRACTICE"}</b></div>
