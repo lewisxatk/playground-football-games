@@ -90,9 +90,9 @@ function asNumber(value: unknown): number | null {
 }
 
 async function loadDataset(): Promise<Dataset> {
-  const response = await fetch("/api/career-file-history", { cache: "force-cache" });
-  if (!response.ok) throw new Error("Premier League history could not be loaded (" + response.status + ").");
-  const raw = await response.json() as RawDataset;
+  const response = await fetch("/api/career-file-history", { cache: "force-cache", signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error("Premier League history could not be loaded (" + response.status + "). Please try again.");
+  let raw: RawDataset;\n  try { raw = await response.json() as RawDataset; } catch (error) {\n    if (error instanceof DOMException && error.name === "TimeoutError") throw new Error("The player archive took too long to respond. Please try again.");\n    throw new Error("The player archive returned an incomplete file. Please try again.");\n  }
   if (!String(raw.meta?.license ?? "").includes("CC BY-SA 4.0") || raw.meta?.licenseUrl !== "https://creativecommons.org/licenses/by-sa/4.0/") {
     throw new Error("The Premier League history source licence or attribution has changed; data was not loaded.");
   }
