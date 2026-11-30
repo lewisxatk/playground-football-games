@@ -340,6 +340,11 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
   const [note,setNote]=useState("");
   const [copied,setCopied]=useState(false);
   const outcomeRef=useRef<HTMLDivElement|null>(null);
+  // Keep the daily-completion flag current without changing the player-loader
+  // callback identity. Changing that callback used to rerun the round-reset
+  // effect and erase the just-won result when the daily score was awarded.
+  const dailyDoneRef=useRef(dailyDone);
+  useEffect(()=>{dailyDoneRef.current=dailyDone;},[dailyDone]);
   const seen=useRef<Set<string>>(loadRecentCareerIds());
   // Keep the 95/3/2 practice rotation independent of the capped no-repeat
   // history. Otherwise a reload at 600 recent IDs would reset the slot to 0.
@@ -347,7 +352,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
   const staticPlayers=useRef<Map<string,Player>>(new Map());
 
   const newPlayer=useCallback(async(deck:Candidate[],selectedMode:Mode)=>{
-    const dailyDraw=!dailyDone;
+    const dailyDraw=!dailyDoneRef.current;
     const today=new Date().toISOString().slice(0,10);
     // Stable per-day seed keeps the daily category fixed across reloads.
     const dailySeed="PLAYGROUND-CAREER-FILE:"+today+":"+selectedMode+":MIXED";
@@ -469,7 +474,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
       }
       throw new Error("This draw did not contain a complete player file. Choose Next Player to draw again. "+lastProblem);
     }finally{setLoadingPlayer(false);}
-  },[dailyDone]);
+  },[]);
   useEffect(()=>{
     let live=true;setBusy(true);setError("");setLoadingStage("CONNECTING TO THE PLAYER ARCHIVE");
     setPlayer(null);setRows([]);setOpened([]);setUnlockedClubs([]);setRevealed([]);
