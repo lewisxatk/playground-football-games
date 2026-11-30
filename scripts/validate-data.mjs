@@ -73,36 +73,118 @@ try {
 
 
 const questionBank = JSON.parse(await readFile(new URL("../public/data/question-bank.json", import.meta.url), "utf8"));
-assert.equal(questionBank.version, 2, "Question bank version mismatch");
+assert.equal(questionBank.version, 4, "Question bank version mismatch");
 assert.equal(questionBank.source, "OpenFootballBase-Data", "Question bank source metadata mismatch");
-assert.equal(questionBank.meta?.targetPerTier, 800, "Question bank target must be at least 750 per tier");
+assert.equal(questionBank.meta?.targetPerTier, 800, "Question bank target must be 800 per tier");
+assert.ok(questionBank.meta?.categoryCounts, "Question bank must include category coverage metadata");
 for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
   const questions = questionBank.tiers?.[tier];
   const distribution = questionBank.meta?.distribution?.[tier];
-  assert.ok(Array.isArray(questions) && questions.length >= 750, tier + " must contain at least 750 questions");
-  assert.deepEqual(distribution, { english: 600, international: 200, total: 800 }, tier + " must preserve the 75/25 regional balance");
+  assert.ok(Array.isArray(questions) && questions.length >= 800, tier + " must contain 800 questions");
+  assert.deepEqual({ english: distribution?.english, international: distribution?.international, total: distribution?.total, uniqueQuestions: distribution?.uniqueQuestions }, { english: 600, international: 200, total: 800, uniqueQuestions: 800 }, tier + " must preserve the 75/25 question balance and 800 unique questions");
+  assert.equal(distribution?.uniquePlayers, 980, tier + " must use 980 distinct player participants across standard and odd-one-out questions");
+  assert.deepEqual(questionBank.meta.formatCounts?.[tier], { standard: 740, oddOneOut: 60 }, tier + " must contain 740 standard and 60 Odd One Out questions");
+  assert.ok(Object.keys(questionBank.meta.categoryCounts[tier] ?? {}).length >= 4, tier + " must cover at least four categories");
+  assert.equal(Object.values(questionBank.meta.categoryCounts[tier]).reduce((sum, count) => sum + count, 0), 800, tier + " category counts must total 800");
   assert.equal(questions.length, distribution.total, tier + " count must match metadata");
   const ids = new Set();
+  const players = new Set();
+  const anchors = new Set();
   const regions = { ENGLISH: 0, INTERNATIONAL: 0 };
   for (const question of questions) {
     assert.ok(question.id && !ids.has(question.id), tier + " question IDs must be unique");
     ids.add(question.id);
+    const participants = question.playerIds?.length ? question.playerIds : [question.playerId];
+    assert.ok(!anchors.has(question.playerId), tier + " must not repeat question anchor IDs");
+    anchors.add(question.playerId);
+    for (const playerId of participants) {
+      assert.ok(!players.has(playerId), tier + " must not reuse a player across question formats");
+      players.add(playerId);
+    }
+    assert.ok(participants.includes(question.playerId), tier + " anchor must be a participant in its question");
     assert.equal(question.tier, tier, "Question tier mismatch");
     assert.ok(question.playerId && question.question && question.answer, "Question is missing core fields");
-    assert.ok(question.options && question.options.length === 5, "Every quiz question must have five options");
+    const expectedOptions = question.format === "ODD_ONE_OUT" ? 4 : 5;
+    assert.ok(question.options && question.options.length === expectedOptions, "Question option count must match its format");
+    if (question.format === "ODD_ONE_OUT") {
+      assert.equal(participants.length, 4, "Odd One Out questions must identify four distinct player participants");
+      assert.ok(question.category.startsWith("ODD ONE OUT /"), "Odd One Out questions need a visible category label");
+    } else {
+      assert.equal(question.format ?? "STANDARD", "STANDARD", "Unknown question format");
+    }
     assert.ok(question.options.includes(question.answer), "Every question must include its answer in the options");
-    assert.equal(new Set(question.options).size, 5, "Answer options must be unique");
+    assert.equal(new Set(question.options).size, expectedOptions, "Answer options must be unique");
     assert.ok(question.explanation && question.source, "Question needs an explanation and source note");
     assert.ok(Object.hasOwn(regions, question.region), "Question has an invalid regional classification");
     regions[question.region]++;
-    if (tier === "EASY") {
+    if (tier === "EASY" && question.format !== "ODD_ONE_OUT") {
       assert.ok(["PLAYER BASICS", "PLAYER & CLUBS", "LEAGUES"].includes(question.category),
         "Easy questions must use accessible player, club or league basics");
       assert.ok(!/earliest career|earliest.*club|career.?goal total|international caps/i.test(question.question),
         "Easy questions must not use obscure career-history or advanced-stat templates");
     }
   }
+  assert.equal(anchors.size, 800, tier + " must contain 800 distinct question anchors");
+  assert.equal(players.size, 980, tier + " must contain 980 distinct player participants");
   assert.deepEqual(regions, { ENGLISH: 600, INTERNATIONAL: 200 },
     tier + " question records must actually match the declared 75/25 regional distribution");
 }
-console.log(" - 3,200 curated quiz questions: 800 per tier, 75% English clubs / 25% other leagues");
+const competitionIds = new Set();
+for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
+  const questions = questionBank.competitions?.[tier];
+  const counts = questionBank.meta?.competitionCounts?.[tier];
+  assert.ok(Array.isArray(questions) && questions.length === 300, tier + " must contain 300 competition-result questions");
+  assert.deepEqual(counts, { english: 225, international: 75, total: 300, uniqueMatches: 300 },
+    tier + " competition bank must preserve 75/25 balance and unique match coverage");
+  const ids = new Set();
+  const regions = { ENGLISH: 0, INTERNATIONAL: 0 };
+  const types = { PREMIER_LEAGUE: 0, CHAMPIONSHIP: 0, LEAGUE_ONE: 0, LEAGUE_TWO: 0, CHAMPIONS_LEAGUE: 0, EUROPEAN_CHAMPIONSHIP: 0, WORLD_CUP: 0 };
+  for (const question of questions) {
+    assert.ok(question.id && !ids.has(question.id), tier + " competition question IDs must be unique");
+    ids.add(question.id);
+    assert.ok(question.playerId && question.participantIds?.length === 1 && question.participantIds[0] === question.playerId,
+      "Competition question must retain its unique match participant ID");
+    assert.ok(!competitionIds.has(question.playerId), "A match must not be reused across competition difficulty tiers");
+    competitionIds.add(question.playerId);
+    assert.equal(question.tier, tier, "Competition question tier mismatch");
+    assert.equal(question.format, "STANDARD", "Competition questions must use the standard multiple-choice format");
+    assert.ok(question.question && question.answer && question.explanation && question.source.includes("CC0 1.0"),
+      "Competition question needs a source-backed answer and explanation");
+    assert.equal(question.options.length, 5, "Competition questions must have five options");
+    assert.equal(new Set(question.options.map(value => String(value).trim().toLocaleLowerCase())).size, 5,
+      "Competition answer options must be unique");
+    assert.ok(question.options.includes(question.answer), "Competition question must include its answer");
+    const expectedCategory = { PREMIER_LEAGUE: "PREMIER LEAGUE RESULTS", CHAMPIONSHIP: "CHAMPIONSHIP RESULTS", LEAGUE_ONE: "LEAGUE ONE RESULTS", LEAGUE_TWO: "LEAGUE TWO RESULTS", CHAMPIONS_LEAGUE: "CHAMPIONS LEAGUE RESULTS", EUROPEAN_CHAMPIONSHIP: "EUROPEAN CHAMPIONSHIP RESULTS", WORLD_CUP: "WORLD CUP RESULTS" }[question.competitionType];
+    assert.ok(expectedCategory, "Competition question needs a supported competition type");
+    assert.equal(question.category, expectedCategory, "Competition category must match its source");
+    assert.equal(question.region, ["PREMIER_LEAGUE", "CHAMPIONSHIP", "LEAGUE_ONE", "LEAGUE_TWO"].includes(question.competitionType) ? "ENGLISH" : "INTERNATIONAL", "Competition region must match its competition type");
+    types[question.competitionType]++;
+    regions[question.region]++;
+  }
+  assert.equal(ids.size, 300, tier + " must contain 300 unique matches");
+  assert.deepEqual(regions, { ENGLISH: 225, INTERNATIONAL: 75 }, tier + " competition questions must match the declared 75/25 distribution");
+  assert.deepEqual(types, { PREMIER_LEAGUE: 125, CHAMPIONSHIP: 50, LEAGUE_ONE: 25, LEAGUE_TWO: 25, CHAMPIONS_LEAGUE: 25, EUROPEAN_CHAMPIONSHIP: 25, WORLD_CUP: 25 }, tier + " must cover Premier League, all EFL divisions, Champions League, Euros and World Cup results");
+  assert.deepEqual(questionBank.meta.competitionTypes?.[tier], { premierLeague: 125, championship: 50, leagueOne: 25, leagueTwo: 25, championsLeague: 25, europeanChampionship: 25, worldCup: 25 }, tier + " competition-type metadata mismatch");
+}
+assert.equal(competitionIds.size, 1200, "Competition bank must use 1,200 unique match records across all tiers");
+console.log(" - 3,200 player questions: 740 standard + 60 Odd One Out per tier, 980 unique player participants per tier, 75% English / 25% international");
+console.log(" - 1,200 CC0 competition questions from 1,200 unique Premier League, EFL, Champions League, Euros and World Cup matches");
+
+
+const competitionBank = JSON.parse(await readFile(new URL("../public/data/competition-quiz-bank.json", import.meta.url), "utf8"));
+assert.equal(competitionBank.version, 3, "Competition bank version mismatch");
+assert.equal(competitionBank.meta?.uniqueMatchIdsAcrossAllTiers, 1200, "Competition bank must have 1,200 unique match records");
+for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
+  const matches = competitionBank.tiers?.[tier];
+  const counts = competitionBank.meta?.counts?.[tier];
+  assert.ok(Array.isArray(matches) && matches.length === 300, tier + " competition bank must contain 300 questions");
+  assert.deepEqual(counts, { english: 225, international: 75, total: 300, uniqueMatches: 300 }, tier + " competition questions must preserve 75/25 split");
+  assert.equal(new Set(matches.map(question => question.playerId)).size, 300, tier + " must not repeat match IDs");
+  assert.ok(matches.every(question => question.format === "STANDARD" && question.options?.length === 5 &&
+    question.options.includes(question.answer) && question.source && question.explanation &&
+    ["PREMIER_LEAGUE", "CHAMPIONSHIP", "LEAGUE_ONE", "LEAGUE_TWO", "CHAMPIONS_LEAGUE", "EUROPEAN_CHAMPIONSHIP", "WORLD_CUP"].includes(question.competitionType)),
+    tier + " contains an invalid competition-result question");
+}
+const competitionMatches = Object.values(competitionBank.tiers).flat().map(question => question.playerId);
+assert.equal(new Set(competitionMatches).size, 1200, "Competition match IDs must be unique across tiers");
+console.log(" - 1,200 pinned CC0 competition-result questions across English leagues, Champions League, Euros and World Cup");
