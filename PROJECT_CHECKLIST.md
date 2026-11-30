@@ -655,3 +655,20 @@ At the end of every implementation update:
 - [ ] Pass GitHub Actions typecheck, data validation, question-bank build, Football Grid build/audit and Vite production build.
 - [ ] Confirm Cloudflare Pages deployment and live /career-file-2 response.
 - [ ] Play-test all four levels on desktop and iPhone Safari, including at least one EFL-only draw and one world-legend draw.
+
+
+## Career File 2.0 — iPhone answer, contrast and nationality flag fixes (2026-11-30)
+
+- [x] Inspect the supplied iPhone screenshots and identify the low-contrast player input, pale pathway panel, unclear answer feedback and black-flag fallback.
+- [x] Make Enter explicitly request native form submission; retain the same submit handler as the visible button.
+- [x] Set the answer button's submit type explicitly and keep its disabled/enabled colours legible.
+- [x] Force iOS/WebKit input background, typed text, caret and placeholder contrast.
+- [x] Display immediate, accessible correct/incorrect feedback and scroll the final outcome into view.
+- [x] Replace the black-flag-only England/Wales/Scotland/Northern Ireland mappings with image-based regional flags and country-code flag assets; retain emoji fallback if an image fails.
+- [x] Normalise common nationality aliases before flag lookup.
+- [x] Add high-contrast styling for answer feedback and country flags.
+- [ ] Complete GitHub Actions on the latest main commit and confirm all steps pass.
+- [ ] Confirm latest Cloudflare Pages deployment is successful and production points at the updated build.
+- [ ] Verify answer submission with Enter and visible correct/incorrect feedback on iPhone Safari.
+- [ ] Verify England and other nationality flags render as images, including fallback behaviour.
+- [ ] Recheck mobile contrast in a fresh production screenshot; do not mark complete based only on source changes.
