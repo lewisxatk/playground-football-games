@@ -77,3 +77,12 @@ The curated EFL and world-legend lookup lists have been expanded substantially (
 Special-category candidates are now deduplicated against the Premier League candidate pool by stable player ID/QID before selection, preventing the same canonical player from being drawn in both the Premier League and special categories when the PL source resolves that identity. Name matching remains dependent on source labels and coverage; unresolved or ambiguous names are omitted, and an empty special pool falls back to a Premier League file.
 
 The 95/3/2 weighting remains a draw-frequency rule, not a claim that the source has a fixed number of records. The actual number of resolved, playable EFL and world profiles and the live Premier League candidate count must be measured against the deployed data endpoint. Do not report the target pool sizes as achieved until that count check and repeat-draw QA have passed.
+
+
+## Career File 2.0 enrichment (2026-11-30)
+
+Career File 2.0 is a separate route and component; the original Career File route and component remain available as the v1 fallback. The 2.0 page reads season-level squad clues from the existing OpenFootballBase squad table: shirt number, position, nationality, club and season. A shared-squad clue means both players are listed in the same club-season squad snapshot; it does not prove they appeared together in a match.
+
+Career File 2.0 optionally reads the award and national_title tables when those tables are published in the archive manifest. Ballon d'Or rankings are displayed as an award ranking, not as a general trophy list. National-team title records are explicitly labelled 'listed in winning squad'; the source warns that a listed player may not have played. If a player QID does not resolve in these tables, the relevant clue is unavailable rather than inferred from name alone.
+
+The page reuses the site's club badge resolver and country flag component. Club crests remain subject to their underlying trademark/image rights; the existing fallback text badge remains available. The v2 page uses its own local recent-player key and daily score key (career-file-2), separate from v1.
