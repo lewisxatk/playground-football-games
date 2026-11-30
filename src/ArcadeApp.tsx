@@ -362,7 +362,7 @@ function ClimbPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:n
     <><div className="climb-options">{question?.options.map(option=><motion.button key={option} whileTap={{scale:.985}} onClick={()=>choose(option)} disabled={!!answer} className={answer===option?(option===question.answer?"correct":"wrong"):""}>{option}<i>↗</i></motion.button>)}</div>
      {answer&&<motion.div className={"arc-feedback "+(answer===question.answer?"quiz-goal":"quiz-miss")} initial={{opacity:0,y:12,scale:.98}} animate={{opacity:1,y:0,scale:1}}><b>{answer===question.answer?"GOAL! RIGHT ANSWER.":"NOT THIS TIME."}</b><p>{question.explanation}</p><small>{question.source}</small><button className="arc-button" onClick={next}>{step===4||lives<=0?"SEE RESULT":"NEXT QUESTION"} ↗</button></motion.div>}
     </>}
-   <p className="arc-muted">Question bank: 800+ per difficulty. Every run uses a 75% English-club / 25% other-league mix.</p>
+   <p className="arc-muted">Question bank: 1,100+ per difficulty. Every run uses a 75% English-football / 25% international mix.</p>
    <div className="arc-game-foot"><span>5 QUESTIONS · 3 LIVES</span><span>{bank.meta.distribution[difficulty].total} IN THIS TIER</span></div>
   </Card>}
  </Frame>;
@@ -1516,7 +1516,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
    <div className="quiz-question"><div className="quiz-type-cursor"/>{question.format==="ODD_ONE_OUT"&&<small className="quiz-format-tag">ODD ONE OUT / FOUR PLAYERS</small>}<h2>{typed}{!typingDone&&<i className="quiz-caret"/>}</h2><div className="quiz-progress"><i style={{width:(progress*100)+"%"}}/></div></div>
    {typingDone&&<motion.div className="quiz-options" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>{question.options.map(option=><motion.button key={option} whileTap={{scale:.985}} onClick={()=>choose(option)} disabled={locked} className={locked&&option===question.answer?"correct":locked&&option===chosen?"wrong":""}>{option}</motion.button>)}</motion.div>}
    {locked&&<motion.div className={"arc-feedback "+(chosen===question.answer?"quiz-goal":"quiz-miss")} initial={{opacity:0,y:12,scale:.98}} animate={{opacity:1,y:0,scale:1}}><b>{chosen===question.answer?"GOAL! CORRECT.":chosen?"NOT THIS TIME.":"TIME'S UP."}</b><p>{question.explanation}</p><small>{question.source}</small><button className="arc-button" onClick={next}>{index+1===questions.length?"SEE FINAL SCORE":"NEXT QUESTION ↗"}</button></motion.div>}
-   <div className="arc-game-foot"><span>{question?.category} / {question?.region==="ENGLISH"?"ENGLISH FOOTBALL":"OTHER LEAGUES"}</span><span>{typingDone?questionSeconds+" SECOND ANSWER WINDOW":"QUESTION REVEAL · 3.5 SECONDS"}</span></div>
+   <div className="arc-game-foot"><span>{question?.category} / {question?.region==="ENGLISH"?"ENGLISH FOOTBALL":question?.category==="WORLD CUP RESULTS"?"WORLD CUP":"OTHER LEAGUES"}</span><span>{typingDone?questionSeconds+" SECOND ANSWER WINDOW":"QUESTION REVEAL · 3.5 SECONDS"}</span></div>
   </Card>}
  </Frame>;
 }
