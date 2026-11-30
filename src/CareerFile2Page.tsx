@@ -7,7 +7,7 @@ import "./career-file-v2.css";
 
 type Mode = CareerDifficulty;
 type Row = { id:string; season:string; club:string; clubKey:string; loan:boolean; apps:number|null; goals:number|null; assists:number|null; covered:boolean };
-type Hint = { id:string; label:string; cost:number; value:string; available:boolean };
+type Hint = { id:string; label:string; cost:number; value:string; available:boolean; flag?:boolean };
 
 function archivePlayerToCareerFile(raw:ArchiveGamePlayer):Player{
  const spells=(raw.spells??[]).map((spell,index)=>({
@@ -314,7 +314,7 @@ function careerHint(p:Player):Hint[]{
   {id:"surnameInitial",label:"Surname initial",cost:100,value:surnameInitial||"Initial not recorded",available:!!surnameInitial},
   {id:"age",label:"Current age",cost:110,value:age?age+" years old":"Full birth date not recorded",available:!!age},
   {id:"international",label:"International caps",cost:150,value:p.caps===null?"International caps not recorded":fmt(p.caps)+(p.statsScope?" senior caps (source unverified)":" senior international caps"),available:p.caps!==null},
-  {id:"nationality",label:"Nationality",cost:200,value:p.nationality||"Nationality not recorded",available:!!p.nationality}
+  {id:"nationality",label:"Nationality",cost:200,value:p.nationality||"Nationality not recorded",available:!!p.nationality,flag:!!p.nationality}
  ];
 }
 
@@ -632,7 +632,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
               <button onClick={share}>{copied?"COPIED ✓":"SHARE RESULT ↗"}</button></div>}
           </section>
           <section className="cf-side-panel cf-hints"><div className="cf-hint-head"><span className="cf-side-kicker">THE INTELLIGENCE ROOM</span><span>{enrichmentLoading?"SYNCING ARCHIVE…":"SPEND TO REVEAL"}</span></div>
-            {hints.filter(h=>h.available).map(h=><div className="cf-hint-row" key={h.id}><div><b>{h.label}</b>{opened.includes(h.id)&&<p>{h.value}</p>}</div>
+            {hints.filter(h=>h.available).map(h=><div className="cf-hint-row" key={h.id}><div><b>{h.label}</b>{opened.includes(h.id)&&<p>{h.flag&&<CountryFlag name={h.value} className="cf-hint-flag"/>}{h.value}</p>}</div>
               <button onClick={()=>unlock(h)} disabled={!h.available||opened.includes(h.id)||status!=="playing"}>{opened.includes(h.id)?"UNLOCKED ✓":h.available?"−"+h.cost+" PTS ↗":"NO DATA"}</button></div>)}
           </section>
           <div className="cf-side-actions"><button onClick={next} disabled={busy||loadingPlayer||!pool.length}>{loadingPlayer?"LOADING…":"NEXT PLAYER ↗"}</button><span>USED FILES ARE AVOIDED UNTIL THE DRAW REFRESHES.</span></div>
