@@ -126,10 +126,10 @@ The Odd One Out comparison is only as reliable as the source's latest squad-reco
 
 ### Imported competition-results bank
 
-Quick Quiz includes a separately validated competition-results pool alongside the player archive: 1,200 questions total, 300 per difficulty. Each tier contains 225 Premier League questions and 75 international questions, split evenly across 25 Champions League, 25 European Championship (Euros) and 25 World Cup results. The pool uses 1,200 unique match records across tiers; each match is used once. Questions ask for the winning side only when the recorded full-time score is not level, otherwise they ask for the exact full-time score. Draws are never treated as wins.
+Quick Quiz includes a separately validated competition-results pool alongside the player archive: 1,200 questions total, 300 per difficulty. Each tier contains 225 English-league questions (125 Premier League, 50 Championship, 25 League One and 25 League Two) and 75 international questions, split evenly across 25 Champions League, 25 European Championship (Euros) and 25 World Cup results. The pool uses 1,200 unique match records across tiers; each match is used once. Questions ask for the winning side only when the recorded full-time score is not level, otherwise they ask for the exact full-time score. Draws are never treated as wins.
 
 Pinned sources:
-- [OpenFootball football.json](https://github.com/openfootball/football.json), CC0 1.0, commit `e6744429ee395bc86f247348c6184bb08d4eb361`: Premier League seasons 2010/11, 2014/15, 2018/19 and 2024/25.
+- [OpenFootball football.json](https://github.com/openfootball/football.json), CC0 1.0, commit `e6744429ee395bc86f247348c6184bb08d4eb361`: Premier League, Championship, League One and League Two results from seasons 2010/11, 2014/15, 2018/19 and 2024/25.
 - [OpenFootball Champions League](https://github.com/openfootball/champions-league), CC0 1.0, commit `abfaeddc2ee3d14f99ecc163c9ddb46cb4d67cef`: seasons 2011/12, 2014/15, 2018/19 and 2024/25.
 - [OpenFootball Euro](https://github.com/openfootball/euro), CC0 1.0, commit `88d150a6c8db43925ea327b87e990f653c999b11`: tournaments 2008, 2012, 2016 and 2024.
 - [OpenFootball worldcup.json](https://github.com/openfootball/worldcup.json), CC0 1.0, commit `516d3825c3bd23fdc298c4014e84bde78f2d4965`: tournaments 1986, 1998, 2010 and 2022.
