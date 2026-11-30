@@ -127,8 +127,15 @@ const FLAG_CODE: Record<string,string> = {
 export function CountryFlag({ name, className = "" }:{name:string;className?:string}) {
   const [failed,setFailed]=useState(false);
   useEffect(()=>setFailed(false),[name]);
-  const code=FLAG_CODE[name];
-  const emoji=FLAG_EMOJI[name]??"🌍";
+  const key=name.trim().toLocaleLowerCase().replace(/&/g,"and").replace(/[’']/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  const aliases:Record<string,string>={
+    "english":"England","scottish":"Scotland","welsh":"Wales","northern irish":"Northern Ireland",
+    "united states":"USA","united states of america":"USA","american":"USA","cote d ivoire":"Ivory Coast",
+    "south korea":"South Korea","korea republic":"South Korea","czechia":"Czech Republic"
+  };
+  const country=aliases[key]??name.trim();
+  const code=FLAG_CODE[country];
+  const emoji=FLAG_EMOJI[country]??"🌍";
   return <span className={"pg-country-flag "+className} aria-label={"Flag of "+name} title={name}
     style={{display:"inline-flex",alignItems:"center",justifyContent:"center",flex:"0 0 auto",width:"1.65em",height:"1.1em",lineHeight:1,overflow:"hidden",verticalAlign:"middle"}}>
     {code&&!failed
