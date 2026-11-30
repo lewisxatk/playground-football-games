@@ -526,7 +526,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
       <div className="cf-mode-grid">{MODES.map((m,i)=><motion.button key={m.name}
         className={"cf-mode-card "+m.colour+(mode===m.name?" chosen":"")} onClick={()=>setMode(m.name)}
         whileHover={{y:-5,rotate:i%2?1:-1}} whileTap={{scale:.98}}>
-        <span className="cf-mode-index">0{i+1} / PG</span><strong>{m.name}</strong><small>{m.note}</small><small className="cf-mode-count">{pool.length?pool.filter(c=>fits(c,m.name)).length+" AVAILABLE FILES":"READING PLAYER POOL"}</small><i>{mode===m.name?"SELECTED ✓":"SELECT ↗"}</i>
+        <strong>{m.name}</strong><small>{m.note}</small><small className="cf-mode-count">{pool.length?pool.filter(c=>fits(c,m.name)).length+" PREMIER LEAGUE FILES":"READING PLAYER POOL"}</small><i>{mode===m.name?"SELECTED ✓":"SELECT ↗"}</i>
       </motion.button>)}</div>
     </section>
     <section className="cf-game-area cf-game-area-compact">
