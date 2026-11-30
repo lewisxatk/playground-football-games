@@ -1215,13 +1215,15 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS
 
 function makeStrandsBoard(pack:typeof STRANDS_PACKS[number],seed:number){
  const baseCells=Array(48).fill("");const basePaths:number[][]=[];
- const baseSpine=[0,8,16,24,32,40,41,42,43,44,45,46,47];
+ // Six columns × eight rows. The spangram runs from the top edge to the bottom edge.
+ const baseSpine=[0,6,12,18,24,30,36,42,43,44,45,46,47];
  const spine=pack.spangram.length===14?[1,...baseSpine]:baseSpine;
  const spineSet=new Set(spine);const rest:number[]=[];
- if((seed&4)===0){
-   for(let r=0;r<5;r++){const cols=Array.from({length:7},(_,i)=>i+1);if(r%2)cols.reverse();for(const c of cols){const cell=r*8+c;if(!spineSet.has(cell))rest.push(cell);}}
- }else{
-   for(let c=1;c<8;c++){const rows=Array.from({length:5},(_,i)=>i);if(c%2===0)rows.reverse();for(const r of rows){const cell=r*8+c;if(!spineSet.has(cell))rest.push(cell);}}
+ // The remaining 35/34 cells form a connected 7×5 serpentine route.
+ for(let r=0;r<7;r++){
+   const cols=Array.from({length:6},(_,i)=>i);
+   if(r%2)cols.reverse();
+   for(const c of cols){const cell=r*6+c;if(!spineSet.has(cell))rest.push(cell);}
  }
  const words=[pack.spangram,...pack.words];let at=0;
  words.forEach((word,wi)=>{
@@ -1231,13 +1233,11 @@ function makeStrandsBoard(pack:typeof STRANDS_PACKS[number],seed:number){
    basePaths.push(path);word.split("").forEach((letter,i)=>{baseCells[path[i]]=letter;});
  });
  if(baseCells.some(letter=>!letter))throw new Error("A Strands board has an empty letter cell.");
- // Deterministic reflections give each board a different route layout while preserving
- // adjacency, a complete 48-cell fill and the spangram's opposite-edge connection.
  const flipX=(seed&1)===1,flipY=(Math.floor(seed/2)&1)===1;
  const mapCell=(cell:number)=>{
-   let row=Math.floor(cell/8),col=cell%8;
-   if(flipX)col=7-col;if(flipY)row=5-row;
-   return row*8+col;
+   let row=Math.floor(cell/6),col=cell%6;
+   if(flipX)col=5-col;if(flipY)row=7-row;
+   return row*6+col;
  };
  const cells=Array(48).fill("");const paths=basePaths.map(path=>path.map(mapCell));
  paths.forEach((path,wi)=>path.forEach((cell,i)=>{cells[cell]=words[wi][i];}));
@@ -1246,7 +1246,7 @@ function makeStrandsBoard(pack:typeof STRANDS_PACKS[number],seed:number){
 function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();const [boardNo,setBoardNo]=useState(0);const [selected,setSelected]=useState<number[]>([]);
  const pathRef=useRef<number[]>([]);const [dragging,setDragging]=useState(false);const pointerIdRef=useRef<number|null>(null);const suppressClickRef=useRef(false);
- const [found,setFound]=useState<number[]>([]);const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [hintText,setHintText]=useState("");const [hintCell,setHintCell]=useState<number|null>(null);
+ const [found,setFound]=useState<number[]>([]);const [collection,setCollection]=useState<string[]>([]);const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [hintText,setHintText]=useState("");const [hintCell,setHintCell]=useState<number|null>(null);
  const [finished,setFinished]=useState(false);const [notice,setNotice]=useState("");const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));const done=account.daily[utcDay()]?.strands!==undefined;
  const seed=mode==="daily"?"STRANDS:"+utcDay()+":"+boardNo:"STRANDS:PRACTICE:"+practiceSeed+":"+boardNo;
  const boardSeed=hashSeed(seed);
@@ -1264,7 +1264,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    const path=pathRef.current;const existing=path.indexOf(cell);
    if(existing>=0){const clipped=path.slice(0,existing+1);pathRef.current=clipped;setSelected(clipped);return;}
    const last=path[path.length-1];if(last===undefined)return;
-   const r=Math.floor(last/8),c=last%8,rr=Math.floor(cell/8),cc=cell%8;
+   const r=Math.floor(last/6),c=last%6,rr=Math.floor(cell/6),cc=cell%6;
    if(Math.max(Math.abs(r-rr),Math.abs(c-cc))!==1)return;
    const next=[...path,cell];pathRef.current=next;setSelected(next);
  };
@@ -1274,7 +1274,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    const foundIndex=board.words.findIndex((w,idx)=>!solved(idx)&&(w===word||w.split("").reverse().join("")===word));
    pathRef.current=[];setSelected([]);
    if(foundIndex>=0){
-     const next=[...found,foundIndex];setFound(next);setNotice(foundIndex===0?"SPANGRAM FOUND. BEAUTIFULLY PLAYED.":"NAME FOUND. KEEP GOING.");
+     const next=[...found,foundIndex];setFound(next);setCollection(prev=>prev.includes(board.words[foundIndex])?prev:[...prev,board.words[foundIndex]]);setNotice(foundIndex===0?"SPANGRAM FOUND. BEAUTIFULLY PLAYED.":"NAME FOUND. KEEP GOING.");
      setHintCell(null);setHintText("");
      if(next.length===9){setFinished(true);if(mode==="daily"&&boardNo===9)onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}
    }else{setWrong(v=>v+1);setNotice("NOT QUITE. TRY A DIFFERENT LETTER PATH.");}
@@ -1326,7 +1326,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    else {const cell=board.paths[index][Math.floor(board.paths[index].length/2)];setHintCell(cell);setHintText("A letter in one remaining answer has been highlighted in the grid.");}
  };
  const currentDone=found.length===9;
- return <Frame account={account} game="strands" eyebrow="6 × 8 LETTER PUZZLE / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
+ return <Frame account={account} game="strands" eyebrow="6 COLUMNS × 8 ROWS / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters on a six-wide, eight-high board. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setCollection([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
  {done&&mode==="daily"?<Success title="TEN BOARDS CLEARED." detail="Your ten-puzzle Strands run is complete. Unlimited archive-generated practice is open." button="PRACTICE STRANDS" onAgain={()=>{setMode("practice");setPracticeSeed(String(Math.floor(Math.random()*1e12)));nextBoard();}}/>:
   <Card className="strands-game">
    <div className="strands-topline"><span>DAILY FOOTBALL PUZZLE</span><b>{mode==="daily"?"TODAY'S CHALLENGE":"UNLIMITED PRACTICE"}</b></div>
@@ -1337,15 +1337,15 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    <div className="strands-theme"><small>THE FOOTBALL CONNECTION</small><strong>{pack.theme}</strong><span>{dynamicPack?"All nine answers come from the same verified player group.":"Curated footballer-name practice board. Player-group themes load when the archive is available."}</span></div>
    {loading&&pool.length===0&&<div className="strands-pool-note">LOADING FOOTBALLER ARCHIVE…</div>}
    <div className={"strands-grid "+(dragging?"is-dragging":"")} onPointerDown={startPointer} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={cancelPath} onContextMenu={e=>e.preventDefault()}>
-    <svg className="strands-trail" viewBox="0 0 800 600" preserveAspectRatio="none" aria-hidden="true">
-     {selected.length>1&&<polyline points={selected.map(cell=>{const row=Math.floor(cell/8),col=cell%8;return ((col+.5)/8*800)+","+((row+.5)/6*600);}).join(" ")} fill="none" stroke="currentColor" strokeWidth="17" strokeLinecap="round" strokeLinejoin="round"/>}
+    <svg className="strands-trail" viewBox="0 0 600 800" preserveAspectRatio="none" aria-hidden="true">
+     {selected.length>1&&<polyline points={selected.map(cell=>{const row=Math.floor(cell/6),col=cell%6;return ((col+.5)/6*600)+","+((row+.5)/8*800);}).join(" ")} fill="none" stroke="currentColor" strokeWidth="17" strokeLinecap="round" strokeLinejoin="round"/>}
     </svg>
     {board.cells.map((letter,i)=>{
       const foundWord=found.findIndex(idx=>board.paths[idx].includes(i));const pathIndex=selected.indexOf(i);
       return <motion.button type="button" key={i} data-strands-cell={i} layout onClick={()=>tapCell(i)}
         className={"strands-tile "+(pathIndex>=0?"selected ":"")+(hintCell===i?"hint-cell ":"")+(foundWord>=0?(foundWord===0?"spangram":"found"):"")}
         animate={{scale:pathIndex>=0?1.08:1}} transition={{type:"spring",stiffness:430,damping:26}}
-        aria-label={"Row "+(Math.floor(i/8)+1)+", column "+(i%8+1)+", letter "+letter}>{letter}</motion.button>;
+        aria-label={"Row "+(Math.floor(i/6)+1)+", column "+(i%6+1)+", letter "+letter}>{letter}</motion.button>;
     })}
    </div>
    <div className="strands-grid-help">{dragging?"KEEP MOVING · RELEASE TO SUBMIT":selected.length>0?"TAP ADJACENT LETTERS OR CHECK YOUR PATH":"DRAG THROUGH LETTERS OR TAP TO SELECT"}</div>
@@ -1357,7 +1357,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    {notice&&<div className={"strands-feedback "+(notice.startsWith("NOT")?"wrong":"")}>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
    {hintText&&<div className="strands-hint"><b>SCOUT'S NOTE</b><span>{hintText}</span></div>}
    {currentDone&&<div className="strands-complete"><small>BOARD {boardNo+1} COMPLETE</small><strong>{board.spangram}</strong><p>{boardNo===9?"TEN-BOARD RUN COMPLETE.":"Every answer found. Ready for the next puzzle?"}</p><button className="strands-control primary" onClick={boardNo===9?()=>{setFinished(true);if(mode==="daily")onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}:nextBoard}>{boardNo===9?"FINISH DAILY RUN":"NEXT PUZZLE ↗"}</button></div>}
-   <div className="strands-found-panel"><div className="strands-found-heading"><b>FOUND FOOTBALLERS</b><span>{found.length} / 9</span></div><div className="strands-found-list">{found.length?found.slice().sort((a,b)=>a-b).map(index=><span key={index} className={index===0?"spangram-tag":""}>{index===0?"★ ":"✓ "}{board.words[index]}</span>):<small>Your discovered names will collect here.</small>}</div></div>
+   <div className="strands-found-panel"><div className="strands-found-heading"><b>MATCHDAY COLLECTION</b><span>{collection.length} DISCOVERED</span></div><div className="strands-found-list">{collection.length?collection.map((name,index)=><motion.span layout initial={{opacity:0,y:8,scale:.92}} animate={{opacity:1,y:0,scale:1}} key={name} className={name===board.spangram?"spangram-tag":""}>{name===board.spangram?"★ ":"✓ "}{name}</motion.span>):<small>Your footballer collection fills as you solve each board.</small>}</div></div>
    <div className="strands-legend"><span><i className="blue"/> FOOTBALLER SURNAME</span><span><i className="gold"/> FULL-NAME SPANGRAM</span></div>
    {error&&<div className="arc-feedback"><b>PLAYER ARCHIVE UNAVAILABLE</b><p>Curated football puzzles remain playable. Retry the archive to unlock more player-group themes.</p><button className="arc-quiet" onClick={retry}>RETRY ARCHIVE</button></div>}
   </Card>}
