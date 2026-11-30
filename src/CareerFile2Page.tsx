@@ -53,7 +53,8 @@ function archivePlayerToCareerFile(raw:ArchiveGamePlayer):Player{
    wikipediaUrl:article?"https://en.wikipedia.org/wiki/"+encodeURIComponent(article.replace(/ /g,"_")):raw.id.startsWith("Q")?"https://www.wikidata.org/wiki/"+raw.id:"",
    statsScope:"Wikipedia senior-career club-spell totals (unverified; may include more than league appearances)",
    hasEflCareer:raw.hasEflCareer,
-   hasPremierLeagueCareer:raw.hasPremierLeagueCareer
+   hasPremierLeagueCareer:raw.hasPremierLeagueCareer,
+   hasNonEnglishCareer:raw.hasNonEnglishCareer
  };
 }
 function wikidataPlayerCandidate(player:Player,poolCategory:PlayerPoolCategory):Candidate{
@@ -71,7 +72,7 @@ function archivePlayerCandidate(player:Player,raw:ArchiveGamePlayer,poolCategory
    country.includes("united kingdom")||country.includes("great britain")||country.includes("royaume uni")||country==="uk"||country==="gb"? (englishLeague?"ENGLISH":"INTERNATIONAL"):
    country?"INTERNATIONAL":league.replace(/[^a-z]/g,"").startsWith("eng")||league.includes("englishfootball")?"ENGLISH":
    league?"INTERNATIONAL":undefined;
- const region:Candidate["region"]=raw.hasEflCareer||raw.hasPremierLeagueCareer?"ENGLISH":currentRegion;
+ const region:Candidate["region"]=raw.hasEflCareer||raw.hasPremierLeagueCareer?"ENGLISH":raw.hasNonEnglishCareer?"INTERNATIONAL":currentRegion;
  return {
    id:player.id,
    name:player.name,
@@ -369,9 +370,9 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
       // names remain an additional route for older legends outside squad
       // coverage. Both paths require dated, sourced career records.
       const historicalEflRows=desiredPool==="EFL_LEGEND"
-        ?await getArchiveEflGamePlayers(1200).catch(()=>[])
+        ?await getArchiveEflGamePlayers(400).catch(()=>[])
         :[];
-      const curatedArchiveRows=await getArchiveGamePlayersByNames(names).catch(()=>[]);
+      const curatedArchiveRows=await getArchiveGamePlayersByNames(names,true).catch(()=>[]);
       const archiveRows=Array.from(new Map([...historicalEflRows,...curatedArchiveRows].map(raw=>[raw.id,raw])).values());
       const wikidataRows=await getWikidataCareerPlayersByNames(names).catch(()=>[]);
       const archiveById=new Map(archiveRows.map(raw=>[raw.id,raw]));
