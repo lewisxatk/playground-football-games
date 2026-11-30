@@ -94,7 +94,15 @@ async function openDb(): Promise<Archive> {
   };
   return { db, conn, query };
 }
-export const careerArchive = () => dbPromise ?? (dbPromise = openDb());
+export const careerArchive = () => {
+  if(!dbPromise){
+    // A failed first connection must not poison every later Retry attempt.
+    // Clear the rejected promise so the next request can reopen DuckDB and
+    // re-fetch the manifest/worker instead of immediately throwing again.
+    dbPromise=openDb().catch(error=>{dbPromise=undefined;throw error;});
+  }
+  return dbPromise;
+};
 
 export async function getCandidates(league: LeagueCode, difficulty: CareerDifficulty): Promise<Candidate[]> {
   const archive = await careerArchive();
