@@ -53,6 +53,16 @@ async function openDb(): Promise<Archive> {
     await register(file, path);
     await conn.query("CREATE VIEW " + table + " AS SELECT * FROM read_parquet('" + file + "')");
   }
+  // Optional enrichment tables add individual awards and national-team title
+  // squad records. Keep the core Career File usable if an older archive release
+  // does not publish either table.
+  for (const table of ["award", "national_title"]) {
+    const path = manifest.tables?.[table]?.path;
+    if (!path) continue;
+    const file = table + ".parquet";
+    await register(file, path);
+    await conn.query("CREATE VIEW " + table + " AS SELECT * FROM read_parquet('" + file + "')");
+  }
   // Nationality and position come from the versioned squad records, not
   // player_profile (which contains name, birthplace, height and photo fields).
   const squadPaths = Object.values(manifest.seasons ?? {})
@@ -633,4 +643,66 @@ export async function getCareerClubsAtYear(names:string[],year:number):Promise<M
     result.set(key,list);
   }
   return result;
+}
+
+
+export type CareerFileV2SeasonClue = {
+  season:string; club:string; shirtNumber:number|null; position:string; nationality:string;
+};
+export type CareerFileV2Honour = {
+  kind:"BALLON_DOR"|"NATIONAL_TITLE"; label:string; year:number; detail:string; rank:number|null;
+};
+export type CareerFileV2Teammate = { name:string; club:string; season:string };
+export type CareerFileV2Enrichment = {
+  seasons:CareerFileV2SeasonClue[];
+  honours:CareerFileV2Honour[];
+  teammates:CareerFileV2Teammate[];
+};
+
+/** Evidence-backed Career File 2.0 clues from the season squad and honours tables. */
+export async function getCareerFileV2Enrichment(playerQid:string):Promise<CareerFileV2Enrichment>{
+  if(!/^Q\\d+$/.test(playerQid))return {seasons:[],honours:[],teammates:[]};
+  const a=await careerArchive();
+  const seasons=await a.query(
+    "SELECT season, club, shirt_number, position, nationality FROM squad " +
+    "WHERE player_qid=? ORDER BY try_cast(substr(season,1,4) AS INTEGER) DESC, club LIMIT 80",
+    [playerQid]
+  );
+  const teammates=await a.query(
+    "SELECT DISTINCT other.player AS name, own.club AS club, own.season AS season " +
+    "FROM squad own JOIN squad other ON own.club=other.club AND own.season=other.season " +
+    "WHERE own.player_qid=? AND other.player_qid<>? AND coalesce(trim(other.player),'')<>'' " +
+    "ORDER BY own.season DESC, other.player LIMIT 80",
+    [playerQid,playerQid]
+  );
+  const honours:CareerFileV2Honour[]=[];
+  try{
+    const awards=await a.query(
+      "SELECT award, year, rank FROM award WHERE player_qid=? ORDER BY year DESC, rank LIMIT 30",
+      [playerQid]
+    );
+    for(const row of awards)honours.push({
+      kind:"BALLON_DOR",label:String(row.award??"Individual award").replace(/_/g," "),
+      year:Number(row.year),detail:Number(row.rank)===1?"Winner":"Ranked "+String(row.rank),
+      rank:row.rank==null?null:Number(row.rank)
+    });
+  }catch{/* Older release or optional table unavailable. */}
+  try{
+    const titles=await a.query(
+      "SELECT competition, year, team FROM national_title WHERE player_qid=? ORDER BY year DESC LIMIT 40",
+      [playerQid]
+    );
+    for(const row of titles)honours.push({
+      kind:"NATIONAL_TITLE",label:String(row.competition??"International title").replace(/_/g," "),
+      year:Number(row.year),detail:"Listed in winning squad · "+String(row.team??""),
+      rank:null
+    });
+  }catch{/* Older release or optional table unavailable. */}
+  return {
+    seasons:seasons.map(row=>({season:String(row.season??""),club:String(row.club??""),
+      shirtNumber:row.shirt_number==null?null:Number(row.shirt_number),position:String(row.position??""),
+      nationality:String(row.nationality??"")})),
+    honours,
+    teammates:teammates.map(row=>({name:String(row.name??""),club:String(row.club??""),season:String(row.season??"")}))
+  };
 }
