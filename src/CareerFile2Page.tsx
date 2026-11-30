@@ -519,7 +519,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     <div className="cf-grain" aria-hidden="true"/>
     <header className="cf-compact-header"><a className="cf-brand" href="/">PLAY<span>GROUND</span><b>®</b></a><span>CAREER FILE 2.0 / THE PLAYER ARCHIVE</span></header>
     <section className="cf-mode-area">
-      <div className="cf-mode-title"><span>02 / CHOOSE YOUR SCOUTING LEVEL</span><span>THE ARCHIVE SPANS ENGLAND AND EUROPE</span></div>
+      <div className="cf-mode-title"><span>CHOOSE YOUR LEVEL</span><span>THE ARCHIVE SPANS ENGLAND AND EUROPE</span></div>
       <div className="cf-mode-grid">{MODES.map((m,i)=><motion.button key={m.name}
         className={"cf-mode-card "+m.colour+(mode===m.name?" chosen":"")} onClick={()=>setMode(m.name)}
         whileHover={{y:-5,rotate:i%2?1:-1}} whileTap={{scale:.98}}>
@@ -573,7 +573,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
         <aside className="cf-side">
           <div className="cf-scorecard"><div><small>YOUR SCORE</small><strong>{score.toLocaleString("en-GB")}<i> PTS</i></strong></div><div><small>GUESSES LEFT</small><strong>{left}<i> / 10</i></strong></div>
             <div className="cf-score-track"><motion.i animate={{width:score/1000*100+"%"}}/></div></div>
-          <section className="cf-side-panel cf-guess-panel"><span className="cf-side-kicker">04 / MAKE YOUR CALL</span><label htmlFor="cf-guess">WHO IS THE PLAYER?</label>
+          <section className="cf-side-panel cf-guess-panel"><span className="cf-side-kicker">MAKE YOUR CALL</span><label htmlFor="cf-guess">WHO IS THE PLAYER?</label>
             <form onSubmit={submit}><input id="cf-guess" autoFocus value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Full name or surname…" disabled={status!=="playing"} autoComplete="off"/>
               <button disabled={!guess.trim()||status!=="playing"}>LOCK IT IN ↗</button></form>
             <div className="cf-guess-rules"><span>10 GUESSES</span><span>−50 PTS / WRONG ANSWER</span></div>
@@ -582,7 +582,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
               <p>{status==="won"?"You found the player with "+score+" points.":"The player was "+player.name+". The complete record is now revealed."}</p>
               <button onClick={share}>{copied?"COPIED ✓":"SHARE RESULT ↗"}</button></div>}
           </section>
-          <section className="cf-side-panel cf-hints"><div className="cf-hint-head"><span className="cf-side-kicker">05 / THE INTELLIGENCE ROOM</span><span>{enrichmentLoading?"SYNCING ARCHIVE…":"SPEND TO REVEAL"}</span></div>
+          <section className="cf-side-panel cf-hints"><div className="cf-hint-head"><span className="cf-side-kicker">THE INTELLIGENCE ROOM</span><span>{enrichmentLoading?"SYNCING ARCHIVE…":"SPEND TO REVEAL"}</span></div>
             {hints.filter(h=>h.available).map(h=><div className="cf-hint-row" key={h.id}><div><b>{h.label}</b>{opened.includes(h.id)&&<p>{h.value}</p>}</div>
               <button onClick={()=>unlock(h)} disabled={!h.available||opened.includes(h.id)||status!=="playing"}>{opened.includes(h.id)?"UNLOCKED ✓":h.available?"−"+h.cost+" PTS ↗":"NO DATA"}</button></div>)}
           </section>
