@@ -8,6 +8,8 @@ const outputPath = resolve(root, "public/data/question-bank.json");
 const TARGET = 800;
 const ENGLISH_TARGET = 600;
 const INTERNATIONAL_TARGET = 200;
+const ODD_ENGLISH = 60;
+const ODD_INTERNATIONAL = 20;
 const SOURCE = "OpenFootballBase-Data player/career archive";
 const DISCLAIMER = "Source records are unverified and coverage varies; missing values are not zero.";
 
@@ -179,7 +181,7 @@ const add = (tier, player, region, idSuffix, category, question, answer, options
   const options = shuffled([answerText, ...distractors], player.id + ":" + idSuffix + ":choices");
   pools[tier][region].push({
     id: player.id + ":" + idSuffix,
-    tier, playerId: String(player.id), region, category,
+    tier, playerId: String(player.id), playerIds: [String(player.id)], format: "STANDARD", region, category,
     question, answer: answerText, options,
     explanation,
     source: SOURCE + " (CC BY-SA 4.0) · " + DISCLAIMER
@@ -305,9 +307,66 @@ for (const player of players) {
   }
 }
 
+const tierEligibility = {
+  EASY: easyEligible,
+  MEDIUM: mediumEligible,
+  HARD: hardEligible,
+  EXTREME: extremeEligible
+};
+function buildOddOneOut(tier, region, count) {
+  const eligible = players.filter(player => isUsablePlayer(player) && regionOf(player) === region &&
+    tierEligibility[tier](player) && positionLabel(player.position) &&
+    String(player.name ?? "").trim() && String(player.name).trim().length > 2);
+  const used = new Set();
+  const result = [];
+  const names = new Set();
+  for (let index = 0; index < count; index++) {
+    const dimension = index % 2 === 0 ? "position" : "nationality";
+    const traitOf = player => dimension === "position" ? positionLabel(player.position) : String(player.nationality ?? "").trim();
+    const grouped = new Map();
+    for (const player of shuffled(eligible.filter(player => !used.has(String(player.id))), tier + ":" + region + ":" + dimension + ":" + index)) {
+      const trait = traitOf(player);
+      const nameKey = normalise(player.name);
+      if (!trait || !nameKey || names.has(nameKey)) continue;
+      if (!grouped.has(trait)) grouped.set(trait, []);
+      grouped.get(trait).push(player);
+    }
+    const major = [...grouped.entries()].filter(([, rows]) => rows.length >= 3)
+      .sort((a, b) => b[1].length - a[1].length)[0];
+    if (!major) break;
+    const minor = [...grouped.entries()].filter(([trait, rows]) => trait !== major[0] && rows.length)
+      .sort((a, b) => a[1].length - b[1].length)[0];
+    if (!minor) break;
+    const trio = major[1].slice(0, 3);
+    const odd = minor[1][0];
+    const group = [...trio, odd];
+    if (group.some(player => used.has(String(player.id))) || new Set(group.map(player => normalise(player.name))).size !== 4) continue;
+    group.forEach(player => { used.add(String(player.id)); names.add(normalise(player.name)); });
+    const majorLabel = major[0];
+    const minorLabel = minor[0];
+    const clue = dimension === "position" ? "position" : "nationality";
+    const explanation = trio.map(player => player.name).join(", ") + " are recorded as " + majorLabel +
+      "; " + odd.name + " is recorded as " + minorLabel + ". The comparison uses the archive's " + clue + " field.";
+    result.push({
+      id: "odd:" + group.map(player => player.id).join(":"),
+      tier, playerId: String(group[0].id), playerIds: group.map(player => String(player.id)),
+      format: "ODD_ONE_OUT", region,
+      category: "ODD ONE OUT / " + dimension.toUpperCase(),
+      question: "Which player is the odd one out? Three are recorded as " + majorLabel + " by " + clue + ".",
+      answer: odd.name,
+      options: shuffled(group.map(player => player.name), "odd-options:" + group.map(player => player.id).join(":")),
+      explanation,
+      source: SOURCE + " (CC BY-SA 4.0) · " + DISCLAIMER
+    });
+  }
+  if (result.length !== count) throw new Error(tier + " " + region + " Odd One Out shortfall: " + result.length + "/" + count);
+  return { questions: result, playerIds: used };
+}
+
 const tiers = {};
 const distribution = {};
 const categoryCounts = {};
+const formatCounts = {};
 for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
   const oneQuestionPerPlayer = (items, salt) => {
     const byPlayer = new Map();
@@ -321,26 +380,36 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
     }
     return shuffled(uniqueQuestions, salt);
   };
-  const english = oneQuestionPerPlayer(pools[tier].ENGLISH, "ENGLISH:" + tier).slice(0, ENGLISH_TARGET);
-  const international = oneQuestionPerPlayer(pools[tier].INTERNATIONAL, "INTERNATIONAL:" + tier).slice(0, INTERNATIONAL_TARGET);
-  if (english.length < ENGLISH_TARGET || international.length < INTERNATIONAL_TARGET ||
-      new Set([...english, ...international].map(question => question.playerId)).size < 500) {
+  const oddEnglish = buildOddOneOut(tier, "ENGLISH", ODD_ENGLISH);
+  const oddInternational = buildOddOneOut(tier, "INTERNATIONAL", ODD_INTERNATIONAL);
+  const reserved = new Set([...oddEnglish.playerIds, ...oddInternational.playerIds]);
+  const english = oneQuestionPerPlayer(pools[tier].ENGLISH.filter(item => !reserved.has(item.playerId)), "ENGLISH:" + tier).slice(0, ENGLISH_TARGET - ODD_ENGLISH);
+  const international = oneQuestionPerPlayer(pools[tier].INTERNATIONAL.filter(item => !reserved.has(item.playerId)), "INTERNATIONAL:" + tier).slice(0, INTERNATIONAL_TARGET - ODD_INTERNATIONAL);
+  if (english.length < ENGLISH_TARGET - ODD_ENGLISH || international.length < INTERNATIONAL_TARGET - ODD_INTERNATIONAL) {
     const top = map => [...map.entries()].sort((a,b) => b[1] - a[1]).slice(0,18).map(([value,count]) => value + " (" + count + ")");
-    throw new Error(tier + " bank shortfall: " + english.length + "/" + ENGLISH_TARGET +
-      " English and " + international.length + "/" + INTERNATIONAL_TARGET +
-      " international questions. Diagnostics: regionPlayers=" + JSON.stringify(diagnostics.regionPlayers) +
+    throw new Error(tier + " bank shortfall after Odd One Out reservation: " + english.length + "/" + (ENGLISH_TARGET - ODD_ENGLISH) +
+      " English and " + international.length + "/" + (INTERNATIONAL_TARGET - ODD_INTERNATIONAL) +
+      " standard questions. Diagnostics: regionPlayers=" + JSON.stringify(diagnostics.regionPlayers) +
       "; easyEligible=" + JSON.stringify(diagnostics.easyEligible) +
       "; countries=" + top(diagnostics.countrySamples).join(", ") +
       "; leagues=" + top(diagnostics.leagueSamples).join(", ") +
       "; clubs=" + top(diagnostics.clubSamples).join(", "));
   }
-  tiers[tier] = shuffled([...english, ...international], "PLAYGROUND-QUESTION-BANK-V2:" + tier);
+  const allEnglish = [...english, ...oddEnglish.questions];
+  const allInternational = [...international, ...oddInternational.questions];
+  tiers[tier] = shuffled([...allEnglish, ...allInternational], "PLAYGROUND-QUESTION-BANK-V3:" + tier);
+  const participantIds = new Set(tiers[tier].flatMap(question => question.playerIds ?? [question.playerId]));
+  const anchorIds = new Set(tiers[tier].map(question => question.playerId));
+  if (tiers[tier].length !== TARGET || anchorIds.size !== TARGET || participantIds.size !== TARGET + ODD_ENGLISH * 3 + ODD_INTERNATIONAL * 3) {
+    throw new Error(tier + " bank integrity failure: unexpected question, anchor or participant counts.");
+  }
   categoryCounts[tier] = Object.fromEntries([...new Set(tiers[tier].map(question => question.category))].sort().map(category => [category, tiers[tier].filter(question => question.category === category).length]));
-  distribution[tier] = { english: english.length, international: international.length, total: tiers[tier].length, uniquePlayers: new Set(tiers[tier].map(question => question.playerId)).size };
+  formatCounts[tier] = { standard: tiers[tier].filter(question => question.format !== "ODD_ONE_OUT").length, oddOneOut: tiers[tier].filter(question => question.format === "ODD_ONE_OUT").length };
+  distribution[tier] = { english: allEnglish.length, international: allInternational.length, total: tiers[tier].length, uniquePlayers: participantIds.size, uniqueQuestions: anchorIds.size };
 }
 
 const bank = {
-  version: 3,
+  version: 4,
   source: manifest.source,
   sourceRelease: manifest.sourceRelease,
   sourceReleaseUrl: manifest.sourceReleaseUrl ?? manifest.releaseUrl,
@@ -350,6 +419,7 @@ const bank = {
     targetPerTier: TARGET,
     distribution,
     categoryCounts,
+    formatCounts,
     regionalRule: "Questions are grouped by the country/league of the player's latest recorded club, not the player's nationality. United Kingdom records without English league metadata are classified as international because the source does not always distinguish the UK nations.",
     note: "English share refers to clubs identified as English by their country or league metadata. International share includes other countries and leagues present in the source archive."
   },
