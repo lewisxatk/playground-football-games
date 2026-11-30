@@ -1210,8 +1210,12 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number,difficulty:"EAS
  for(let groupIndex=0;groupIndex<orderedGroups.length;groupIndex++){
    const group=orderedGroups[groupIndex];
    const familiarity=(p:GamePlayer)=>{const bigClubs=["Liverpool","Manchester United","Manchester City","Arsenal","Chelsea","Tottenham","Barcelona","Real Madrid","Bayern Munich","Juventus","AC Milan","Inter"];return (p.clubs.some(c=>bigClubs.includes(c))?2:0)+(p.nationality==="England"?1:0)+(p.active?1:0)+(p.clubs.length>=4?1:0);};
-   const rankedMembers=[...group.members].sort((a,b)=>difficulty==="EASY"?familiarity(b)-familiarity(a):difficulty==="MEDIUM"?0:familiarity(a)-familiarity(b));
-   const orderedMembers=shuffle(rankedMembers,seed+groupIndex*31);
+   const rankedMembers=[...group.members].sort((a,b)=>{
+     const familiarityDelta=difficulty==="EASY"?familiarity(b)-familiarity(a):difficulty==="MEDIUM"?0:familiarity(a)-familiarity(b);
+     const experienceDelta=difficulty==="EXTREME"?(a.careerApps-b.careerApps):0;
+     return familiarityDelta||experienceDelta||hashSeed(a.archiveId+seed)-hashSeed(b.archiveId+seed);
+   });
+   const orderedMembers=rankedMembers;
    for(const anchor of orderedMembers){
      const spangram=anchor.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
      if(spangram.length!==13&&spangram.length!==14)continue;
@@ -1364,7 +1368,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    <div className="strands-progress-head"><b>DAILY RUN</b><span>{boardNo+1} OF 10 BOARDS</span></div>
    <div className="strands-progress">{Array.from({length:10},(_,i)=><span key={i} className={i<boardNo?"complete":i===boardNo?"current":""}/>)}</div>
    <div className="arc-game-meta"><span>BOARD {String(boardNo+1).padStart(2,"0")}</span><b>{found.length}/9 ANSWERS FOUND</b></div>
-   <div className="strands-difficulty" aria-label="Puzzle difficulty">{(["EASY","MEDIUM","HARD","EXTREME"] as const).map(level=><button key={level} className={strandsDifficulty===level?"active":""} onClick={()=>{setStrandsDifficulty(level);setBoardNo(0);setFound([]);setBonusWords([]);setEarnedHints(0);setUsedHints([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setFinished(false);}}>{level}</button>)}</div>
+   <div className="strands-difficulty" aria-label="Puzzle difficulty">{(["EASY","MEDIUM","HARD","EXTREME"] as const).map(level=><button key={level} className={strandsDifficulty===level?"active":""} onClick={()=>{setStrandsDifficulty(level);setBoardNo(0);pathRef.current=[];setSelected([]);setDragging(false);setFound([]);setBonusWords([]);setEarnedHints(0);setUsedHints([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setFinished(false);}}>{level}</button>)}</div>
    <div className="strands-theme"><small>THE FOOTBALL CONNECTION / {strandsDifficulty} FILE</small><strong>{pack.theme}</strong><span>{dynamicPack?"A themed group drawn from the verified player archive. Difficulty prioritises more familiar or more specialist career profiles.":"Curated footballer-name practice board. Player-group themes load when the archive is available."}</span></div>
    {loading&&pool.length===0&&<div className="strands-pool-note">LOADING FOOTBALLER ARCHIVE…</div>}
    <div className={"strands-grid "+(dragging?"is-dragging":"")} onPointerDown={startPointer} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={cancelPath} onContextMenu={e=>e.preventDefault()}>
