@@ -73,20 +73,26 @@ try {
 
 
 const questionBank = JSON.parse(await readFile(new URL("../public/data/question-bank.json", import.meta.url), "utf8"));
-assert.equal(questionBank.version, 2, "Question bank version mismatch");
+assert.equal(questionBank.version, 3, "Question bank version mismatch");
 assert.equal(questionBank.source, "OpenFootballBase-Data", "Question bank source metadata mismatch");
-assert.equal(questionBank.meta?.targetPerTier, 800, "Question bank target must be at least 750 per tier");
+assert.equal(questionBank.meta?.targetPerTier, 800, "Question bank target must be 800 per tier");
+assert.ok(questionBank.meta?.categoryCounts, "Question bank must include category coverage metadata");
 for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
   const questions = questionBank.tiers?.[tier];
   const distribution = questionBank.meta?.distribution?.[tier];
-  assert.ok(Array.isArray(questions) && questions.length >= 750, tier + " must contain at least 750 questions");
-  assert.deepEqual(distribution, { english: 600, international: 200, total: 800 }, tier + " must preserve the 75/25 regional balance");
+  assert.ok(Array.isArray(questions) && questions.length >= 800, tier + " must contain 800 questions");
+  assert.deepEqual(distribution, { english: 600, international: 200, total: 800, uniquePlayers: 800 }, tier + " must preserve 75/25 balance and one question per player");
+  assert.ok(Object.keys(questionBank.meta.categoryCounts[tier] ?? {}).length >= 3, tier + " must cover at least three categories");
+  assert.equal(Object.values(questionBank.meta.categoryCounts[tier]).reduce((sum, count) => sum + count, 0), 800, tier + " category counts must total 800");
   assert.equal(questions.length, distribution.total, tier + " count must match metadata");
   const ids = new Set();
+  const players = new Set();
   const regions = { ENGLISH: 0, INTERNATIONAL: 0 };
   for (const question of questions) {
     assert.ok(question.id && !ids.has(question.id), tier + " question IDs must be unique");
     ids.add(question.id);
+    assert.ok(!players.has(question.playerId), tier + " must not repeat a player ID");
+    players.add(question.playerId);
     assert.equal(question.tier, tier, "Question tier mismatch");
     assert.ok(question.playerId && question.question && question.answer, "Question is missing core fields");
     assert.ok(question.options && question.options.length === 5, "Every quiz question must have five options");
@@ -102,7 +108,8 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
         "Easy questions must not use obscure career-history or advanced-stat templates");
     }
   }
+  assert.equal(players.size, 800, tier + " must contain 800 distinct player IDs");
   assert.deepEqual(regions, { ENGLISH: 600, INTERNATIONAL: 200 },
     tier + " question records must actually match the declared 75/25 regional distribution");
 }
-console.log(" - 3,200 curated quiz questions: 800 per tier, 75% English clubs / 25% other leagues");
+console.log(" - 3,200 curated quiz questions: 800 unique-player questions per tier, 75% English / 25% international, with category coverage");
