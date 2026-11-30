@@ -53,13 +53,14 @@ function archivePlayerToCareerFile(raw:ArchiveGamePlayer):Player{
    wikipediaUrl:article?"https://en.wikipedia.org/wiki/"+encodeURIComponent(article.replace(/ /g,"_")):raw.id.startsWith("Q")?"https://www.wikidata.org/wiki/"+raw.id:"",
    statsScope:"Wikipedia senior-career club-spell totals (unverified; may include more than league appearances)",
    hasEflCareer:raw.hasEflCareer,
-   hasPremierLeagueCareer:raw.hasPremierLeagueCareer
+   hasPremierLeagueCareer:raw.hasPremierLeagueCareer,
+   hasNonEnglishCareer:raw.hasNonEnglishCareer
  };
 }
 function wikidataPlayerCandidate(player:Player,poolCategory:PlayerPoolCategory):Candidate{
  const clubs=new Set(player.spells.map(spell=>spell.clubQid||clean(spell.clubLink||spell.club)).filter(Boolean));
  return {id:player.id,name:player.name,apps:0,spells:player.spells.length,clubs:clubs.size,statSeasons:player.spells.length,
-   region:player.hasEflCareer||player.hasPremierLeagueCareer?"ENGLISH":"INTERNATIONAL",source:"wikidata",poolCategory};
+   region:player.hasEflCareer||player.hasPremierLeagueCareer?"ENGLISH":player.hasNonEnglishCareer?"INTERNATIONAL":undefined,source:"wikidata",poolCategory};
 }
 function archivePlayerCandidate(player:Player,raw:ArchiveGamePlayer,poolCategory:PlayerPoolCategory):Candidate{
  const country=clean(raw.currentCountry??"");
