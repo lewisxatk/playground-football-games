@@ -125,8 +125,40 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
     }
   }
   assert.equal(anchors.size, 800, tier + " must contain 800 distinct question anchors");
-  assert.equal(players.size, 980, tier + " must contain 1,040 distinct player participants");
+  assert.equal(players.size, 980, tier + " must contain 980 distinct player participants");
   assert.deepEqual(regions, { ENGLISH: 600, INTERNATIONAL: 200 },
     tier + " question records must actually match the declared 75/25 regional distribution");
 }
-console.log(" - 3,200 quiz questions: 740 standard + 60 Odd One Out per tier, 980 unique player participants per tier, 75% English / 25% international");
+const competitionIds = new Set();
+for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
+  const questions = questionBank.competitions?.[tier];
+  const counts = questionBank.meta?.competitionCounts?.[tier];
+  assert.ok(Array.isArray(questions) && questions.length === 300, tier + " must contain 300 competition-result questions");
+  assert.deepEqual(counts, { english: 225, international: 75, total: 300, uniqueMatches: 300 },
+    tier + " competition bank must preserve 75/25 balance and unique match coverage");
+  const ids = new Set();
+  const regions = { ENGLISH: 0, INTERNATIONAL: 0 };
+  for (const question of questions) {
+    assert.ok(question.id && !ids.has(question.id), tier + " competition question IDs must be unique");
+    ids.add(question.id);
+    assert.ok(question.playerId && question.participantIds?.length === 1 && question.participantIds[0] === question.playerId,
+      "Competition question must retain its unique match participant ID");
+    assert.ok(!competitionIds.has(question.playerId), "A match must not be reused across competition difficulty tiers");
+    competitionIds.add(question.playerId);
+    assert.equal(question.tier, tier, "Competition question tier mismatch");
+    assert.equal(question.format, "STANDARD", "Competition questions must use the standard multiple-choice format");
+    assert.ok(question.question && question.answer && question.explanation && question.source.includes("CC0 1.0"),
+      "Competition question needs a source-backed answer and explanation");
+    assert.equal(question.options.length, 5, "Competition questions must have five options");
+    assert.equal(new Set(question.options.map(value => String(value).trim().toLocaleLowerCase())).size, 5,
+      "Competition answer options must be unique");
+    assert.ok(question.options.includes(question.answer), "Competition question must include its answer");
+    assert.equal(question.category, question.region === "ENGLISH" ? "PREMIER LEAGUE RESULTS" : "WORLD CUP RESULTS",
+      "Competition category must match its source");
+    regions[question.region]++;
+  }
+  assert.equal(ids.size, 300, tier + " must contain 300 unique matches");
+  assert.deepEqual(regions, { ENGLISH: 225, INTERNATIONAL: 75 }, tier + " competition questions must match the declared 75/25 distribution");
+}
+assert.equal(competitionIds.size, 1200, "Competition bank must use 1,200 unique match records across all tiers");
+console.log(" - 3,200 player questions: 740 standard + 60 Odd One Out per tier, 980 unique player participants per tier, 75% English / 25% international");\nconsole.log(" - 1,200 CC0 competition questions from 1,200 unique Premier League and World Cup matches");
