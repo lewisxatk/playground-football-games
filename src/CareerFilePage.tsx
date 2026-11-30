@@ -159,9 +159,11 @@ function stableHash(value:string):number{
   for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
   return hash>>>0;
 }
-function poolCategoryForSlot(slot:number):PlayerPoolCategory{
+function poolCategoryForSlot(slot:number,mode:Mode):PlayerPoolCategory{
   const position=((Math.trunc(slot)%100)+100)%100;
-  return position<95?"PREMIER_LEAGUE":position<98?"EFL_LEGEND":"WORLD_LEGEND";
+  if(mode==="MEDIUM")return position<70?"PREMIER_LEAGUE":position<80?"EFL_LEGEND":"WORLD_LEGEND";
+  if(mode==="EASY")return position<80?"PREMIER_LEAGUE":position<90?"EFL_LEGEND":"WORLD_LEGEND";
+  return position<90?"PREMIER_LEAGUE":position<95?"EFL_LEGEND":"WORLD_LEGEND";
 }
 function seededRandom(seed:number){let state=seed>>>0;return()=>{state+=0x6D2B79F5;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function shuffleCandidates<T>(items:T[],limit:number,seed?:string):T[]{
@@ -227,7 +229,7 @@ function fits(c:Candidate,m:Mode){
   if(c.poolCategory==="EFL_LEGEND"||c.poolCategory==="WORLD_LEGEND")return true;
   if(c.source==="quizfc-pl"&&c.fameRank!==undefined){
     // Source-provided prominence rank: lower ranks indicate more recognisable players.
-    if(m==="EASY")return c.fameRank<=300;
+    if(m==="EASY")return c.fameRank<=600;
     if(m==="MEDIUM")return c.fameRank>300&&c.fameRank<=1200;
     if(m==="HARD")return c.fameRank>1200&&c.fameRank<=2500;
     return c.fameRank>2500;
@@ -239,12 +241,12 @@ function fits(c:Candidate,m:Mode){
   return c.apps>=20&&c.apps<100&&c.clubs>=2;
 }
 function positionLabel(raw:string){
-  const value=raw.toUpperCase();
-  if(/GK|GOALKEEPER/.test(value))return "Goalkeeper";
-  if(/DF|DEFENDER|BACK/.test(value))return "Defender";
-  if(/MF|MIDFIELDER|MID/.test(value))return "Midfielder";
-  if(/FW|FORWARD|STRIKER|ATTACK|^ATT$/.test(value))return "Forward";
-  return raw.trim();
+  const value=raw.toUpperCase().replace(/[_-]+/g," ").replace(/\s+/g," ").trim();
+  if(/\b(GK|GOALKEEPER|KEEPER)\b/.test(value))return "Goalkeeper";
+  if(/\b(DF|DEF|DEFENDER|CENTRE BACK|CENTER BACK|FULL BACK|WING BACK|LEFT BACK|RIGHT BACK)\b/.test(value))return "Defender";
+  if(/\b(MF|MID|MIDFIELDER|CENTRAL MIDFIELD|WINGER|WIDE MIDFIELD|ATTACKING MIDFIELD)\b/.test(value))return "Midfielder";
+  if(/\b(FW|FWD|FORWARD|STRIKER|CENTRE FORWARD|CENTER FORWARD|SECOND STRIKER)\b/.test(value))return "Forward";
+  return "";
 }
 function hasOneUsablePLRow(rows:Row[]):boolean{
  return rows.some(row=>row.covered&&row.apps!==null&&row.goals!==null);
@@ -275,10 +277,7 @@ function matches(input:string,p:Player,candidateNames:string[]){
   // loaded candidate pool; this prevents a different player's surname/alias
   // from accidentally cracking the current file.
   const targetSurnames=new Set([p.name,p.fullName,...(p.aliases??[])].flatMap(surnameForms));
-  if(!targetSurnames.has(g))return false;
-  const surnameOwners=new Set(candidateNames.filter(Boolean)
-    .filter(name=>surnameForms(name).includes(g)).map(clean));
-  return surnameOwners.size===1;
+  return targetSurnames.has(g);
 }
 function careerHint(p:Player):Hint[]{
  const name=(p.fullName||p.name).trim().split(/\s+/).filter(Boolean);
@@ -322,7 +321,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
     // Stable per-day seed keeps the daily category fixed across reloads.
     const dailySeed="PLAYGROUND-CAREER-FILE:"+today+":"+selectedMode+":MIXED";
     const slot=dailyDraw?Math.floor(Date.parse(today+"T00:00:00Z")/86400000)%100:seen.current.size%100;
-    const desiredPool=poolCategoryForSlot(slot);
+    const desiredPool=poolCategoryForSlot(slot,selectedMode);
     let options:Candidate[]=[];
     let selectedPool=desiredPool;
     let fallbackNotice="";
@@ -380,12 +379,26 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
       let lastProblem="No player in this category had enough sourced career rows.";
       for(const choice of ranked.slice(0,36)){
         try{
-          const record=staticPlayers.current.get(choice.id)??await getQuizFcCareerPlayer(choice.id);
+          let record=staticPlayers.current.get(choice.id)??await getQuizFcCareerPlayer(choice.id);
+          if(selectedPool==="PREMIER_LEAGUE"){
+            try{
+              const archiveRows=await getArchiveGamePlayersByNames([record.name]);
+              const raw=archiveRows.find(item=>clean(item.name)===clean(record.name));
+              if(raw){
+                const archiveRecord=archivePlayerToCareerFile(raw);
+                const known=new Set(record.spells.map(spell=>clean(spell.club)));
+                const extra=archiveRecord.spells.filter(spell=>!known.has(clean(spell.club)));
+                record={...record,spells:[...record.spells,...extra].sort((a,b)=>(a.start??9999)-(b.start??9999)||a.seq-b.seq)};
+              }
+            }catch{/* Retain the validated PL pathway if wider career data is unavailable. */}
+          }
           const timeline=makeRows(record);
           const usable=selectedPool==="PREMIER_LEAGUE"?hasOneUsablePLRow(timeline):hasUsableSpecialCareer(timeline);
           if(!timeline.length||!usable){lastProblem="This career did not have enough usable, sourced club records.";continue;}
           seen.current.add(choice.id);persistRecentCareerIds(seen.current);
-          setPlayer(record);setRows(timeline);setRevealed([]);setOpened([]);setUnlockedClubs([]);
+          setPlayer(record);setRows(timeline);setRevealed([]);setOpened([]);
+          const firstVisible=timeline[Math.floor(Math.random()*timeline.length)];
+          setUnlockedClubs(firstVisible?[firstVisible.id]:[]);
           setRound(n=>n+1);setStatus("playing");setNote(fallbackNotice);setGuess("");setAttempts(0);setScore(1000);
           return;
         }catch(problem){lastProblem=problem instanceof Error?problem.message:"Could not read this player's career file.";}
@@ -408,7 +421,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
     return()=>{live=false;};
   },[mode,newPlayer]);
   const hints=useMemo(()=>player?careerHint(player):[],[player]);
-  const visibleRows=rows.filter((row,index)=>index===0||unlockedClubs.includes(row.id));
+  const visibleRows=rows.filter(row=>unlockedClubs.includes(row.id));
   const goalsAvailable=visibleRows.some(row=>row.goals!==null);
   const assistsAvailable=visibleRows.some(row=>row.assists!==null);
   const left=Math.max(0,10-attempts);
@@ -468,7 +481,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
           <div className="cf-record-head"><span>CONFIDENTIAL / FOOTBALL CAREER PATHWAY</span><span>SUBJECT: ████████</span></div>
           <div className="cf-subject"><div><small>IDENTITY HIDDEN</small><strong>THE<br/><em>JOURNEY.</em></strong><span>ONE CLUB SHOWN · OTHERS LOCKED</span></div><div className="cf-crest-stack"><span>PG</span><span>?</span><span>90</span></div></div>
           <div className="cf-timeline-toolbar cf-pathway-toolbar">
-            <div><b>CLUB PATHWAY</b><small>FIRST CLUB VISIBLE · TAP BLURRED CLUBS TO UNLOCK</small></div>
+            <div><b>CLUB PATHWAY</b><small>ONE CAREER CLUB REVEALED AT RANDOM · UNLOCK THE REST</small></div>
             <div className="cf-stat-unlocks">
               <button onClick={()=>revealStat("goals")} disabled={status!=="playing"||revealed.includes("goals")||!goalsAvailable}> {revealed.includes("goals")?"GOALS SHOWN ✓":goalsAvailable?"REVEAL GOALS · −100 PTS":"GOALS NOT RECORDED"}</button>
               <button onClick={()=>revealStat("assists")} disabled={status!=="playing"||revealed.includes("assists")||!assistsAvailable}> {revealed.includes("assists")?"ASSISTS SHOWN ✓":assistsAvailable?"REVEAL ASSISTS · −100 PTS":"ASSISTS NOT RECORDED"}</button>
@@ -476,7 +489,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
           </div>
           <div className="cf-table-wrap"><table className="cf-table cf-pathway-table"><thead><tr><th>CLUB PATHWAY</th><th>APPS</th><th>GOALS</th><th>ASSISTS</th></tr></thead>
             <tbody>{rows.map((r,i)=>{
-              const isVisible=i===0||unlockedClubs.includes(r.id);
+              const isVisible=unlockedClubs.includes(r.id);
               return <motion.tr key={r.id} className={isVisible?"":"cf-locked-row"}
                 initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{delay:Math.min(i*.025,.35)}}>
                 <td>{isVisible?<><strong>{r.club}</strong><small className="cf-pathway-years">{r.season}</small>{r.loan&&<small className="cf-loan">LOAN</small>}</>:<button type="button" className="cf-club-unlock" onClick={()=>unlockClub(r)} disabled={status!=="playing"} aria-label="Unlock hidden club and dates for 100 points"><span className="cf-club-unlock-copy"><strong>HIDDEN CLUB</strong><small>DATES LOCKED</small></span><span className="cf-club-unlock-cost"><b>−100</b><small>PTS</small><i>↗</i></span></button>}</td>
