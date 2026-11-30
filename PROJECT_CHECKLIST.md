@@ -603,8 +603,14 @@ At the end of every implementation update:
 
 ## Career File 2.0 empty-pool recovery (2026-11-30)
 
-- [x] If the curated EFL/world lookup returns no verified candidates, explicitly disclose the source gap and fall back to a verified Premier League candidate instead of throwing an empty-pool error.
+- [x] Remove cross-category substitution: an EFL/world slot must never silently become a Premier League player.
 - [x] Clear the loading-player state in initial-load, retry and next-player error handlers so the loader cannot remain stuck beside the error panel.
+- [x] Correct the selection code so all difficulties use the same exact 95% Premier League / 3% EFL / 2% world-legend cycle.
+- [x] Replace current-club/current-division EFL guessing with historical competition evidence from club-season records (English levels 2–4 = EFL; level 1 = Premier League).
+- [x] Add direct season-squad evidence and dated career-spell overlap checks for both OpenFootballBase and Wikidata-only records.
+- [x] Reject EFL candidates with any recorded Premier League career evidence; never accept a name-list entry as category proof.
+- [x] Repair malformed literal escaped newlines in the Career File data loader and history proxy that caused TypeScript parsing to fail.
+- [x] Remove numbered section prefixes from the 2.0 headings and difficulty cards; clarify difficulty-card counts as Premier League files.
 - [ ] Run typecheck and production build for commits `d14ed282` and `f07fa99f`.
 - [ ] Confirm Cloudflare Pages deployment has completed.
 - [ ] Test /career-file-2 on iPhone Safari across Easy, Medium, Hard and Extreme, including an EFL/world fallback draw.
@@ -617,3 +623,16 @@ At the end of every implementation update:
 - [x] Remove unnecessary numbered prefixes from the “MAKE YOUR CALL” and “THE INTELLIGENCE ROOM” section labels.
 - [x] Keep the established 95% Premier League / 3% EFL / 2% world-legend draw mix; EFL means the Championship, League One and League Two, not the Premier League.
 - [ ] Build and verify the wording update in the deployed /career-file-2 route.
+
+
+## Career File 2.0 historical EFL classification repair (2026-11-30)
+
+- [x] Load the OpenFootballBase competition metadata alongside career, club and competition-club tables.
+- [x] Classify a player's English career from dated club spells intersecting historical competition seasons, supplemented by direct squad membership.
+- [x] Apply the same classification to Wikidata P54 career records before considering them for the EFL pool.
+- [x] Keep Premier League and EFL evidence separate: Premier League level 1; EFL levels 2–4.
+- [x] Keep all special-pool statistics honest: Wikidata-only appearance, goal and assist values remain unavailable.
+- [ ] Confirm CI typecheck and production build pass on the final historical-classification commit.
+- [ ] Measure the live playable EFL-only profile count and inspect sample profiles (Bialkowski, Keogh, Flint, Trundle, Grigg and others).
+- [ ] Confirm a full 100-pick practice cycle is 95 PL / 3 EFL / 2 world at every difficulty.
+- [ ] Verify Cloudflare deployment and test all four difficulty levels on iPhone Safari.
