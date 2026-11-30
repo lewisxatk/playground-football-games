@@ -107,6 +107,7 @@ export function ClubBadge({ name, country, size = 34, className = "" }: {
 }
 
 const FLAG_EMOJI: Record<string,string> = {
+  "England":"🇬🇧","Wales":"🇬🇧","Scotland":"🇬🇧","Northern Ireland":"🇬🇧",
   "Argentina":"🇦🇷","Australia":"🇦🇺","Belgium":"🇧🇪","Brazil":"🇧🇷","Cameroon":"🇨🇲","Croatia":"🇭🇷",
   "Denmark":"🇩🇰","Egypt":"🇪🇬","France":"🇫🇷","Germany":"🇩🇪","Ghana":"🇬🇭","Ireland":"🇮🇪","Jamaica":"🇯🇲","South Africa":"🇿🇦","Austria":"🇦🇹","Turkey":"🇹🇷","Canada":"🇨🇦","Colombia":"🇨🇴","Chile":"🇨🇱","Paraguay":"🇵🇾","Peru":"🇵🇪","Ecuador":"🇪🇨","Greece":"🇬🇷","Slovenia":"🇸🇮","Slovakia":"🇸🇰","Ukraine":"🇺🇦","Romania":"🇷🇴","Bulgaria":"🇧🇬","Hungary":"🇭🇺","Czech Republic":"🇨🇿","Israel":"🇮🇱","Morocco":"🇲🇦","Algeria":"🇩🇿","Tunisia":"🇹🇳","Mali":"🇲🇱","Guinea":"🇬🇳","Gambia":"🇬🇲",
   "Ivory Coast":"🇨🇮","Italy":"🇮🇹","Japan":"🇯🇵","Mexico":"🇲🇽","Netherlands":"🇳🇱","Nigeria":"🇳🇬",
