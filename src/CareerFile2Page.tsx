@@ -240,10 +240,12 @@ function fits(c:Candidate,m:Mode){
   if(c.poolCategory==="EFL_LEGEND"||c.poolCategory==="WORLD_LEGEND")return true;
   if(c.source==="quizfc-pl"&&c.fameRank!==undefined){
     // Source-provided prominence rank: lower ranks indicate more recognisable players.
+    // Keep the four fame bands disjoint. The old Easy/Medium ranges
+    // overlapped (301–600), which made the level counts misleading.
     if(m==="EASY")return c.fameRank<=600;
-    if(m==="MEDIUM")return c.fameRank>300&&c.fameRank<=1200;
-    if(m==="HARD")return c.fameRank>1200&&c.fameRank<=2500;
-    return c.fameRank>2500;
+    if(m==="MEDIUM")return c.fameRank>600&&c.fameRank<=1497;
+    if(m==="HARD")return c.fameRank>1497&&c.fameRank<=2476;
+    return c.fameRank>2476;
   }
   // Legacy archive fallback uses disjoint recorded-appearance bands.
   if(m==="EASY")return c.apps>=450&&c.clubs>=2;
