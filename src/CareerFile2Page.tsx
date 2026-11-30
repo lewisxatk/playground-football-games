@@ -362,19 +362,23 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     }else{
       const names=desiredPool==="EFL_LEGEND"?EFL_LEGEND_NAMES:WORLD_LEGEND_NAMES;
       setLoadingStage("SEARCHING THE LEGENDS ARCHIVE");
-      setNote("Loading the curated "+(desiredPool==="EFL_LEGEND"?"EFL legends":"world legends")+" files…");
+      setNote(desiredPool==="EFL_LEGEND"?"Searching dated English league records and curated EFL legends…":"Loading the curated world legend files…");
       // Both loaders query the same DuckDB-WASM connection. Run them in
       // sequence so prepared statements cannot contend on a single connection.
       // EFL draws are sourced from every historical English tier 2–4 squad
       // record in the archive, not just the curated name list. The curated
       // names remain an additional route for older legends outside squad
       // coverage. Both paths require dated, sourced career records.
+      // Start the independent Wikidata request while DuckDB resolves the
+      // archive records. The DuckDB reads themselves remain sequential because
+      // they share one connection.
+      const wikidataPromise=getWikidataCareerPlayersByNames(names).catch(()=>[]);
       const historicalEflRows=desiredPool==="EFL_LEGEND"
         ?await getArchiveEflGamePlayers(400).catch(()=>[])
         :[];
       const curatedArchiveRows=await getArchiveGamePlayersByNames(names,true).catch(()=>[]);
       const archiveRows=Array.from(new Map([...historicalEflRows,...curatedArchiveRows].map(raw=>[raw.id,raw])).values());
-      const wikidataRows=await getWikidataCareerPlayersByNames(names).catch(()=>[]);
+      const wikidataRows=await wikidataPromise;
       const archiveById=new Map(archiveRows.map(raw=>[raw.id,raw]));
       const playerById=new Map(wikidataRows.map(player=>[player.id,player]));
       for(const raw of archiveRows){
