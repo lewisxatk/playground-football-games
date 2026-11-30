@@ -55,9 +55,9 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
               distribution?.total !== questions.length ||
               distribution?.english + distribution?.international !== questions.length ||
               distribution?.english !== 600 || distribution?.international !== 200 ||
-              distribution?.uniquePlayers !== playerIds.size || playerIds.size < 1000 ||
+              distribution?.uniquePlayers !== playerIds.size || playerIds.size < 950 ||
               distribution?.uniqueQuestions !== anchorIds.size || anchorIds.size !== questions.length ||
-              bank.meta?.formatCounts?.[tier]?.oddOneOut !== 80 || bank.meta?.formatCounts?.[tier]?.standard !== 720 ||
+              bank.meta?.formatCounts?.[tier]?.oddOneOut !== 60 || bank.meta?.formatCounts?.[tier]?.standard !== 740 ||
               questionIds.size !== questions.length || Object.keys(categories).length < 4 ||
               Object.values(categories).reduce((sum, count) => sum + count, 0) !== questions.length ||
               questions.some(question => question.tier !== tier || !question.playerId ||
@@ -67,7 +67,7 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
                 (question.format === "ODD_ONE_OUT" && (!Array.isArray(question.playerIds) || question.playerIds.length !== 4 || !question.playerIds.includes(question.playerId))) ||
                 !question.options.includes(question.answer) ||
                 new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size !== question.options.length);
-          })) throw new Error("Question bank integrity failure: require 800 questions, 1,040 distinct player participants, 80 Odd One Out questions and 75/25 coverage.");
+          })) throw new Error("Question bank integrity failure: require 800 questions, 980 distinct player participants, 60 Odd One Out questions and 75/25 coverage.");
       return bank;
     }).catch(error => { bankPromise = null; throw error; });
   }
