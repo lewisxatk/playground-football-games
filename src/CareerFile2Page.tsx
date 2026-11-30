@@ -164,11 +164,13 @@ function stableHash(value:string):number{
   for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
   return hash>>>0;
 }
-function poolCategoryForSlot(slot:number,mode:Mode):PlayerPoolCategory{
+function poolCategoryForSlot(slot:number,_mode:Mode):PlayerPoolCategory{
+  // The agreed mix is identical at every difficulty: exactly 95 PL, 3 EFL
+  // and 2 world-legend slots in each complete 100-file practice cycle.
   const position=((Math.trunc(slot)%100)+100)%100;
-  if(mode==="MEDIUM")return position<70?"PREMIER_LEAGUE":position<80?"EFL_LEGEND":"WORLD_LEGEND";
-  if(mode==="EASY")return position<80?"PREMIER_LEAGUE":position<90?"EFL_LEGEND":"WORLD_LEGEND";
-  return position<90?"PREMIER_LEAGUE":position<95?"EFL_LEGEND":"WORLD_LEGEND";
+  if(position<95)return "PREMIER_LEAGUE";
+  if(position<98)return "EFL_LEGEND";
+  return "WORLD_LEGEND";
 }
 function seededRandom(seed:number){let state=seed>>>0;return()=>{state+=0x6D2B79F5;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function shuffleCandidates<T>(items:T[],limit:number,seed?:string):T[]{
@@ -333,7 +335,6 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     const desiredPool=poolCategoryForSlot(slot,selectedMode);
     let options:Candidate[]=[];
     let selectedPool=desiredPool;
-    let fallbackNotice="";
     staticPlayers.current.clear();
     setLoadingPlayer(true);setLoadingStage("SELECTING A PLAYER FILE");
     if(desiredPool==="PREMIER_LEAGUE"){
@@ -365,9 +366,16 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
         // A name list is not proof of category. EFL files must have an English
         // football archive classification; global files must be international.
         // Wikidata-only records do not carry enough league-country evidence for EFL.
-        .filter(candidate=>desiredPool==="EFL_LEGEND"
-          ?candidate.source==="openfootballbase"&&candidate.region==="ENGLISH"
-          :candidate.region==="INTERNATIONAL")
+        .filter(candidate=>{
+          if(desiredPool==="EFL_LEGEND"){
+            const raw=archiveById.get(candidate.id);
+            // Current club metadata is not evidence of a player's past division.
+            // Require a dated career spell overlapping an English tier 2–4 club
+            // season, and reject anyone with a documented Premier League spell.
+            return candidate.source==="openfootballbase"&&raw?.hasEflCareer===true&&raw?.hasPremierLeagueCareer!==true;
+          }
+          return candidate.region==="INTERNATIONAL";
+        })
         .filter(candidate=>{
           if(desiredPool!=="WORLD_LEGEND")return true;
           const player=staticPlayers.current.get(candidate.id);
@@ -377,14 +385,9 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
         .filter(candidate=>fits(candidate,selectedMode))
         .filter(candidate=>{const player=staticPlayers.current.get(candidate.id);return Boolean(player&&hasUsableSpecialCareer(makeRows(player)));});
       if(!options.length){
-        // Special-category sources are incomplete for some curated names and
-        // retired players. Never strand the UI on an empty EFL/world lookup:
-        // make the fallback explicit, then draw a fully validated PL career.
-        staticPlayers.current.clear();
-        selectedPool="PREMIER_LEAGUE";
-        options=deck.filter(candidate=>candidate.poolCategory==="PREMIER_LEAGUE"&&fits(candidate,selectedMode));
-        fallbackNotice=(desiredPool==="EFL_LEGEND"?"EFL legend archive is temporarily missing verified profiles. ":"World legend archive is temporarily missing verified profiles. ")+
-          "Loaded a verified Premier League career instead.";
+        setLoadingPlayer(false);
+        const category=desiredPool==="EFL_LEGEND"?"EFL-only career files":"international legend files";
+        throw new Error("No verified "+category+" are currently available in this difficulty pool. No player from another category has been substituted. Please retry after the archive refresh.");
       }
     }
     if(!options.length){setLoadingPlayer(false);throw new Error("There are no verified player files for "+selectedMode+". Choose another difficulty.");}
@@ -423,7 +426,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
           setPlayer(record);setRows(timeline);setRevealed([]);setOpened([]);
           const firstVisible=timeline[Math.floor(Math.random()*timeline.length)];
           setUnlockedClubs(firstVisible?[firstVisible.id]:[]);
-          setRound(n=>n+1);setStatus("playing");setNote(fallbackNotice);setGuess("");setAttempts(0);setScore(1000);
+          setRound(n=>n+1);setStatus("playing");setNote("");setGuess("");setAttempts(0);setScore(1000);
           return;
         }catch(problem){lastProblem=problem instanceof Error?problem.message:"Could not read this player's career file.";}
       }
