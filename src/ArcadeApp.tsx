@@ -53,7 +53,7 @@ const GAME_LINKS = [
   {id:"football-501",title:"FOOTBALL 501",sub:"Count down without busting.",tone:"lime",tag:"COUNTDOWN"},
   {id:"link-up",title:"THE LINK UP",sub:"Find the player who connects two stars.",tone:"violet",tag:"CONNECTION"},
   {id:"missing-xi",title:"MISSING XI",sub:"One name is missing from a famous line-up.",tone:"blue",tag:"LINE-UP"},
-  {id:"strands",title:"FOOTBALL STRANDS",sub:"Find the surnames. Find the full-name spangram.",tone:"orange",tag:"WORD SEARCH"},
+  {id:"strands",title:"FOOTBALL STRANDS",sub:"Find the surnames. Find the GAME WINNER route.",tone:"orange",tag:"WORD SEARCH"},
   {id:"scout-signal",title:"SCOUT SIGNAL",sub:"Guess the footballer. Watch the attributes light up.",tone:"pink",tag:"ATTRIBUTE HUNT"},
   {id:"tournament-nation",title:"TOURNAMENT NATION",sub:"Name the country from a historic World Cup starting XI.",tone:"blue",tag:"INTERNATIONAL"},
   {id:"timed-quiz",title:"THE QUICK QUIZ",sub:"Fifteen questions. Ten seconds each. No VAR.",tone:"orange",tag:"TIMED QUIZ"}
@@ -1305,7 +1305,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    const foundIndex=board.words.findIndex((w,idx)=>!solved(idx)&&(w===word||w.split("").reverse().join("")===word));
    pathRef.current=[];setSelected([]);
    if(foundIndex>=0){
-     const next=[...found,foundIndex];setFound(next);setCollection(prev=>prev.includes(board.words[foundIndex])?prev:[...prev,board.words[foundIndex]]);setNotice(foundIndex===0?"SPANGRAM FOUND. BEAUTIFULLY PLAYED.":"NAME FOUND. KEEP GOING.");
+     const next=[...found,foundIndex];setFound(next);setCollection(prev=>prev.includes(board.words[foundIndex])?prev:[...prev,board.words[foundIndex]]);setNotice(foundIndex===0?"GAME WINNER! BEAUTIFULLY PLAYED.":"NAME FOUND. KEEP GOING.");
      setHintCell(null);setHintText("");
      if(next.length===9){setFinished(true);if(mode==="daily"&&boardNo===9)onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}
    }else if(isStrandsBonusWord(word,pool,board.words)){
@@ -1360,7 +1360,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    if(tier===3){const cell=board.paths[index][0];setHintCell(cell);setHintText(strandsScoutHint(word,pool,tier)+" The first letter is highlighted in the grid.");}
  };
  const currentDone=found.length===9;
- return <Frame account={account} game="strands" eyebrow="6 COLUMNS × 8 ROWS / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters on a six-wide, eight-high board. Find eight names and the full-name spangram connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setBonusWords([]);setEarnedHints(0);setUsedHints([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
+ return <Frame account={account} game="strands" eyebrow="6 COLUMNS × 8 ROWS / 10 BOARDS" title="FOOTBALL STRANDS." description="Trace footballer surnames through touching letters on a six-wide, eight-high board. Find eight names and the GAME WINNER route connecting opposite edges." number="13" mode={mode} setMode={m=>{setMode(m);setBoardNo(0);if(m==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setBonusWords([]);setEarnedHints(0);setUsedHints([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);}}>
  {done&&mode==="daily"?<Success title="TEN BOARDS CLEARED." detail="Your ten-puzzle Strands run is complete. Unlimited archive-generated practice is open." button="PRACTICE STRANDS" onAgain={()=>{setMode("practice");setPracticeSeed(String(Math.floor(Math.random()*1e12)));nextBoard();}}/>:
   <Card className="strands-game">
    <div className="strands-topline"><span>DAILY FOOTBALL PUZZLE</span><b>{mode==="daily"?"TODAY'S CHALLENGE":"UNLIMITED PRACTICE"}</b></div>
@@ -1373,12 +1373,13 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    {loading&&pool.length===0&&<div className="strands-pool-note">LOADING FOOTBALLER ARCHIVE…</div>}
    <div className={"strands-grid "+(dragging?"is-dragging":"")} onPointerDown={startPointer} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={cancelPath} onContextMenu={e=>e.preventDefault()}>
     <svg className="strands-trail" viewBox="0 0 600 800" preserveAspectRatio="none" aria-hidden="true">
-     {selected.length>1&&<polyline points={selected.map(cell=>{const row=Math.floor(cell/6),col=cell%6;return ((col+.5)/6*600)+","+((row+.5)/8*800);}).join(" ")} fill="none" stroke="currentColor" strokeWidth="17" strokeLinecap="round" strokeLinejoin="round"/>}
+     {found.map(idx=><motion.polyline key={"found-path-"+idx} className={idx===0?"strands-found-trail game-winner-trail":"strands-found-trail"} points={board.paths[idx].map(cell=>{const row=Math.floor(cell/6),col=cell%6;return ((col+.5)/6*600)+","+((row+.5)/8*800);}).join(" ")} fill="none" stroke={idx===0?"#C6ED72":"#28B9A5"} strokeWidth={idx===0?19:16} strokeLinecap="round" strokeLinejoin="round" initial={{pathLength:0,opacity:.5}} animate={{pathLength:1,opacity:1}} transition={{duration:idx===0?.95:.55,ease:"easeInOut"}}/> )}
+     {selected.length>1&&<polyline className="strands-selected-trail" points={selected.map(cell=>{const row=Math.floor(cell/6),col=cell%6;return ((col+.5)/6*600)+","+((row+.5)/8*800);}).join(" ")} fill="none" stroke="#FF765E" strokeWidth="17" strokeLinecap="round" strokeLinejoin="round"/>}
     </svg>
     {board.cells.map((letter,i)=>{
       const foundWord=found.findIndex(idx=>board.paths[idx].includes(i));const pathIndex=selected.indexOf(i);
       return <motion.button type="button" key={i} data-strands-cell={i} layout onClick={()=>tapCell(i)}
-        className={"strands-tile "+(pathIndex>=0?"selected ":"")+(hintCell===i?"hint-cell ":"")+(foundWord>=0?(foundWord===0?"spangram":"found"):"")}
+        className={"strands-tile "+(pathIndex>=0?"selected ":"")+(hintCell===i?"hint-cell ":"")+(foundWord>=0?(foundWord===0?"game-winner":"found"):"")}
         animate={{scale:pathIndex>=0?1.08:1}} transition={{type:"spring",stiffness:430,damping:26}}
         aria-label={"Row "+(Math.floor(i/6)+1)+", column "+(i%6+1)+", letter "+letter}>{letter}</motion.button>;
     })}
@@ -1392,8 +1393,8 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    {notice&&<div className={"strands-feedback "+(notice.startsWith("NOT")?"wrong":"")}>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
    {<div className="strands-scout-report"><div className="strands-scout-head"><b>THE SCOUT REPORT</b><span>{bonusWords.length} BONUS WORDS · {earnedHints}/3 HINTS EARNED</span></div><div className="strands-scout-hints"><button disabled={earnedHints<1||usedHints.includes(1)||currentDone} onClick={()=>hint(1)}><b>01 / PROFILE</b><span>{usedHints.includes(1)?"UNLOCKED · USED":earnedHints>=1?"REVEAL POSITION & NATIONALITY":"FIND 3 BONUS WORDS"}</span></button><button disabled={earnedHints<2||usedHints.includes(2)||currentDone} onClick={()=>hint(2)}><b>02 / CAREER TRAIL</b><span>{usedHints.includes(2)?"UNLOCKED · USED":earnedHints>=2?"REVEAL CLUB CAREER":"FIND 6 BONUS WORDS"}</span></button><button disabled={earnedHints<3||usedHints.includes(3)||currentDone} onClick={()=>hint(3)}><b>03 / LETTER ASSIST</b><span>{usedHints.includes(3)?"UNLOCKED · USED":earnedHints>=3?"HIGHLIGHT A LETTER":"FIND 9 BONUS WORDS"}</span></button></div>{hintText&&<div className="strands-hint"><b>SCOUT'S NOTE</b><span>{hintText}</span></div>}</div>}
    {currentDone&&<div className="strands-complete"><small>BOARD {boardNo+1} COMPLETE</small><strong>{board.spangram}</strong><p>{boardNo===9?"TEN-BOARD RUN COMPLETE.":"Every answer found. Ready for the next puzzle?"}</p><button className="strands-control primary" onClick={boardNo===9?()=>{setFinished(true);if(mode==="daily")onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}:nextBoard}>{boardNo===9?"FINISH DAILY RUN":"NEXT PUZZLE ↗"}</button></div>}
-   <div className="strands-found-panel"><div className="strands-found-heading"><b>MATCHDAY COLLECTION</b><span>{collection.length} DISCOVERED</span></div><div className="strands-found-list">{collection.length?collection.map(name=><motion.span layout initial={{opacity:0,y:8,scale:.92}} animate={{opacity:1,y:0,scale:1}} key={name} className={name===board.spangram?"spangram-tag":""}>{name===board.spangram?"★ ":"✓ "}{name}</motion.span>):<small>Your footballer collection fills as you solve each board.</small>}</div></div>
-   <div className="strands-legend"><span><i className="blue"/> FOOTBALLER SURNAME</span><span><i className="gold"/> FULL-NAME SPANGRAM</span></div>
+   <div className="strands-found-panel"><div className="strands-found-heading"><b>MATCHDAY COLLECTION</b><span>{collection.length} DISCOVERED</span></div><div className="strands-found-list">{collection.length?collection.map(name=><motion.span layout initial={{opacity:0,y:8,scale:.92}} animate={{opacity:1,y:0,scale:1}} key={name} className={name===board.spangram?"game-winner-tag":""}>{name===board.spangram?"✦ ":"✓ "}{name}</motion.span>):<small>Your footballer collection fills as you solve each board.</small>}</div></div>
+   <div className="strands-legend"><span><i className="teal"/> FOUND NAME</span><span><i className="volt"/> GAME WINNER</span></div>
    {error&&<div className="arc-feedback"><b>PLAYER ARCHIVE UNAVAILABLE</b><p>Curated football puzzles remain playable. Retry the archive to unlock more player-group themes.</p><button className="arc-quiet" onClick={retry}>RETRY ARCHIVE</button></div>}
   </Card>}
  </Frame>;
