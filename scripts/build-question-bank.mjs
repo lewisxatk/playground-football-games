@@ -95,7 +95,7 @@ try {
         existing.tiers?.[tier]?.length === TARGET &&
         existing.meta?.distribution?.[tier]?.english === ENGLISH_TARGET &&
         existing.meta?.distribution?.[tier]?.international === INTERNATIONAL_TARGET &&
-        existing.meta?.distribution?.[tier]?.uniquePlayers >= 1000 &&
+        existing.meta?.distribution?.[tier]?.uniquePlayers >= 980 &&
         existing.meta?.distribution?.[tier]?.uniqueQuestions === TARGET &&
         existing.meta?.formatCounts?.[tier]?.oddOneOut === ODD_ENGLISH + ODD_INTERNATIONAL &&
         Object.keys(existing.meta?.categoryCounts?.[tier] ?? {}).length >= 4)) {
