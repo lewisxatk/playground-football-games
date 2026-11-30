@@ -116,3 +116,19 @@ The openfootball sources primarily provide match fixtures/results and competitio
 ### Quick Quiz 2.0 gameplay
 
 Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, 75% English / 25% international and no repeated player ID in a run. Practice: 15 questions from the selected tier. The typewriter reveal takes approximately 3.5 seconds; the answer clock starts after reveal (Easy 10s, Medium 15s, Hard 25s, Extreme 30s). Base scores are 100 / 150 / 200 / 300, with a modest speed bonus. Lowball remains a separate game.
+
+
+## Quick Quiz 2.0 — mixed-format player question bank (2026-11-30)
+
+The v4 Quick Quiz bank retains the 60,711-player OpenFootballBase-Data release and creates 800 questions per tier. Each tier contains 720 conventional multiple-choice questions and 80 Odd One Out questions. The Odd One Out sets use four distinct player records and compare the archive's recorded position or nationality; all four player IDs are retained as participants so round selection can avoid reusing any player within a round. Each tier reserves 1,040 distinct player participants across its 800 questions. The daily round deliberately includes one Odd One Out question at each difficulty, while practice mixes both formats.
+
+The Odd One Out comparison is only as reliable as the source's latest squad-record nationality and position fields. It is a database-trait puzzle, not a claim about a player's preferred or historical role. The standard questions still use archive-derived career and squad fields, with the unverified-stat and incomplete-coverage caveats above.
+
+### Researched competition data sources — not yet imported into Quick Quiz
+
+The following sources are suitable candidates for a separately built, pinned competition-results bank:
+- [OpenFootball England](https://github.com/openfootball/england) and [football.json](https://github.com/openfootball/football.json): English Premier League, Championship, League One and League Two results, CC0 1.0. football.json publishes season JSON snapshots; the latest season is updated daily, while upstream Football.TXT corrections are community-maintained.
+- [OpenFootball Champions League](https://github.com/openfootball/champions-league): Champions League and Europa League match datasets, CC0 1.0.
+- [OpenFootball World Cup](https://github.com/openfootball/worldcup) and [worldcup.json](https://github.com/openfootball/worldcup.json): World Cup match results and detailed match line-ups, CC0 1.0.
+
+These sources substantiate match fixtures/results and some match-level line-up facts; they do not provide a comprehensive player transfer history, club honours/medal eligibility, manager career archive, or individual player award record. Those categories must not be generated from match scores alone. Import should pin source commits/releases, retain source IDs and licences, deduplicate matches using competition + season + date + teams, and validate scoreline/result consistency before questions are published.
