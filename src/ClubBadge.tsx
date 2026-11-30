@@ -131,11 +131,13 @@ export function CountryFlag({ name, className = "" }:{name:string;className?:str
   const aliases:Record<string,string>={
     "english":"England","scottish":"Scotland","welsh":"Wales","northern irish":"Northern Ireland",
     "united states":"USA","united states of america":"USA","american":"USA","cote d ivoire":"Ivory Coast",
-    "south korea":"South Korea","korea republic":"South Korea","czechia":"Czech Republic"
+    "south korea":"South Korea","korea republic":"South Korea","czechia":"Czech Republic",
+    "republic of ireland":"Ireland","irish":"Ireland","united kingdom":"United Kingdom","great britain":"United Kingdom"
   };
   const country=aliases[key]??name.trim();
-  const code=FLAG_CODE[country];
-  const emoji=FLAG_EMOJI[country]??"🌍";
+  const flagName=Object.keys(FLAG_CODE).find(label=>label.toLocaleLowerCase()===country.toLocaleLowerCase())??country;
+  const code=FLAG_CODE[flagName]??(flagName==="United Kingdom"?"gb":undefined);
+  const emoji=FLAG_EMOJI[flagName]??(flagName==="United Kingdom"?"🇬🇧":"🌍");
   return <span className={"pg-country-flag "+className} aria-label={"Flag of "+name} title={name}
     style={{display:"inline-flex",alignItems:"center",justifyContent:"center",flex:"0 0 auto",width:"1.65em",height:"1.1em",lineHeight:1,overflow:"hidden",verticalAlign:"middle"}}>
     {code&&!failed
