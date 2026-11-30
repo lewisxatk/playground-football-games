@@ -300,7 +300,7 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
         " SELECT cr.player_qid, " +
         " BOOL_OR(comp.level=1) AS has_premier_league_career, " +
         " BOOL_OR(comp.level BETWEEN 2 AND 4) AS has_efl_career " +
-        " FROM career cr " +
+        " FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
         " JOIN club c ON ((coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid) " +
         " OR (coalesce(trim(cr.club_link),'')<>'' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))) " +
         " JOIN competition_club cc ON cc.club=c.wikipedia_title " +
