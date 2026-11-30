@@ -600,3 +600,12 @@ At the end of every implementation update:
 - [x] Add an in-page retry action rather than requiring a full browser refresh.
 - [ ] Run typecheck and production build on this loading fix.
 - [ ] Confirm the live route loads on iPhone Safari and that slow/offline connections produce a visible retry state.
+
+## Career File 2.0 empty-pool recovery (2026-11-30)
+
+- [x] If the curated EFL/world lookup returns no verified candidates, explicitly disclose the source gap and fall back to a verified Premier League candidate instead of throwing an empty-pool error.
+- [x] Clear the loading-player state in initial-load, retry and next-player error handlers so the loader cannot remain stuck beside the error panel.
+- [ ] Run typecheck and production build for commits `d14ed282` and `f07fa99f`.
+- [ ] Confirm Cloudflare Pages deployment has completed.
+- [ ] Test /career-file-2 on iPhone Safari across Easy, Medium, Hard and Extreme, including an EFL/world fallback draw.
+- [ ] Improve the underlying verified EFL legend source; the fallback restores playability but does not increase the verified EFL profile count.
