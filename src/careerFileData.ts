@@ -45,7 +45,7 @@ async function openDb(): Promise<Archive> {
   const register = async (name: string, path: string) => {
     await db.registerFileURL(name, new URL(path, root).href, duckdb.DuckDBDataProtocol.HTTP, false);
   };
-  const tables = ["career", "stat_club", "player_profile", "birth", "national", "club", "competition_club"];
+  const tables = ["career", "stat_club", "player_profile", "birth", "national", "club", "competition", "competition_club"];
   for (const table of tables) {
     const path = manifest.tables?.[table]?.path;
     if (!path) throw new Error("The archive is missing the " + table + " table.");
@@ -176,6 +176,8 @@ export type ArchiveGamePlayer = {
   currentCountry: string;
   currentLeague: string;
   currentDivision: number | null;
+  hasEflCareer?: boolean;
+  hasPremierLeagueCareer?: boolean;
   careerSourceTitle?: string;
   careerSourceRevision?: number | null;
   statSourceTitle?: string;
@@ -294,6 +296,19 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
         " MIN(cr.start_year) AS first_year, MAX(cr.end_year) AS last_year " +
         " FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
         " GROUP BY cr.player_qid HAVING SUM(coalesce(cr.apps,0))>=10" +
+        "), english_career_rollup AS (" +
+        " SELECT cr.player_qid, " +
+        " BOOL_OR(comp.level=1) AS has_premier_league_career, " +
+        " BOOL_OR(comp.level BETWEEN 2 AND 4) AS has_efl_career " +
+        " FROM career cr " +
+        " JOIN club c ON ((coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid) " +
+        " OR (coalesce(trim(cr.club_link),'')<>'' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))) " +
+        " JOIN competition_club cc ON cc.club=c.wikipedia_title " +
+        " JOIN competition comp ON comp.code=cc.competition AND comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 " +
+        " WHERE cr.start_year IS NOT NULL " +
+        " AND try_cast(substr(cc.season,1,4) AS INTEGER)>=cr.start_year " +
+        " AND try_cast(substr(cc.season,1,4) AS INTEGER)<=coalesce(cr.end_year,try_cast(substr(cc.season,1,4) AS INTEGER)) " +
+        " GROUP BY cr.player_qid" +
         "), stat_rollup AS (" +
         " SELECT st.player_qid, COUNT(DISTINCT coalesce(nullif(st.club_qid,''),nullif(st.club_link,''),st.club)||'|'||st.season) AS seasons, " +
         " SUM(CASE WHEN st.competition_group='League' AND st.apps IS NOT NULL THEN st.apps ELSE 0 END) AS league_appearances, " +
@@ -334,12 +349,14 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
         "coalesce(pp.full_name,'') AS full_name, coalesce(pp.birth_place,'') AS birth_place, pp.height_cm, " +
         "coalesce(c.appearance_rows,0) AS appearance_rows, coalesce(c.goal_rows,0) AS goal_rows, " +
         "b.birth_date, nt.caps, nt.international_goals, " +
-        "coalesce(cl.country,'') AS current_country, coalesce(cl.league,'') AS current_league, cl.division AS current_division " +
+        "coalesce(cl.country,'') AS current_country, coalesce(cl.league,'') AS current_league, cl.division AS current_division, " +
+        "coalesce(ec.has_efl_career,false) AS has_efl_career, coalesce(ec.has_premier_league_career,false) AS has_premier_league_career " +
         "FROM career_rollup c LEFT JOIN stat_rollup st ON st.player_qid=c.player_qid " +
         "LEFT JOIN profile_rollup pp ON pp.player_qid=c.player_qid " +
         "LEFT JOIN squad_rollup sq ON sq.player_qid=c.player_qid " +
         "LEFT JOIN birth_rollup b ON b.player_qid=c.player_qid " +
         "LEFT JOIN national_rollup nt ON nt.player_qid=c.player_qid " +
+        "LEFT JOIN english_career_rollup ec ON ec.player_qid=c.player_qid " +
         "LEFT JOIN club_rollup cl ON cl.wikidata_qid=c.current_club_qid " +
         "WHERE c.appearances>=20 ORDER BY hash(c.player_qid) LIMIT ?";
       const rows = await a.query(sql, [...ids, limit]);
@@ -383,7 +400,9 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
         birthPrecision: r.birth_date ? 11 : null,
         currentCountry: String(r.current_country ?? ""),
         currentLeague: String(r.current_league ?? ""),
-        currentDivision: n(r.current_division)
+        currentDivision: n(r.current_division),
+        hasEflCareer: Boolean(r.has_efl_career),
+        hasPremierLeagueCareer: Boolean(r.has_premier_league_career)
         };
       });
     })().catch(error => {
