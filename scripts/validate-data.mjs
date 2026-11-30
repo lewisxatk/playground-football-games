@@ -113,7 +113,7 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
       assert.equal(question.format ?? "STANDARD", "STANDARD", "Unknown question format");
     }
     assert.ok(question.options.includes(question.answer), "Every question must include its answer in the options");
-    assert.equal(new Set(question.options).size, 5, "Answer options must be unique");
+    assert.equal(new Set(question.options).size, expectedOptions, "Answer options must be unique");
     assert.ok(question.explanation && question.source, "Question needs an explanation and source note");
     assert.ok(Object.hasOwn(regions, question.region), "Question has an invalid regional classification");
     regions[question.region]++;
