@@ -33,3 +33,17 @@
 .cf-v2-nationality{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:14px;color:#a7b6aa;font-size:9px;font-weight:900;letter-spacing:.12em}
 .cf-v2-nationality .pg-country-flag{font-size:21px}.cf-v2-nationality b{margin-left:auto;color:var(--i);font-size:12px;letter-spacing:0}
 @media(max-width:650px){.cf-v2-timeline{padding:15px;margin-top:16px}.cf-v2-timeline-stop{flex-basis:120px;min-width:120px}.cf-v2-timeline-head{align-items:flex-start;flex-direction:column;gap:6px}}
+
+/* Branded archive loading state — no generic green spinner */
+.cf-v2-loading{display:flex;min-height:340px;align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:38px 24px;text-align:center;background:linear-gradient(145deg,rgba(245,242,233,.075),rgba(245,242,233,.025));border:1px solid rgba(234,240,232,.24);color:var(--i)}
+.cf-v2-loader-brand{font-family:inherit;font-weight:1000;font-size:clamp(24px,5vw,34px);letter-spacing:-.075em;color:#f4f2e9;line-height:1}
+.cf-v2-loader-brand span{color:var(--g)}.cf-v2-loader-brand i{font-style:normal;font-size:10px;vertical-align:top;letter-spacing:0;margin-left:3px}
+.cf-v2-loading>b{font-size:11px;letter-spacing:.16em;color:var(--g);font-weight:900}
+.cf-v2-loading>small{font-size:9px;letter-spacing:.17em;color:#a6b7ac;font-weight:900}
+.cf-v2-loading>p{max-width:390px;margin:0;color:#aab8ae;font-size:13px;line-height:1.65}
+.cf-v2-progress{position:relative;width:min(100%,420px);height:9px;border-radius:99px;background:rgba(234,240,232,.13);border:1px solid rgba(234,240,232,.2);overflow:visible;margin:9px 0 2px}
+.cf-v2-progress>span{position:absolute;left:0;top:0;bottom:0;width:36%;border-radius:99px;background:linear-gradient(90deg,#a9dc4b,var(--g));animation:cf-v2-progress-run 2.1s ease-in-out infinite}
+.cf-v2-progress>i{position:absolute;top:50%;left:36%;font-size:23px;font-style:normal;line-height:1;transform:translate(-50%,-57%);filter:drop-shadow(0 2px 4px #0008);animation:cf-v2-ball-run 2.1s ease-in-out infinite}
+@keyframes cf-v2-progress-run{0%{left:0;width:12%}50%{left:32%;width:42%}100%{left:88%;width:12%}}
+@keyframes cf-v2-ball-run{0%{left:0%}50%{left:74%}100%{left:100%}}
+@media(prefers-reduced-motion:reduce){.cf-v2-progress>span,.cf-v2-progress>i{animation:none}.cf-v2-progress>span{left:0;width:100%}.cf-v2-progress>i{left:50%}}
