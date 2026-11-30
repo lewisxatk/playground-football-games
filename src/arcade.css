@@ -782,3 +782,211 @@
  to{left:130%;opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.arc-strands .strands-complete:before{animation:none;display:none}}
+
+
+/* FULL-PAGE GAME WORLDS
+   Each game owns the atmosphere from the top navigation to the footer.
+   Keep content surfaces readable; the world lives behind the whole page. */
+.arc-shell[class*="arc-"]{
+ position:relative;isolation:isolate;min-height:100vh;min-height:100svh;
+ background-color:var(--ap);
+ background-repeat:no-repeat;
+ background-size:cover;
+}
+.arc-shell[class*="arc-"]::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background-image:radial-gradient(ellipse at 50% 0%,#ffffff26,transparent 55%);
+}
+.arc-shell .arc-top{
+ background:color-mix(in srgb,var(--ap) 76%,transparent);
+ -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+ border-bottom-color:color-mix(in srgb,var(--ai) 22%,transparent);
+}
+.arc-shell .arc-main,.arc-shell .arc-home-main{position:relative;z-index:1}
+.arc-shell .arc-footer{
+ position:relative;z-index:1;
+ border-top-color:color-mix(in srgb,var(--ai) 24%,transparent);
+ background:color-mix(in srgb,var(--ap) 18%,transparent);
+}
+
+/* 01 / LOWBALL — warm training-ground grass and chalk tactics */
+.arc-shell.arc-lowball{
+ background-color:#d9e2bd;
+ background-image:
+  radial-gradient(ellipse at 82% 12%,#f6e9a9 0,transparent 33%),
+  repeating-linear-gradient(0deg,transparent 0 74px,#425c3020 75px,#425c3020 76px),
+  repeating-linear-gradient(90deg,transparent 0 74px,#425c3018 75px,#425c3018 76px),
+  linear-gradient(155deg,#f4e9c9 0%,#dce7c2 43%,#b5c994 100%);
+}
+.arc-shell.arc-lowball::before{background-image:radial-gradient(ellipse at 50% 38%,transparent 0 25%,#536a3720 25.2% 25.5%,transparent 25.8%),linear-gradient(120deg,#ffffff20,transparent 45%)}
+
+/* 02 / THE CLIMB — volcanic tunnel, ember glow and steep ascent */
+.arc-shell.arc-the-climb{
+ background-color:#3a211f;
+ background-image:
+  radial-gradient(ellipse at 50% 0%,#f18b654d 0,transparent 40%),
+  radial-gradient(ellipse at 0% 75%,#8b3e3540 0,transparent 42%),
+  repeating-linear-gradient(135deg,transparent 0 38px,#ffd1b10b 39px,#ffd1b10b 40px),
+  linear-gradient(160deg,#472a28 0%,#2c2024 48%,#1c2028 100%);
+}
+.arc-shell.arc-the-climb .arc-top{color:#f9e4da}
+
+/* 03 / DRAFT XI — cool tactical board, formation lines and dressing-room light */
+.arc-shell.arc-draft-xi{
+ background-color:#c4d9e9;
+ background-image:
+  radial-gradient(ellipse at 85% 10%,#ffffffc7 0,transparent 34%),
+  linear-gradient(90deg,transparent 49.8%,#315e7c18 50%,transparent 50.2%),
+  repeating-linear-gradient(0deg,transparent 0 82px,#315e7c16 83px,#315e7c16 84px),
+  linear-gradient(145deg,#e9f2f8 0%,#c9e0ee 54%,#9cbdd2 100%);
+}
+.arc-shell.arc-draft-xi::before{background-image:radial-gradient(circle at 50% 45%,transparent 0 105px,#315e7c18 106px 107px,transparent 108px)}
+
+/* 04 / CAREER FILE — archive room, aged dossier paper and ink */
+.arc-shell.arc-career-file{
+ background-color:#dfcbd1;
+ background-image:
+  radial-gradient(ellipse at 15% 5%,#fff5e9 0,transparent 37%),
+  repeating-linear-gradient(90deg,transparent 0 115px,#5a2b4310 116px,#5a2b4310 117px),
+  repeating-linear-gradient(0deg,transparent 0 115px,#5a2b430b 116px,#5a2b430b 117px),
+  linear-gradient(135deg,#f1e2df 0%,#e4cfd4 48%,#c9b5c2 100%);
+}
+.arc-shell.arc-career-file::before{background-image:linear-gradient(90deg,#ffffff1a 1px,transparent 1px),linear-gradient(#ffffff12 1px,transparent 1px);background-size:34px 34px}
+
+/* 05 / FOOTLE — clean mint word-game studio with letter-grid texture */
+.arc-shell.arc-footle{
+ background-color:#c8e6dc;
+ background-image:
+  radial-gradient(ellipse at 80% 0%,#ffffffd9 0,transparent 34%),
+  radial-gradient(ellipse at 0% 85%,#73bda65c 0,transparent 40%),
+  repeating-linear-gradient(0deg,transparent 0 54px,#174f4320 55px,#174f4320 56px),
+  repeating-linear-gradient(90deg,transparent 0 54px,#174f4318 55px,#174f4318 56px),
+  linear-gradient(145deg,#e8f5ed 0%,#c9e9dc 55%,#a5d1c3 100%);
+}
+
+/* 06 / THE CONNECTION — violet logic chamber and linked-node geometry */
+.arc-shell.arc-connections{
+ background-color:#cfc2e5;
+ background-image:
+  radial-gradient(ellipse at 50% 0%,#ffffffc9 0,transparent 37%),
+  radial-gradient(ellipse at 90% 75%,#8e72c24a 0,transparent 38%),
+  repeating-linear-gradient(45deg,transparent 0 58px,#49356d12 59px,#49356d12 60px),
+  linear-gradient(145deg,#eee8f8 0%,#d7cbea 52%,#bba9d8 100%);
+}
+
+/* 07 / FOOTBALL GRID — clubhouse green, pitch markings and floodlit corners */
+.arc-shell.arc-football-grid{
+ background-color:#c5d7b6;
+ background-image:
+  radial-gradient(ellipse at 50% 0%,#f5f7e5 0,transparent 36%),
+  linear-gradient(90deg,transparent 49.8%,#244d3020 50%,transparent 50.2%),
+  repeating-linear-gradient(0deg,transparent 0 96px,#244d3014 97px,#244d3014 98px),
+  linear-gradient(145deg,#e8efdb 0%,#cadcba 50%,#a5c092 100%);
+}
+.arc-shell.arc-football-grid::before{background-image:radial-gradient(circle at 50% 40%,transparent 0 150px,#244d3018 151px 152px,transparent 153px),linear-gradient(90deg,#ffffff16 1px,transparent 1px),linear-gradient(#ffffff16 1px,transparent 1px);background-size:auto,28px 28px,28px 28px}
+
+/* 08 / THE LADDER — golden matchday programme and ascending stat bars */
+.arc-shell.arc-ladder{
+ background-color:#ead8a9;
+ background-image:
+  radial-gradient(ellipse at 85% 0%,#fff6d9 0,transparent 35%),
+  repeating-linear-gradient(90deg,transparent 0 66px,#79551d12 67px,#79551d12 68px),
+  linear-gradient(155deg,#fff2d1 0%,#ecdba9 52%,#d7bc7d 100%);
+}
+.arc-shell.arc-ladder::before{background-image:linear-gradient(160deg,transparent 0 68%,#8c672018 68.2%,transparent 68.5%),linear-gradient(160deg,transparent 0 80%,#8c672014 80.2%,transparent 80.5%)}
+
+/* 09 / THE REVEAL — cold investigation room, blueprints and redacted clues */
+.arc-shell.arc-the-reveal{
+ background-color:#bdc9d8;
+ background-image:
+  radial-gradient(ellipse at 50% 0%,#ffffffd1 0,transparent 34%),
+  radial-gradient(ellipse at 100% 70%,#7285a74a 0,transparent 40%),
+  repeating-linear-gradient(0deg,transparent 0 42px,#273a5714 43px,#273a5714 44px),
+  repeating-linear-gradient(90deg,transparent 0 42px,#273a5710 43px,#273a5710 44px),
+  linear-gradient(145deg,#e7edf3 0%,#cbd6e2 50%,#a7b5c9 100%);
+}
+
+/* 10 / FOOTBALL 501 — darts-bar amber, scoreboard glow and target rings */
+.arc-shell.arc-football-501{
+ background-color:#e8c5a8;
+ background-image:
+  radial-gradient(ellipse at 50% 0%,#ffdfa9 0,transparent 34%),
+  radial-gradient(ellipse at 50% 100%,#9e4b2d40 0,transparent 42%),
+  repeating-linear-gradient(90deg,transparent 0 95px,#63331c12 96px,#63331c12 97px),
+  linear-gradient(155deg,#fae9d3 0%,#eac7a7 55%,#d39e7e 100%);
+}
+.arc-shell.arc-football-501::before{background-image:radial-gradient(circle at 50% 28%,transparent 0 95px,#6c3b2519 96px 97px,transparent 98px),radial-gradient(circle at 50% 28%,transparent 0 160px,#6c3b2512 161px 162px,transparent 163px)}
+
+/* 11 / THE LINK UP — rose-and-ink network lounge, connected constellations */
+.arc-shell.arc-link-up{
+ background-color:#dfc1c0;
+ background-image:
+  radial-gradient(ellipse at 15% 0%,#fff3ed 0,transparent 35%),
+  radial-gradient(ellipse at 85% 85%,#a85c6940 0,transparent 40%),
+  repeating-linear-gradient(135deg,transparent 0 70px,#572e3513 71px,#572e3513 72px),
+  linear-gradient(145deg,#f5e6e0 0%,#e5c9c8 52%,#c99eaa 100%);
+}
+
+/* 12 / MISSING XI — green team-sheet wall and training-ground chalk */
+.arc-shell.arc-missing-xi{
+ background-color:#c6d9b8;
+ background-image:
+  radial-gradient(ellipse at 80% 0%,#f7f7e7 0,transparent 35%),
+  repeating-linear-gradient(0deg,transparent 0 72px,#2e593512 73px,#2e593512 74px),
+  linear-gradient(145deg,#edf1df 0%,#d0e0c0 54%,#a8c49a 100%);
+}
+.arc-shell.arc-missing-xi::before{background-image:linear-gradient(90deg,#ffffff24 1px,transparent 1px),linear-gradient(#ffffff20 1px,transparent 1px);background-size:36px 36px}
+
+/* 13 / STRANDS — stadium night, floodlight pools and pitch geometry */
+.arc-shell.arc-strands{
+ --ap:#172638;--ai:#f5f2e9;
+ background-color:#101d2c;
+ background-image:
+  radial-gradient(ellipse at 50% -8%,#4e829f7a 0,transparent 43%),
+  radial-gradient(ellipse at 0% 42%,#28b9a52b 0,transparent 36%),
+  radial-gradient(ellipse at 100% 68%,#c6ed7220 0,transparent 34%),
+  linear-gradient(180deg,#14283b 0%,#172638 46%,#0e1a29 100%);
+}
+.arc-shell.arc-strands::before{background-image:linear-gradient(90deg,transparent 49.9%,#ffffff0b 50%,transparent 50.1%),linear-gradient(0deg,transparent 49.9%,#ffffff0b 50%,transparent 50.1%);background-size:100% 100%}
+.arc-shell.arc-strands .arc-top{background:#14283bd9;color:#f5f2e9;border-bottom-color:#ffffff20}
+.arc-shell.arc-strands .arc-footer{color:#b9c8d3;background:#101d2c80;border-top-color:#ffffff20}
+.arc-shell.arc-strands .arc-footer a{color:#f5f2e9}
+
+/* 14 / SCOUT SIGNAL — scouting lab, violet glass and data-grid glow */
+.arc-shell.arc-scout-signal{
+ background-color:#cec5e2;
+ background-image:
+  radial-gradient(ellipse at 80% 0%,#ffffffd6 0,transparent 36%),
+  radial-gradient(ellipse at 10% 72%,#8a6cc04a 0,transparent 40%),
+  repeating-linear-gradient(0deg,transparent 0 48px,#46366b14 49px,#46366b14 50px),
+  repeating-linear-gradient(90deg,transparent 0 48px,#46366b10 49px,#46366b10 50px),
+  linear-gradient(145deg,#eee8f6 0%,#d8cdea 52%,#b7a8d4 100%);
+}
+
+/* 15 / TOURNAMENT NATION — international night, cold floodlights and stadium haze */
+.arc-shell.arc-tournament-nation{
+ background-color:#a9c5d5;
+ background-image:
+  radial-gradient(ellipse at 50% -5%,#ffffffd9 0,transparent 38%),
+  radial-gradient(ellipse at 90% 60%,#4b819d36 0,transparent 40%),
+  repeating-linear-gradient(0deg,transparent 0 82px,#1c496314 83px,#1c496314 84px),
+  linear-gradient(180deg,#e1edf2 0%,#bfd5e0 50%,#8eafc2 100%);
+}
+
+/* 16 / THE QUICK QUIZ — hot broadcast studio, clock glow and ticker lines */
+.arc-shell.arc-timed-quiz{
+ background-color:#e8b99d;
+ background-image:
+  radial-gradient(ellipse at 82% 0%,#ffd89f 0,transparent 36%),
+  radial-gradient(ellipse at 0% 80%,#cf604b45 0,transparent 40%),
+  repeating-linear-gradient(0deg,transparent 0 58px,#6f342716 59px,#6f342716 60px),
+  linear-gradient(145deg,#f8e7d7 0%,#edc5aa 50%,#d9947d 100%);
+}
+
+/* Keep every game world's page chrome integrated with its atmosphere. */
+.arc-shell[class*="arc-"] .arc-top-center{color:color-mix(in srgb,var(--ai) 68%,transparent)}
+.arc-shell[class*="arc-"] .arc-streak-pill{border-color:color-mix(in srgb,var(--ai) 24%,transparent)}
+.arc-shell[class*="arc-"] .arc-footer span{color:color-mix(in srgb,var(--ai) 68%,transparent)}
+@media(prefers-reduced-motion:reduce){
+ .arc-shell[class*="arc-"]::before{background-attachment:initial}
+}
