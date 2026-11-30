@@ -315,6 +315,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
   const [unlockedClubs,setUnlockedClubs]=useState<string[]>([]);
   const [status,setStatus]=useState<"playing"|"won"|"lost">("playing");
   const [busy,setBusy]=useState(true);
+  const [loadingStage,setLoadingStage]=useState("CONNECTING TO THE PLAYER ARCHIVE");
   const [loadingPlayer,setLoadingPlayer]=useState(false);
   const [error,setError]=useState("");
   const [round,setRound]=useState(0);
@@ -334,11 +335,12 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     let selectedPool=desiredPool;
     let fallbackNotice="";
     staticPlayers.current.clear();
-    setLoadingPlayer(true);
+    setLoadingPlayer(true);setLoadingStage("SELECTING A PLAYER FILE");
     if(desiredPool==="PREMIER_LEAGUE"){
       options=deck.filter(candidate=>candidate.poolCategory==="PREMIER_LEAGUE"&&fits(candidate,selectedMode));
     }else{
       const names=desiredPool==="EFL_LEGEND"?EFL_LEGEND_NAMES:WORLD_LEGEND_NAMES;
+      setLoadingStage("SEARCHING THE LEGENDS ARCHIVE");
       setNote("Loading the curated "+(desiredPool==="EFL_LEGEND"?"EFL legends":"world legends")+" files…");
       const [archiveRows,wikidataRows]=await Promise.all([
         getArchiveGamePlayersByNames(names).catch(()=>[]),
@@ -386,12 +388,14 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     const draw=shuffleCandidates(source,Math.min(180,source.length),dailyDraw?dailySeed+":"+selectedPool:undefined);
     setNote("Picking a "+(selectedPool==="PREMIER_LEAGUE"?"Premier League":selectedPool==="EFL_LEGEND"?"EFL legend":"world legend")+" career…");
     try{
+      setLoadingStage("CHECKING CAREER RECORDS");
       const eligible=selectedPool==="PREMIER_LEAGUE"
         ?getQuizFcStatEligibleCandidates(draw)
         :draw.filter(candidate=>{const cached=staticPlayers.current.get(candidate.id);return Boolean(cached&&hasUsableSpecialCareer(makeRows(cached)));});
       const ranked=[...eligible].sort((a,b)=>b.statSeasons-a.statSeasons||a.id.localeCompare(b.id));
       let lastProblem="No player in this category had enough sourced career rows.";
       for(const choice of ranked.slice(0,36)){
+        setLoadingStage("BUILDING THE CAREER TIMELINE");
         try{
           let record=staticPlayers.current.get(choice.id)??await getQuizFcCareerPlayer(choice.id);
           if(selectedPool==="PREMIER_LEAGUE"){
@@ -421,11 +425,13 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     }finally{setLoadingPlayer(false);}
   },[dailyDone]);
   useEffect(()=>{
-    let live=true;setBusy(true);setError("");
+    let live=true;setBusy(true);setError("");setLoadingStage("CONNECTING TO THE PLAYER ARCHIVE");
     setPlayer(null);setRows([]);setOpened([]);setUnlockedClubs([]);setRevealed([]);
     setGuess("");setAttempts(0);setScore(1000);setStatus("playing");setNote("");setRound(0);
     (async()=>{
       const list=await getQuizFcCareerCandidates();
+      if(!live)return;
+      setLoadingStage("PLAYER INDEX READY · PICKING YOUR FILE");
       if(!live)return;
       staticPlayers.current.clear();
       setPool(list);
@@ -516,9 +522,14 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     </section>
     <section className="cf-game-area cf-game-area-compact">
       <div className="cf-game-heading cf-game-heading-compact"><div><span>CAREER FILE 2.0 · THE ARCHIVE EDITION</span><strong>Identify the player</strong></div><div className="cf-round-count"><small>ROUND</small><strong>{String(round||1).padStart(3,"0")}</strong></div></div>
-      {(busy||loadingPlayer)&&<div className="cf-loading"><motion.div animate={{rotate:360}} transition={{repeat:Infinity,duration:1.6,ease:"linear"}}>✳</motion.div>
-        <b>{busy?"OPENING THE PLAYER ARCHIVE":"BUILDING THE CAREER FILE"}</b><span>Preparing a random file from the career archive. Season-stat coverage is checked in batches.</span></div>}
-      {error&&<div className="cf-error"><strong>THE ARCHIVE HIT A SNAG</strong><p>{error}</p><button onClick={()=>window.location.reload()}>TRY AGAIN ↗</button></div>}
+      {(busy||loadingPlayer)&&<div className="cf-loading cf-v2-loading">
+        <div className="cf-v2-loader-brand">PLAY<span>GROUND</span><i>®</i></div>
+        <b>{loadingStage}</b>
+        <div className="cf-v2-progress" role="progressbar" aria-label="Loading player archive"><span/><i>⚽</i></div>
+        <small>LOADING YOUR NEXT CAREER FILE</small>
+        <p>We’re checking the player archive and building a verified career pathway. This can take a moment on mobile.</p>
+      </div>}
+      {error&&<div className="cf-error"><strong>THE ARCHIVE HIT A SNAG</strong><p>{error}</p><button onClick={()=>{setError("");setBusy(true);setLoadingStage("RECONNECTING TO THE PLAYER ARCHIVE");getQuizFcCareerCandidates().then(list=>{setPool(list);return newPlayer(list,mode);}).catch(e=>setError(e instanceof Error?e.message:"Could not open the player archive.")).finally(()=>setBusy(false));}}>TRY AGAIN ↗</button></div>}
       {player&&!busy&&!loadingPlayer&&<div className="cf-layout">
         <section className="cf-record">
           <div className="cf-record-head"><span>CONFIDENTIAL / FOOTBALL CAREER PATHWAY</span><span>SUBJECT: ████████</span></div>
