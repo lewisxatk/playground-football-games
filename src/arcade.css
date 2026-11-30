@@ -659,3 +659,8 @@
 .strands-scout-hints button:disabled{opacity:.58;cursor:not-allowed}
 .strands-scout-report .strands-hint{margin:10px 0 0}
 @media(max-width:560px){.strands-scout-hints{grid-template-columns:1fr}.strands-scout-hints button{min-height:54px;flex-direction:row;align-items:center}.strands-scout-hints button span{text-align:right;max-width:52%}}
+
+.strands-difficulty{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}
+.strands-difficulty button{padding:9px 4px;border:1px solid #d0ccbf;background:#f8f6ef;color:#596879;font:900 9px 'Barlow Condensed',sans-serif;letter-spacing:.1em;cursor:pointer}
+.strands-difficulty button.active{background:#172638;border-color:#172638;color:#f5f2e9}
+@media(max-width:560px){.strands-difficulty{gap:4px}.strands-difficulty button{font-size:8px;padding:9px 2px}}
