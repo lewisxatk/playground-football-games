@@ -287,8 +287,8 @@ function careerHint(p:Player):Hint[]{
  const age=ageOf(p);
  return [
   {id:"position",label:"Position",cost:60,value:positionLabel(p.position)||"Position not recorded",available:!!p.position},
-  {id:"firstInitial",label:"First-name initial",cost:45,value:firstInitial||"Initial not recorded",available:!!firstInitial},
-  {id:"surnameInitial",label:"Surname initial",cost:45,value:surnameInitial||"Initial not recorded",available:!!surnameInitial},
+  {id:"firstInitial",label:"First-name initial",cost:100,value:firstInitial||"Initial not recorded",available:!!firstInitial},
+  {id:"surnameInitial",label:"Surname initial",cost:100,value:surnameInitial||"Initial not recorded",available:!!surnameInitial},
   {id:"age",label:"Current age",cost:110,value:age?age+" years old":"Full birth date not recorded",available:!!age},
   {id:"international",label:"International caps",cost:150,value:p.caps===null?"International caps not recorded":fmt(p.caps)+(p.statsScope?" senior caps (source unverified)":" senior international caps"),available:p.caps!==null},
   {id:"nationality",label:"Nationality",cost:200,value:p.nationality||"Nationality not recorded",available:!!p.nationality}
@@ -479,7 +479,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
               const isVisible=i===0||unlockedClubs.includes(r.id);
               return <motion.tr key={r.id} className={isVisible?"":"cf-locked-row"}
                 initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{delay:Math.min(i*.025,.35)}}>
-                <td>{isVisible?<><strong>{r.club}</strong><small className="cf-pathway-years">{r.season}</small>{r.loan&&<small className="cf-loan">LOAN</small>}</>:<button type="button" className="cf-club-unlock" onClick={()=>unlockClub(r)} disabled={status!=="playing"}><strong>HIDDEN CLUB</strong><small>DATES LOCKED</small><b>UNLOCK CLUB · −100 PTS ↗</b></button>}</td>
+                <td>{isVisible?<><strong>{r.club}</strong><small className="cf-pathway-years">{r.season}</small>{r.loan&&<small className="cf-loan">LOAN</small>}</>:<button type="button" className="cf-club-unlock" onClick={()=>unlockClub(r)} disabled={status!=="playing"} aria-label="Unlock hidden club and dates for 100 points"><span className="cf-club-unlock-copy"><strong>HIDDEN CLUB</strong><small>DATES LOCKED</small></span><span className="cf-club-unlock-cost"><b>−100</b><small>PTS</small><i>↗</i></span></button>}</td>
                 <td>{isVisible?fmt(r.apps):"•••"}</td>
                 <td>{isVisible?<span className={status!=="playing"||revealed.includes("goals")||r.goals===null?"":"cf-blur"}>{fmt(r.goals)}</span>:"•••"}</td>
                 <td>{isVisible?<span className={status!=="playing"||revealed.includes("assists")||r.assists===null?"":"cf-blur"}>{fmt(r.assists)}</span>:"•••"}</td>
