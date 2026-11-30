@@ -1271,6 +1271,9 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    const tile=(event.target as HTMLElement).closest<HTMLButtonElement>("[data-strands-cell]");
    if(!tile||finished)return;
    const cell=Number(tile.dataset.strandsCell);if(!Number.isInteger(cell)||isBlocked(cell))return;
+   // Once a tap path exists, let subsequent taps extend it instead of restarting
+   // the gesture; drag selection remains available from an empty path.
+   if(pathRef.current.length>0&&!dragging){event.preventDefault();return;}
    event.preventDefault();pointerIdRef.current=event.pointerId;suppressClickRef.current=false;
    pathRef.current=[cell];setSelected([cell]);setDragging(true);setNotice("");
    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
