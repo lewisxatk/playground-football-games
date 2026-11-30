@@ -768,3 +768,17 @@
  .arc-strands .strands-complete:after{animation:none}
  .arc-strands .strands-grid button.strands-tile{transition:none}
 }
+
+.arc-strands .strands-complete:before{
+ content:"";position:absolute;z-index:0;top:-35%;bottom:-35%;left:-45%;width:22%;
+ transform:skewX(-18deg);
+ background:linear-gradient(90deg,transparent,#ffffff18,transparent);
+ animation:strandsLightSweep 1.35s ease-out .12s both;pointer-events:none
+}
+.arc-strands .strands-complete>*{position:relative;z-index:1}
+@keyframes strandsLightSweep{
+ from{left:-45%;opacity:0}
+ 18%{opacity:1}
+ to{left:130%;opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.arc-strands .strands-complete:before{animation:none;display:none}}
