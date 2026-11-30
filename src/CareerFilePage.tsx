@@ -468,7 +468,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
           <div className="cf-record-head"><span>CONFIDENTIAL / FOOTBALL CAREER PATHWAY</span><span>SUBJECT: ████████</span></div>
           <div className="cf-subject"><div><small>IDENTITY HIDDEN</small><strong>THE<br/><em>JOURNEY.</em></strong><span>ONE CLUB SHOWN · OTHERS LOCKED</span></div><div className="cf-crest-stack"><span>PG</span><span>?</span><span>90</span></div></div>
           <div className="cf-timeline-toolbar cf-pathway-toolbar">
-            <div><b>CLUB PATHWAY</b><small>FIRST CLUB VISIBLE · REST HIDDEN</small></div>
+            <div><b>CLUB PATHWAY</b><small>FIRST CLUB VISIBLE · TAP BLURRED CLUBS TO UNLOCK</small></div>
             <div className="cf-stat-unlocks">
               <button onClick={()=>revealStat("goals")} disabled={status!=="playing"||revealed.includes("goals")||!goalsAvailable}> {revealed.includes("goals")?"GOALS SHOWN ✓":goalsAvailable?"REVEAL GOALS · −100 PTS":"GOALS NOT RECORDED"}</button>
               <button onClick={()=>revealStat("assists")} disabled={status!=="playing"||revealed.includes("assists")||!assistsAvailable}> {revealed.includes("assists")?"ASSISTS SHOWN ✓":assistsAvailable?"REVEAL ASSISTS · −100 PTS":"ASSISTS NOT RECORDED"}</button>
