@@ -466,6 +466,45 @@ export async function getArchiveGamePlayersByNames(names:string[]):Promise<Archi
   return getArchiveGamePlayers(names.length,"PLAYGROUND-CAREER-FILE-SPECIAL",names);
 }
 
+/**
+ * Build a broad EFL-only candidate pool from season-by-season English league
+ * evidence, rather than relying solely on a short hand-curated name list.
+ * Tier 1 evidence is explicitly excluded; tiers 2–4 are the Championship,
+ * League One and League Two. Names are then resolved through the sourced
+ * senior-career infobox archive so no career rows or statistics are invented.
+ */
+export async function getArchiveEflGamePlayers(limit=1200):Promise<ArchiveGamePlayer[]>{
+  const archive=await careerArchive();
+  const eligible=await archive.query(
+    "WITH evidence AS ("+
+    " SELECT sq.player_qid,comp.level FROM squad sq "+
+    " JOIN competition comp ON comp.code=sq.competition "+
+    " WHERE coalesce(trim(sq.player_qid),'')<>'' AND comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 "+
+    " UNION ALL "+
+    " SELECT cr.player_qid,comp.level FROM career cr "+
+    " JOIN club c ON ((coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid) "+
+    " OR (coalesce(trim(cr.club_link),'')<>'' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))) "+
+    " JOIN competition_club cc ON cc.club=c.wikipedia_title "+
+    " JOIN competition comp ON comp.code=cc.competition "+
+    " WHERE coalesce(trim(cr.player_qid),'')<>'' AND comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 "+
+    " AND cr.start_year IS NOT NULL AND cr.end_year IS NOT NULL "+
+    " AND try_cast(substr(cc.season,1,4) AS INTEGER) BETWEEN cr.start_year AND cr.end_year"+
+    "), flags AS ("+
+    " SELECT player_qid,BOOL_OR(level=1) AS has_pl,BOOL_OR(level BETWEEN 2 AND 4) AS has_efl "+
+    " FROM evidence GROUP BY player_qid"+
+    "), names AS ("+
+    " SELECT cr.player_qid,any_value(cr.player) AS player_name FROM career cr "+
+    " JOIN flags f ON f.player_qid=cr.player_qid "+
+    " WHERE f.has_efl AND NOT f.has_pl AND length(trim(cr.player))>1 "+
+    " GROUP BY cr.player_qid"+
+    ") SELECT player_name FROM names ORDER BY hash(player_name) LIMIT ?",
+    [limit]
+  );
+  const names=Array.from(new Set(eligible.map(row=>String(row.player_name??"").trim()).filter(Boolean)));
+  if(!names.length)return [];
+  return getArchiveGamePlayers(names.length,"PLAYGROUND-EFL-HISTORICAL-POOL",names);
+}
+
 const n = (v: unknown): number | null => v == null || v === "" ? null : Number(v);
 
 
