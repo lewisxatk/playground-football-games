@@ -20,6 +20,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build:questions
       - run: npm run validate:data
+      - run: npm run validate:career-file-pools
       - run: npm run build:football-grid
       - run: npx vite build
       - run: npm run audit:football-grid

@@ -680,7 +680,11 @@ At the end of every implementation update:
 - [x] Add a repeatable GitHub Actions generator using the versioned OpenFootballBase-Data source and CC BY-SA 4.0 attribution.
 - [x] Keep EFL strictly to English competition tiers 2–4 and exclude any player with a verified Premier League tier-1 career.
 - [x] Keep world legends to non-English top-division careers with no verified English EFL/Premier League overlap.
-- [ ] Run the archive-generation workflow and verify the actual EFL/world profile counts.
-- [ ] Confirm the generated JSON commit reaches Cloudflare Pages.
+- [x] Run the archive-generation workflow: **300 EFL and 300 world profiles** generated from dated historical competition records.
+- [x] Commit the minified **2,065,109-byte** static archive to main; the client no longer scans remote Parquet data before revealing either PL or special-category players.
+- [x] Display OpenFootballBase-Data / CC BY-SA 4.0 and Wikidata / CC0 attribution in the EFL/world source note.
+- [x] Make an empty or not-yet-published static archive retryable instead of caching an empty result.
+- [x] Add a CI validator for pool counts, identity uniqueness, source flags and usable career spells.
+- [ ] Confirm the final Cloudflare Pages production deployment.
 - [ ] Re-test Career File 2.0 on a 390px mobile viewport: EFL draw, world draw, all four levels, no stuck loader, and no horizontal overflow.
 - [ ] Confirm optional shirt-number, position, shared-squad and honours enrichment completes after the player is displayed.

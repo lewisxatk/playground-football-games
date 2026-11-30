@@ -12,7 +12,8 @@
     "validate:data": "node scripts/validate-data.mjs",
     "build:questions": "node scripts/build-question-bank.mjs",
     "build:football-grid": "node scripts/build-football-grid.mjs",
-    "audit:football-grid": "node scripts/audit-football-grid.mjs"
+    "audit:football-grid": "node scripts/audit-football-grid.mjs",
+    "validate:career-file-pools": "node scripts/validate-career-file-special-pools.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",
