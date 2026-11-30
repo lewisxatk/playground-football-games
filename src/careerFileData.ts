@@ -335,19 +335,23 @@ export async function getArchiveGamePlayers(limit = 1600, seed = "PLAYGROUND-GAM
         " MIN(cr.start_year) AS first_year, MAX(cr.end_year) AS last_year " +
         " FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
         " GROUP BY cr.player_qid HAVING SUM(coalesce(cr.apps,0))>=10" +
-        "), english_career_rollup AS (" +
-        " SELECT cr.player_qid, " +
-        " BOOL_OR(comp.level=1) AS has_premier_league_career, " +
-        " BOOL_OR(comp.level BETWEEN 2 AND 4) AS has_efl_career " +
-        " FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
+        "), english_career_evidence AS (" +
+        " SELECT cr.player_qid,comp.level FROM career cr JOIN picked p ON p.player_qid=cr.player_qid " +
         " JOIN club c ON ((coalesce(trim(cr.club_qid),'')<>'' AND c.wikidata_qid=cr.club_qid) " +
         " OR (coalesce(trim(cr.club_link),'')<>'' AND lower(trim(c.wikipedia_title))=lower(trim(cr.club_link)))) " +
         " JOIN competition_club cc ON cc.club=c.wikipedia_title " +
-        " JOIN competition comp ON comp.code=cc.competition AND comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 " +
-        " WHERE cr.start_year IS NOT NULL " +
-        " AND try_cast(substr(cc.season,1,4) AS INTEGER)>=cr.start_year " +
-        " AND try_cast(substr(cc.season,1,4) AS INTEGER)<=coalesce(cr.end_year,try_cast(substr(cc.season,1,4) AS INTEGER)) " +
-        " GROUP BY cr.player_qid" +
+        " JOIN competition comp ON comp.code=cc.competition " +
+        " WHERE comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 " +
+        " AND cr.start_year IS NOT NULL AND cr.end_year IS NOT NULL " +
+        " AND try_cast(substr(cc.season,1,4) AS INTEGER) BETWEEN cr.start_year AND cr.end_year " +
+        " UNION ALL " +
+        " SELECT sq.player_qid,comp.level FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid " +
+        " JOIN competition comp ON comp.code=sq.competition " +
+        " WHERE comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4" +
+        "), english_career_rollup AS (" +
+        " SELECT player_qid,BOOL_OR(level=1) AS has_premier_league_career, " +
+        " BOOL_OR(level BETWEEN 2 AND 4) AS has_efl_career " +
+        " FROM english_career_evidence GROUP BY player_qid" +
         "), stat_rollup AS (" +
         " SELECT st.player_qid, COUNT(DISTINCT coalesce(nullif(st.club_qid,''),nullif(st.club_link,''),st.club)||'|'||st.season) AS seasons, " +
         " SUM(CASE WHEN st.competition_group='League' AND st.apps IS NOT NULL THEN st.apps ELSE 0 END) AS league_appearances, " +
