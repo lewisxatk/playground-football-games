@@ -1287,7 +1287,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    const cell=Number(tile.dataset.strandsCell);if(!Number.isInteger(cell)||isBlocked(cell))return;
    // Once a tap path exists, let subsequent taps extend it instead of restarting
    // the gesture; drag selection remains available from an empty path.
-   if(pathRef.current.length>0&&!dragging){event.preventDefault();return;}
+   if(pathRef.current.length>0&&!dragging)return;
    event.preventDefault();pointerIdRef.current=event.pointerId;suppressClickRef.current=false;
    pathRef.current=[cell];setSelected([cell]);setDragging(true);setNotice("");
    try{event.currentTarget.setPointerCapture(event.pointerId);}catch{}
@@ -1314,7 +1314,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    extendPath(cell);
  };
  const cancelPath=()=>{
-   pathRef.current=[];pointerIdRef.current=null;setSelected([]);setDragging(false);suppressClickRef.current=true;
+   pathRef.current=[];pointerIdRef.current=null;setSelected([]);setDragging(false);suppressClickRef.current=false;
  };
  const nextBoard=()=>{
    setBoardNo(v=>v+1);pathRef.current=[];pointerIdRef.current=null;setSelected([]);setFound([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setDragging(false);setFinished(false);
@@ -1359,7 +1359,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    {notice&&<div className={"strands-feedback "+(notice.startsWith("NOT")?"wrong":"")}>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
    {hintText&&<div className="strands-hint"><b>SCOUT'S NOTE</b><span>{hintText}</span></div>}
    {currentDone&&<div className="strands-complete"><small>BOARD {boardNo+1} COMPLETE</small><strong>{board.spangram}</strong><p>{boardNo===9?"TEN-BOARD RUN COMPLETE.":"Every answer found. Ready for the next puzzle?"}</p><button className="strands-control primary" onClick={boardNo===9?()=>{setFinished(true);if(mode==="daily")onDaily("strands",Math.max(0,1000-nudges*80-wrong*15));}:nextBoard}>{boardNo===9?"FINISH DAILY RUN":"NEXT PUZZLE ↗"}</button></div>}
-   <div className="strands-found-panel"><div className="strands-found-heading"><b>MATCHDAY COLLECTION</b><span>{collection.length} DISCOVERED</span></div><div className="strands-found-list">{collection.length?collection.map((name,index)=><motion.span layout initial={{opacity:0,y:8,scale:.92}} animate={{opacity:1,y:0,scale:1}} key={name} className={name===board.spangram?"spangram-tag":""}>{name===board.spangram?"★ ":"✓ "}{name}</motion.span>):<small>Your footballer collection fills as you solve each board.</small>}</div></div>
+   <div className="strands-found-panel"><div className="strands-found-heading"><b>MATCHDAY COLLECTION</b><span>{collection.length} DISCOVERED</span></div><div className="strands-found-list">{collection.length?collection.map(name=><motion.span layout initial={{opacity:0,y:8,scale:.92}} animate={{opacity:1,y:0,scale:1}} key={name} className={name===board.spangram?"spangram-tag":""}>{name===board.spangram?"★ ":"✓ "}{name}</motion.span>):<small>Your footballer collection fills as you solve each board.</small>}</div></div>
    <div className="strands-legend"><span><i className="blue"/> FOOTBALLER SURNAME</span><span><i className="gold"/> FULL-NAME SPANGRAM</span></div>
    {error&&<div className="arc-feedback"><b>PLAYER ARCHIVE UNAVAILABLE</b><p>Curated football puzzles remain playable. Retry the archive to unlock more player-group themes.</p><button className="arc-quiet" onClick={retry}>RETRY ARCHIVE</button></div>}
   </Card>}
