@@ -257,19 +257,28 @@ function hasUsableSpecialCareer(rows:Row[]):boolean{
  // Require a sourced statistic or a recorded year range; never invent a second club.
  return usable.some(row=>row.apps!==null||row.goals!==null||yearOf(row.season)!==null);
 }
-function matches(input:string,p:Player){
-  const g=clean(input);if(!g)return false;
-  const accepted=new Set([clean(p.name),clean(p.fullName),...(p.aliases??[]).map(clean)]);
+function surnameForms(value:string){
+  const bits=clean(value).split(" ").filter(Boolean);
+  if(!bits.length)return [];
   const particles=new Set(["van","von","de","del","di","da","dos","das","du","la","le","ter","den","der"]);
-  for(const name of [p.name,p.fullName,...(p.aliases??[])]){
-    const bits=clean(name).split(" ").filter(Boolean);
-    if(bits.length){
-      accepted.add(bits[bits.length-1]);
-      if(bits.length>1&&particles.has(bits[bits.length-2]))accepted.add(bits.slice(-2).join(" "));
-      if(bits.length>2&&particles.has(bits[bits.length-3]))accepted.add(bits.slice(-3).join(" "));
-    }
-  }
-  return accepted.has(g);
+  const forms=[bits[bits.length-1]];
+  if(bits.length>1&&particles.has(bits[bits.length-2]))forms.push(bits.slice(-2).join(" "));
+  if(bits.length>2&&particles.has(bits[bits.length-3]))forms.push(bits.slice(-3).join(" "));
+  return forms;
+}
+function matches(input:string,p:Player,candidateNames:string[]){
+  const g=clean(input);if(!g)return false;
+  const names=[p.name,p.fullName,...(p.aliases??[])].map(clean).filter(Boolean);
+  // Full names and explicit aliases are always safe to accept.
+  if(names.includes(g))return true;
+  // A surname is accepted only when it uniquely identifies one player in the
+  // loaded candidate pool; this prevents a different player's surname/alias
+  // from accidentally cracking the current file.
+  const targetSurnames=new Set([p.name,p.fullName,...(p.aliases??[])].flatMap(surnameForms));
+  if(!targetSurnames.has(g))return false;
+  const surnameOwners=new Set(candidateNames.filter(Boolean)
+    .filter(name=>surnameForms(name).includes(g)).map(clean));
+  return surnameOwners.size===1;
 }
 function careerHint(p:Player):Hint[]{
  const name=(p.fullName||p.name).trim().split(/\s+/).filter(Boolean);
@@ -296,6 +305,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
   const [score,setScore]=useState(1000);
   const [revealed,setRevealed]=useState<string[]>([]);
   const [opened,setOpened]=useState<string[]>([]);
+  const [unlockedClubs,setUnlockedClubs]=useState<string[]>([]);
   const [status,setStatus]=useState<"playing"|"won"|"lost">("playing");
   const [busy,setBusy]=useState(true);
   const [loadingPlayer,setLoadingPlayer]=useState(false);
@@ -375,7 +385,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
           const usable=selectedPool==="PREMIER_LEAGUE"?hasOneUsablePLRow(timeline):hasUsableSpecialCareer(timeline);
           if(!timeline.length||!usable){lastProblem="This career did not have enough usable, sourced club records.";continue;}
           seen.current.add(choice.id);persistRecentCareerIds(seen.current);
-          setPlayer(record);setRows(timeline);setRevealed([]);setOpened([]);
+          setPlayer(record);setRows(timeline);setRevealed([]);setOpened([]);setUnlockedClubs([]);
           setRound(n=>n+1);setStatus("playing");setNote(fallbackNotice);setGuess("");setAttempts(0);setScore(1000);
           return;
         }catch(problem){lastProblem=problem instanceof Error?problem.message:"Could not read this player's career file.";}
@@ -385,7 +395,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
   },[dailyDone]);
   useEffect(()=>{
     let live=true;setBusy(true);setError("");
-    setPlayer(null);setRows([]);setOpened([]);setRevealed([]);
+    setPlayer(null);setRows([]);setOpened([]);setUnlockedClubs([]);setRevealed([]);
     setGuess("");setAttempts(0);setScore(1000);setStatus("playing");setNote("");setRound(0);
     (async()=>{
       const list=await getQuizFcCareerCandidates();
@@ -398,9 +408,15 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
     return()=>{live=false;};
   },[mode,newPlayer]);
   const hints=useMemo(()=>player?careerHint(player):[],[player]);
-  const goalsAvailable=rows.some(row=>row.goals!==null);
-  const assistsAvailable=rows.some(row=>row.assists!==null);
+  const visibleRows=rows.filter((row,index)=>index===0||unlockedClubs.includes(row.id));
+  const goalsAvailable=visibleRows.some(row=>row.goals!==null);
+  const assistsAvailable=visibleRows.some(row=>row.assists!==null);
   const left=Math.max(0,10-attempts);
+  const unlockClub=(row:Row)=>{
+    if(!player||status!=="playing"||unlockedClubs.includes(row.id))return;
+    setUnlockedClubs(current=>[...current,row.id]);
+    setScore(current=>Math.max(0,current-100));
+  };
   const unlock=(hint:Hint)=>{
     if(!player||opened.includes(hint.id)||!hint.available||status!=="playing")return;
     setOpened(v=>[...v,hint.id]);setScore(v=>Math.max(0,v-hint.cost));
@@ -413,13 +429,14 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
   };
   const submit=(event:FormEvent)=>{
     event.preventDefault();if(!player||!guess.trim()||status!=="playing")return;
-    if(matches(guess,player)){setStatus("won");setNote("FILE CRACKED. Nice read.");setGuess("");if(!dailyDone)onDailyComplete?.(score);return;}
+    const candidateNames=[...pool.map(candidate=>candidate.name),...Array.from(staticPlayers.current.values()).map(candidate=>candidate.name)];
+    if(matches(guess,player,candidateNames)){setStatus("won");setNote("FILE CRACKED. Nice read.");setGuess("");if(!dailyDone)onDailyComplete?.(score);return;}
     const next=attempts+1;setAttempts(next);setScore(v=>Math.max(0,v-50));setNote("Not that one. Keep reading the file.");setGuess("");
     if(next>=10){setStatus("lost");setRevealed(["goals","assists"]);if(!dailyDone)onDailyComplete?.(0);}
   };
   const next=async()=>{
     if(!pool.length)return;
-    setPlayer(null);setRows([]);setGuess("");setAttempts(0);setScore(1000);setRevealed([]);setOpened([]);
+    setPlayer(null);setRows([]);setGuess("");setAttempts(0);setScore(1000);setRevealed([]);setOpened([]);setUnlockedClubs([]);
     setStatus("playing");setNote("");setCopied(false);setError("");
     try{await newPlayer(pool,mode);}catch(e){setError(e instanceof Error?e.message:"Could not load another player.");}
   };
@@ -458,13 +475,16 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
             </div>
           </div>
           <div className="cf-table-wrap"><table className="cf-table cf-pathway-table"><thead><tr><th>CLUB PATHWAY</th><th>APPS</th><th>GOALS</th><th>ASSISTS</th></tr></thead>
-            <tbody>{rows.map((r,i)=><motion.tr key={r.id} className={i>0?"cf-locked-row":""}
-              initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{delay:Math.min(i*.025,.35)}}>
-              <td><strong className={i>0?"cf-locked-club":""}>{i===0?r.club:"HIDDEN CLUB"}</strong><small className={"cf-pathway-years "+(i>0?"cf-locked-club":"")}>{i===0?r.season:"DATES LOCKED"}</small>{i===0&&r.loan&&<small className="cf-loan">LOAN</small>}</td>
-              <td>{i===0?fmt(r.apps):"•••"}</td>
-              <td><span className={i>0||status!=="playing"||revealed.includes("goals")||r.goals===null?"":"cf-blur"}>{fmt(r.goals)}</span></td>
-              <td><span className={i>0||status!=="playing"||revealed.includes("assists")||r.assists===null?"":"cf-blur"}>{fmt(r.assists)}</span></td>
-            </motion.tr>)}</tbody></table></div>
+            <tbody>{rows.map((r,i)=>{
+              const isVisible=i===0||unlockedClubs.includes(r.id);
+              return <motion.tr key={r.id} className={isVisible?"":"cf-locked-row"}
+                initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{delay:Math.min(i*.025,.35)}}>
+                <td>{isVisible?<><strong>{r.club}</strong><small className="cf-pathway-years">{r.season}</small>{r.loan&&<small className="cf-loan">LOAN</small>}</>:<button type="button" className="cf-club-unlock" onClick={()=>unlockClub(r)} disabled={status!=="playing"}><strong>HIDDEN CLUB</strong><small>DATES LOCKED</small><b>UNLOCK CLUB · −100 PTS ↗</b></button>}</td>
+                <td>{isVisible?fmt(r.apps):"•••"}</td>
+                <td>{isVisible?<span className={status!=="playing"||revealed.includes("goals")||r.goals===null?"":"cf-blur"}>{fmt(r.goals)}</span>:"•••"}</td>
+                <td>{isVisible?<span className={status!=="playing"||revealed.includes("assists")||r.assists===null?"":"cf-blur"}>{fmt(r.assists)}</span>:"•••"}</td>
+              </motion.tr>;
+            })}</tbody></table></div>
           <div className="cf-record-foot"><span>{player.statsScope?.startsWith("Wikidata")?"APPS / GOALS / ASSISTS: NOT IN WIKIDATA CAREER RECORD":player.statsScope?"APPS / GOALS: WIKIPEDIA CLUB-SPELL TOTALS · UNVERIFIED":"APPS / GOALS / ASSISTS: PREMIER LEAGUE LEAGUE TOTALS"}</span><span>— = NOT RECORDED</span></div>
           <div className="cf-source-note">{player.statsScope?.startsWith("Wikidata")?"This career pathway uses Wikidata club-membership records. Club affiliations and dates may be incomplete; appearances, goals and assists are not provided by this source.":player.statsScope?"EFL and world-legend appearances and goals are sourced from Wikipedia senior-career club-spell infoboxes. These figures are unverified and are not directly comparable with Premier League league-only statistics. Assists are not included for these files until complete, comparable data is available.":"Premier League league appearances, goals and assists (1992/93 onward). Cup, European and EFL figures are excluded. Club dates are first and last recorded PL seasons, not exact transfer dates; gaps remain unrecorded. Missing figures remain unrecorded."} <a href={player.wikipediaUrl} target="_blank" rel="noreferrer">OPEN PLAYER IDENTITY ↗</a></div>
         </section>
