@@ -616,8 +616,10 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
           <section className="cf-side-panel cf-guess-panel"><span className="cf-side-kicker">MAKE YOUR CALL</span><label htmlFor="cf-guess">WHO IS THE PLAYER?</label>
             <form onSubmit={submit} className="cf-answer-form"><input id="cf-guess" type="text" autoFocus value={guess} onChange={e=>setGuess(e.target.value)}
                 onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing){event.preventDefault();event.currentTarget.form?.requestSubmit();}}}
-                placeholder="Full name or surname…" disabled={status!=="playing"} autoComplete="off" enterKeyHint="go" aria-label="Enter the player's full name or surname"/>
-              <button type="submit" disabled={!guess.trim()||status!=="playing"}>LOCK IT IN ↗</button></form>
+                placeholder="Full name or surname…" disabled={status!=="playing"} autoComplete="off" enterKeyHint="go" aria-label="Enter the player's full name or surname"
+                style={{background:"#f3f5ed",color:"#14201d",caretColor:"#14201d",WebkitTextFillColor:"#14201d",opacity:1}}/>
+              <button type="submit" disabled={!guess.trim()||status!=="playing"}
+                style={{background:guess.trim()&&status==="playing"?"#d5ff67":"#64746a",color:guess.trim()&&status==="playing"?"#14201d":"#f3f5ed",opacity:1}}>LOCK IT IN ↗</button></form>
             <div className="cf-guess-rules"><span>10 GUESSES</span><span>−50 PTS / WRONG ANSWER</span></div>
             {note&&<motion.p className={"cf-message "+(status==="won"?"correct":"")} role="status" aria-live="polite" aria-atomic="true" initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>{note}</motion.p>}
             {status!=="playing"&&<div ref={outcomeRef} className={"cf-outcome "+status} role="status" aria-live="polite"><span>{status==="won"?"CORRECT ANSWER · FILE CRACKED":"CASE CLOSED"}</span><strong>{player.name}</strong>
