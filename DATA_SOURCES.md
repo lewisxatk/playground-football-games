@@ -115,20 +115,23 @@ The openfootball sources primarily provide match fixtures/results and competitio
 
 ### Quick Quiz 2.0 gameplay
 
-Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, 75% English / 25% international and no repeated player ID in a run. Practice: 15 questions from the selected tier. The typewriter reveal takes approximately 3.5 seconds; the answer clock starts after reveal (Easy 10s, Medium 15s, Hard 25s, Extreme 30s). Base scores are 100 / 150 / 200 / 300, with a modest speed bonus. Lowball remains a separate game.
+Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, 75% English football / 25% international and no repeated player or match participant in a run. It includes one Odd One Out question at each difficulty. Practice: 15 mixed-format questions from the selected tier. The typewriter reveal takes approximately 3.5 seconds; the answer clock starts after reveal (Easy 10s, Medium 15s, Hard 25s, Extreme 30s). Base scores are 100 / 150 / 200 / 300, with a modest speed bonus. Lowball remains a separate game.
 
 
 ## Quick Quiz 2.0 — mixed-format player question bank (2026-11-30)
 
-The v4 Quick Quiz bank retains the 60,711-player OpenFootballBase-Data release and creates 800 questions per tier. Each tier contains 740 conventional multiple-choice questions and 60 Odd One Out questions. The Odd One Out sets use four distinct player records and compare the archive's recorded position or nationality; all four player IDs are retained as participants so round selection can avoid reusing any player within a round. Each tier reserves 980 distinct player participants across its 800 questions. The daily round deliberately includes one Odd One Out question at each difficulty, while practice mixes both formats.
+The v4 Quick Quiz bank retains the 60,711-player OpenFootballBase-Data release with 800 player-derived questions per tier, plus 300 pinned competition-result questions per tier (1,100 total per tier). Each tier contains 740 conventional multiple-choice questions and 60 Odd One Out questions. The Odd One Out sets use four distinct player records and compare the archive's recorded position or nationality; all four player IDs are retained as participants so round selection can avoid reusing any player within a round. Each tier reserves 980 distinct player participants across its 800 questions. The daily round deliberately includes one Odd One Out question at each difficulty, while practice mixes both formats.
 
 The Odd One Out comparison is only as reliable as the source's latest squad-record nationality and position fields. It is a database-trait puzzle, not a claim about a player's preferred or historical role. The standard questions still use archive-derived career and squad fields, with the unverified-stat and incomplete-coverage caveats above.
 
-### Researched competition data sources — not yet imported into Quick Quiz
+### Imported competition-results bank
 
-The following sources are suitable candidates for a separately built, pinned competition-results bank:
-- [OpenFootball England](https://github.com/openfootball/england) and [football.json](https://github.com/openfootball/football.json): English Premier League, Championship, League One and League Two results, CC0 1.0. football.json publishes season JSON snapshots; the latest season is updated daily, while upstream Football.TXT corrections are community-maintained.
-- [OpenFootball Champions League](https://github.com/openfootball/champions-league): Champions League and Europa League match datasets, CC0 1.0.
-- [OpenFootball World Cup](https://github.com/openfootball/worldcup) and [worldcup.json](https://github.com/openfootball/worldcup.json): World Cup match results and detailed match line-ups, CC0 1.0.
+Quick Quiz now includes a second, independently validated competition-results pool alongside the player archive: 1,200 questions total, 300 per difficulty (225 Premier League results and 75 World Cup results per tier). The pool uses 1,200 unique match records across tiers; each match is used once. The result question is either the winning side (when the full-time score is not level) or the exact full-time score. Draws are never treated as wins.
 
-These sources substantiate match fixtures/results and some match-level line-up facts; they do not provide a comprehensive player transfer history, club honours/medal eligibility, manager career archive, or individual player award record. Those categories must not be generated from match scores alone. Import should pin source commits/releases, retain source IDs and licences, deduplicate matches using competition + season + date + teams, and validate scoreline/result consistency before questions are published.
+Pinned sources:
+- [OpenFootball football.json](https://github.com/openfootball/football.json), CC0 1.0, commit `e6744429ee395bc86f247348c6184bb08d4eb361`: Premier League seasons 2010/11, 2014/15, 2018/19 and 2024/25.
+- [OpenFootball worldcup.json](https://github.com/openfootball/worldcup.json), CC0 1.0, commit `516d3825c3bd23fdc298c4014e84bde78f2d4965`: World Cup tournaments 1982, 1986, 1990, 1994, 1998, 2002, 2006, 2010, 2014, 2018 and 2022.
+
+The compiled static pool is stored in `public/data/competition-quiz-bank.json`; the build step checks source metadata, unique match IDs, answer inclusion, five distinct options, 75/25 regional balance and source notes before merging it into the runtime question bank. The build does not depend on live upstream requests, so a temporary source outage cannot break a deployment.
+
+These sources substantiate match fixtures/results, not a comprehensive player transfer history, club honours/medal eligibility, manager career archive, or individual player award record. Those categories remain excluded until fact-level sources and their reuse terms are verified; match results must not be used to infer them.
