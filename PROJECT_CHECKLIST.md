@@ -630,7 +630,10 @@ At the end of every implementation update:
 - [x] Load the OpenFootballBase competition metadata alongside career, club and competition-club tables.
 - [x] Classify a player's English career from dated club spells intersecting historical competition seasons, supplemented by direct squad membership.
 - [x] Apply the same classification to Wikidata P54 career records before considering them for the EFL pool.
+- [x] Allow a single sourced club spell with recorded dates to qualify as a one-club legend file.
+- [x] Require evidence of a non-English league career before treating an unclassified Wikidata player as an international/world legend.
 - [x] Keep Premier League and EFL evidence separate: Premier League level 1; EFL levels 2–4.
+- [x] Fix honours hint line breaks so multiple awards render as separate readable lines.
 - [x] Keep all special-pool statistics honest: Wikidata-only appearance, goal and assist values remain unavailable.
 - [ ] Confirm CI typecheck and production build pass on the final historical-classification commit.
 - [ ] Measure the live playable EFL-only profile count and inspect sample profiles (Bialkowski, Keogh, Flint, Trundle, Grigg and others).
