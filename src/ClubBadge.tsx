@@ -142,7 +142,7 @@ export function CountryFlag({ name, className = "" }:{name:string;className?:str
   return <span className={"pg-country-flag "+className} aria-label={"Flag of "+name} title={name}
     style={{display:"inline-flex",alignItems:"center",justifyContent:"center",flex:"0 0 auto",width:"1.65em",height:"1.1em",lineHeight:1,overflow:"hidden",verticalAlign:"middle"}}>
     {code&&!failed
-      ? <img src={`https://flagcdn.io/flags/4x3/${code}.svg`} alt={name+" flag"} loading="eager" decoding="async"
+      ? <img src={`https://flagcdn.com/${code}.svg`} alt={name+" flag"} loading="eager" decoding="async"
           style={{display:"block",width:"100%",height:"100%",objectFit:"cover",border:"1px solid rgba(120,135,120,.45)",borderRadius:2}}
           onError={()=>setFailed(true)}/>
       : <span aria-hidden="true">{emoji}</span>}
