@@ -106,13 +106,32 @@ export function ClubBadge({ name, country, size = 34, className = "" }: {
   </span>;
 }
 
-const FLAG: Record<string,string> = {
+const FLAG_EMOJI: Record<string,string> = {
   "Argentina":"🇦🇷","Australia":"🇦🇺","Belgium":"🇧🇪","Brazil":"🇧🇷","Cameroon":"🇨🇲","Croatia":"🇭🇷",
-  "Denmark":"🇩🇰","Egypt":"🇪🇬","England":"🏴","France":"🇫🇷","Germany":"🇩🇪","Ghana":"🇬🇭","Ireland":"🇮🇪","Wales":"🏴","Northern Ireland":"🏴","Jamaica":"🇯🇲","South Africa":"🇿🇦","Austria":"🇦🇹","Turkey":"🇹🇷","Canada":"🇨🇦","Colombia":"🇨🇴","Chile":"🇨🇱","Paraguay":"🇵🇾","Peru":"🇵🇪","Ecuador":"🇪🇨","Greece":"🇬🇷","Slovenia":"🇸🇮","Slovakia":"🇸🇰","Ukraine":"🇺🇦","Romania":"🇷🇴","Bulgaria":"🇧🇬","Hungary":"🇭🇺","Czech Republic":"🇨🇿","Israel":"🇮🇱","Morocco":"🇲🇦","Algeria":"🇩🇿","Tunisia":"🇹🇳","Mali":"🇲🇱","Guinea":"🇬🇳","Gambia":"🇬🇲",
+  "Denmark":"🇩🇰","Egypt":"🇪🇬","France":"🇫🇷","Germany":"🇩🇪","Ghana":"🇬🇭","Ireland":"🇮🇪","Jamaica":"🇯🇲","South Africa":"🇿🇦","Austria":"🇦🇹","Turkey":"🇹🇷","Canada":"🇨🇦","Colombia":"🇨🇴","Chile":"🇨🇱","Paraguay":"🇵🇾","Peru":"🇵🇪","Ecuador":"🇪🇨","Greece":"🇬🇷","Slovenia":"🇸🇮","Slovakia":"🇸🇰","Ukraine":"🇺🇦","Romania":"🇷🇴","Bulgaria":"🇧🇬","Hungary":"🇭🇺","Czech Republic":"🇨🇿","Israel":"🇮🇱","Morocco":"🇲🇦","Algeria":"🇩🇿","Tunisia":"🇹🇳","Mali":"🇲🇱","Guinea":"🇬🇳","Gambia":"🇬🇲",
   "Ivory Coast":"🇨🇮","Italy":"🇮🇹","Japan":"🇯🇵","Mexico":"🇲🇽","Netherlands":"🇳🇱","Nigeria":"🇳🇬",
-  "Norway":"🇳🇴","Poland":"🇵🇱","Portugal":"🇵🇹","Scotland":"🏴","Senegal":"🇸🇳","Serbia":"🇷🇸",
+  "Norway":"🇳🇴","Poland":"🇵🇱","Portugal":"🇵🇹","Senegal":"🇸🇳","Serbia":"🇷🇸",
   "South Korea":"🇰🇷","Spain":"🇪🇸","Sweden":"🇸🇪","Switzerland":"🇨🇭","Uruguay":"🇺🇾","USA":"🇺🇸"
 };
+const FLAG_CODE: Record<string,string> = {
+  "Argentina":"ar","Australia":"au","Belgium":"be","Brazil":"br","Cameroon":"cm","Croatia":"hr",
+  "Denmark":"dk","Egypt":"eg","England":"gb-eng","France":"fr","Germany":"de","Ghana":"gh","Ireland":"ie",
+  "Wales":"gb-wls","Scotland":"gb-sct","Northern Ireland":"gb-nir","Jamaica":"jm","South Africa":"za",
+  "Austria":"at","Turkey":"tr","Canada":"ca","Colombia":"co","Chile":"cl","Paraguay":"py","Peru":"pe",
+  "Ecuador":"ec","Greece":"gr","Slovenia":"si","Slovakia":"sk","Ukraine":"ua","Romania":"ro","Bulgaria":"bg",
+  "Hungary":"hu","Czech Republic":"cz","Israel":"il","Morocco":"ma","Algeria":"dz","Tunisia":"tn","Mali":"ml",
+  "Guinea":"gn","Gambia":"gm","Ivory Coast":"ci","Italy":"it","Japan":"jp","Mexico":"mx","Netherlands":"nl",
+  "Nigeria":"ng","Norway":"no","Poland":"pl","Portugal":"pt","Senegal":"sn","Serbia":"rs","South Korea":"kr",
+  "Spain":"es","Sweden":"se","Switzerland":"ch","Uruguay":"uy","USA":"us"
+};
 export function CountryFlag({ name, className = "" }:{name:string;className?:string}) {
-  return <span className={"pg-country-flag "+className} aria-label={name} title={name}>{FLAG[name] ?? "🌍"}</span>;
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>setFailed(false),[name]);
+  const code=FLAG_CODE[name];
+  const emoji=FLAG_EMOJI[name]??"🌍";
+  return <span className={"pg-country-flag "+className} aria-label={"Flag of "+name} title={name}>
+    {code&&!failed
+      ? <img src={`https://flagcdn.io/flags/4x3/${code}.svg`} alt={name+" flag"} loading="eager" decoding="async" onError={()=>setFailed(true)}/>
+      : <span aria-hidden="true">{emoji}</span>}
+  </span>;
 }
