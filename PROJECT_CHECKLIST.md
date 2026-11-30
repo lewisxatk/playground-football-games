@@ -685,6 +685,6 @@ At the end of every implementation update:
 - [x] Display OpenFootballBase-Data / CC BY-SA 4.0 and Wikidata / CC0 attribution in the EFL/world source note.
 - [x] Make an empty or not-yet-published static archive retryable instead of caching an empty result.
 - [x] Add a CI validator for pool counts, identity uniqueness, source flags and usable career spells.
-- [ ] Confirm the final Cloudflare Pages production deployment.
+- [x] Confirm the Cloudflare Pages production deployment completed successfully on commit `9230a601`.
 - [ ] Re-test Career File 2.0 on a 390px mobile viewport: EFL draw, world draw, all four levels, no stuck loader, and no horizontal overflow.
 - [ ] Confirm optional shirt-number, position, shared-squad and honours enrichment completes after the player is displayed.
