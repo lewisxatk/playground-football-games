@@ -1,49 +1,52 @@
 # Quick Quiz 2.0 — build and recovery checklist
 
-Branch: quick-quiz-2.0
-Backup: main (unchanged)
-Scope: Quick Quiz only. Lowball is a separate crowd-prediction game and must not be modified.
+Branch: quick-quiz-2.0  
+Backup: main (unchanged)  
+Pull request: #6 — https://github.com/lewisxatk/playground-football-games/pull/6  
+Scope: Quick Quiz only. Lowball remains a separate crowd-prediction game and is not modified.
 
-- [x] Inspect current Quick Quiz implementation, question-bank runtime and builder.
-- [x] Preserve Lowball as a separate game and mechanic.
-- [x] Create isolated feature branch from main.
-- [x] Define daily round: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme).
-- [x] Define practice: 15 questions at selected tier.
-- [x] Define question reveal: approximately 3.5 seconds.
-- [x] Define answer windows: Easy 10s, Medium 15s, Hard 25s, Extreme 30s.
-- [x] Define base scoring: 100 / 150 / 200 / 300 with a modest speed bonus.
-- [x] Keep the 75/25 English/international target.
-- [x] Upgrade bank schema to version 3 and require category counts.
-- [x] Change bank generation to at most one question per player ID per tier.
-- [x] Add runtime checks for 800 questions, 980 distinct player participants, category diversity, unique IDs and unique options.
-- [x] Add 60 Odd One Out questions per tier, using four distinct player records and position/nationality comparisons.
-- [x] Make daily challenge include one Odd One Out question at each difficulty; practice can draw both formats.
-- [x] Update schema/runtime/data validation for mixed four-option and five-option question formats.
-- [x] Document current source caveats and external dataset research.
-- [x] Run full 61-shard question-bank generation: all four tiers built with 800 questions and 800 distinct player IDs each.
-- [x] TypeScript typecheck passed on first CI run.
-- [ ] Run uninterrupted CI for schema v4 and inspect the question-bank generation results.
-- [ ] Confirm the generated bank contains 80 valid Odd One Out questions per tier and no participant reuse within each tier; confirm competition bank contains 1,200 unique matches.
-- [ ] Run production build and inspect final branch diff.
-- [ ] Complete mobile gameplay QA for daily and practice rounds.
-- [ ] Future expansion: import CC0 English/EFL and competition results from openfootball with pinned release/commit and dedupe by canonical fact keys.
-- [ ] Future expansion: add separately licensed World Cup/Euros/club competition results with attribution.
-- [ ] Future expansion: add player honours/transfers/managers only from sources that substantiate those facts.
-- [x] Future gameplay: add Odd One Out using structured player position/nationality fields and participant-level deduplication.
-- [x] Import 1,200 pinned CC0 Premier League, Champions League, Euros and World Cup match-result questions (300 per tier, 225/75 split, 1,200 unique matches).
-- [ ] Add honours, transfers and manager questions only after acquiring sources that substantiate those facts and preserve provenance.
+## Completed
 
+- [x] Audit the existing Quick Quiz, question-bank runtime, generator and CI.
+- [x] Keep Lowball separate from the knowledge quiz.
+- [x] Preserve main as the untouched backup branch.
+- [x] Daily challenge: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme).
+- [x] Daily challenge includes exactly one Odd One Out question at each difficulty; the other 13 are standard multiple-choice.
+- [x] Practice: 15 mixed-format questions at the selected tier.
+- [x] Typewriter reveal: approximately 3.5 seconds before the answer timer starts.
+- [x] Answer windows: Easy 10s, Medium 15s, Hard 25s, Extreme 30s.
+- [x] Scoring: 100 / 150 / 200 / 300 base points plus a modest speed bonus.
+- [x] Player bank schema v4: 800 player-derived questions per tier (740 standard + 60 Odd One Out).
+- [x] Player bank regional balance: 600 English-classified / 200 international-classified per tier.
+- [x] Player-level deduplication: 980 distinct player participants per tier; Odd One Out stores all four participant IDs.
+- [x] Odd One Out uses source-record position or nationality, four player options and a verifiable explanation.
+- [x] Competition bank: 300 questions per tier, 225 English / 75 international, 1,200 unique match records across all four tiers.
+- [x] English coverage per tier: 125 Premier League, 50 Championship, 25 League One, 25 League Two.
+- [x] International coverage per tier: 25 Champions League, 25 European Championship (Euros), 25 World Cup.
+- [x] Pin source commits and licences; keep the compiled competition bank local and reproducible rather than downloading at build time.
+- [x] Daily and practice selection deduplicates player and match participants within each round.
+- [x] Runtime and data validation check bank versions, counts, options, categories, source notes, regional splits and unique participant/match IDs.
+- [x] Full CI run 46526980928 passed: typecheck, player bank build, competition bank build, data validation, Career File pool validation, Football Grid build, production Vite build and Football Grid audit.
 
-## Current execution checkpoint — 2026-11-30
+## Pending release checks
 
-- Current implementation schema: question bank v4.
-- Current gameplay: 17-question daily (5/5/5/2) with one Odd One Out question in each tier; remaining daily questions are standard four-option multiple choice.
-- Practice: 15 questions from the selected tier, drawn from both standard and Odd One Out formats.
-- Reveal: approximately 3.5 seconds; answer windows Easy 10s, Medium 15s, Hard 25s, Extreme 30s.
-- Each tier target: 800 question records (720 standard + 80 Odd One Out), 600 English-classified + 200 international-classified question records, and 1,040 distinct player participants. The four options in Odd One Out correspond to four distinct source player records.
-- Important classification caveat: "English" is based on source club country/league metadata, not nationality.
-- CI runs 46524086980 and 46524189481 were cancelled by newer branch commits before the full pipeline completed. They are not passes. A fresh uninterrupted run is required after this checkpoint.
-- Do not merge or deploy until the full pipeline passes, inspect the generated JSON artifact and review mobile gameplay.
+- [ ] Wait for the latest Cloudflare Pages preview deployment to finish building.
+- [ ] Confirm the preview loads and the generated question-bank asset is served.
+- [ ] Test daily and practice flows on iPhone and desktop: reveal timing, timers, answer selection, scoring, explanations and round completion.
+- [ ] Confirm daily completion/streak saving still works with the mixed question formats.
+- [ ] Mark PR #6 ready, merge to main, and verify the production deployment before calling the feature live.
 
+## Explicit source limitations
 
-Competition match results are now included in both daily and practice question selection. They are separately sourced, pinned to upstream CC0 commits, and runtime/data validation checks enforce 300 distinct matches per difficulty tier. The source bank is 1,200 match questions; the player archive remains 800 records per tier, including 80 Odd One Out.
+- [x] Imported pinned CC0 result data for Premier League, Championship, League One, League Two, Champions League, Euros and World Cup.
+- [ ] Do not add player honours, individual medal eligibility, transfers or manager-career questions until reliable fact-level sources and reuse terms are verified. Do not infer these facts from match results or incomplete player records.
+
+## Current checkpoint — 2026-11-30
+
+- Player-derived bank: 800 questions per tier.
+- Competition-results bank: 300 questions per tier.
+- Combined selectable pool: 1,100 questions per tier (4,400 total).
+- Standard questions have five answer options; Odd One Out has four player options.
+- Latest full CI: success (run 46526980928).
+- Latest Cloudflare preview for branch commit 4906efae674fc32742c6432ea1d8051a732255b5: https://8a48c3b6.playground-football-games.pages.dev — build stage was active at the last check.
+- Production remains unchanged until the preview checks pass and PR #6 is merged.
