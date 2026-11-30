@@ -17,7 +17,7 @@ export type Player = {
   teams: string[]; wikipediaUrl: string; aliases?: string[];
   careerApps?: number | null; careerGoals?: number | null;
   careerAppsComplete?: boolean; careerGoalsComplete?: boolean; statsScope?: string;
-  hasEflCareer?: boolean; hasPremierLeagueCareer?: boolean;
+  hasEflCareer?: boolean; hasPremierLeagueCareer?: boolean; hasNonEnglishCareer?: boolean;
 };
 export type Transfer = { year: string; from: string; to: string; fee: string; league: string };
 
@@ -202,26 +202,28 @@ async function addHistoricalEnglishLeagueFlags(players:Player[]):Promise<Player[
     "WITH picked(player_qid) AS (VALUES "+playerValues+"), "+
     "dated_spells AS ("+spellCte+"), "+
     "evidence AS ("+
-    " SELECT sq.player_qid,comp.level FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid "+
+    " SELECT sq.player_qid,comp.level,comp.country_code FROM squad sq JOIN picked p ON p.player_qid=sq.player_qid "+
     " JOIN competition comp ON comp.code=sq.competition "+
-    " WHERE comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 "+
+    " WHERE comp.level BETWEEN 1 AND 4 "+
     " UNION ALL "+
-    " SELECT ds.player_qid,comp.level FROM dated_spells ds "+
+    " SELECT ds.player_qid,comp.level,comp.country_code FROM dated_spells ds "+
     " JOIN club c ON c.wikidata_qid=ds.club_qid "+
     " JOIN competition_club cc ON cc.club=c.wikipedia_title "+
     " JOIN competition comp ON comp.code=cc.competition "+
-    " WHERE comp.country_code='ENG' AND comp.level BETWEEN 1 AND 4 "+
+    " WHERE comp.level BETWEEN 1 AND 4 "+
     " AND try_cast(substr(cc.season,1,4) AS INTEGER) BETWEEN ds.start_year AND ds.end_year"+
     ") "+
-    "SELECT player_qid,BOOL_OR(level=1) AS has_premier_league_career,"+
-    "BOOL_OR(level BETWEEN 2 AND 4) AS has_efl_career FROM evidence GROUP BY player_qid";
+    "SELECT player_qid,BOOL_OR(country_code='ENG' AND level=1) AS has_premier_league_career,"+
+    "BOOL_OR(country_code='ENG' AND level BETWEEN 2 AND 4) AS has_efl_career,"+
+    "BOOL_OR(country_code<>'ENG') AS has_non_english_career FROM evidence GROUP BY player_qid";
   const params=[...ids,...spells.flatMap(spell=>[spell.playerId,spell.clubQid,spell.start,spell.end])];
   const rows=await (await careerArchive()).query(sql,params);
   const flags=new Map(rows.map(row=>[String(row.player_qid),{
     hasEflCareer:Boolean(row.has_efl_career),
-    hasPremierLeagueCareer:Boolean(row.has_premier_league_career)
+    hasPremierLeagueCareer:Boolean(row.has_premier_league_career),
+    hasNonEnglishCareer:Boolean(row.has_non_english_career)
   }]));
-  return players.map(player=>({...player,...(flags.get(player.id)??{hasEflCareer:false,hasPremierLeagueCareer:false})}));
+  return players.map(player=>({...player,...(flags.get(player.id)??{hasEflCareer:false,hasPremierLeagueCareer:false,hasNonEnglishCareer:false})}));
 }
 
 /** Fallback career path for curated legends missing from the OpenFootballBase infobox export. */
