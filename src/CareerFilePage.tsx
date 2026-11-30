@@ -273,7 +273,7 @@ function surnameForms(value:string){
   if(bits.length>2&&particles.has(bits[bits.length-3]))forms.push(bits.slice(-3).join(" "));
   return forms;
 }
-function matches(input:string,p:Player,candidateNames:string[]){
+function matches(input:string,p:Player){
   const g=clean(input);if(!g)return false;
   const names=[p.name,p.fullName,...(p.aliases??[])].map(clean).filter(Boolean);
   // Full names and explicit aliases are always safe to accept.
@@ -453,8 +453,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
   };
   const submit=(event:FormEvent)=>{
     event.preventDefault();if(!player||!guess.trim()||status!=="playing")return;
-    const candidateNames=[...pool.map(candidate=>candidate.name),...Array.from(staticPlayers.current.values()).map(candidate=>candidate.name)];
-    if(matches(guess,player,candidateNames)){setStatus("won");setNote("FILE CRACKED. Nice read.");setGuess("");if(!dailyDone)onDailyComplete?.(score);return;}
+    if(matches(guess,player)){setStatus("won");setNote("FILE CRACKED. Nice read.");setGuess("");if(!dailyDone)onDailyComplete?.(score);return;}
     const next=attempts+1;setAttempts(next);setScore(v=>Math.max(0,v-50));setNote("Not that one. Keep reading the file.");setGuess("");
     if(next>=10){setStatus("lost");setRevealed(["goals","assists"]);if(!dailyDone)onDailyComplete?.(0);}
   };
