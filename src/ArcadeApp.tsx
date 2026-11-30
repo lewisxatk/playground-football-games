@@ -1163,7 +1163,7 @@ function strandsTheme(label:string){
  if(label.startsWith("LEAGUE / "))return label.slice(9).toUpperCase()+" PLAYERS";
  return "FOOTBALLER CONNECTIONS";
 }
-function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS_PACKS[number]|null{
+function makeDynamicStrandsPack(players:GamePlayer[],seed:number,difficulty:"EASY"|"MEDIUM"|"HARD"|"EXTREME"="MEDIUM"):typeof STRANDS_PACKS[number]|null{
  const groups:{label:string;members:GamePlayer[]}[]=[];
  const addGroup=(label:string,items:GamePlayer[])=>{
    const unique=[...new Map(items.map(p=>[p.archiveId,p])).values()];
@@ -1209,7 +1209,9 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number):typeof STRANDS
  const orderedGroups=shuffle(groups,seed);
  for(let groupIndex=0;groupIndex<orderedGroups.length;groupIndex++){
    const group=orderedGroups[groupIndex];
-   const orderedMembers=shuffle(group.members,seed+groupIndex*31);
+   const familiarity=(p:GamePlayer)=>{const bigClubs=["Liverpool","Manchester United","Manchester City","Arsenal","Chelsea","Tottenham","Barcelona","Real Madrid","Bayern Munich","Juventus","AC Milan","Inter"];return (p.clubs.some(c=>bigClubs.includes(c))?2:0)+(p.nationality==="England"?1:0)+(p.active?1:0)+(p.clubs.length>=4?1:0);};
+   const rankedMembers=[...group.members].sort((a,b)=>difficulty==="EASY"?familiarity(b)-familiarity(a):difficulty==="MEDIUM"?0:familiarity(a)-familiarity(b));
+   const orderedMembers=shuffle(rankedMembers,seed+groupIndex*31);
    for(const anchor of orderedMembers){
      const spangram=anchor.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
      if(spangram.length!==13&&spangram.length!==14)continue;
@@ -1268,7 +1270,7 @@ function makeStrandsBoard(pack:typeof STRANDS_PACKS[number],seed:number){
  return {cells,paths,words,spangram:pack.spangram};
 }
 function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
- const [mode,setMode]=useMode();const [boardNo,setBoardNo]=useState(0);const [selected,setSelected]=useState<number[]>([]);
+ const [mode,setMode]=useMode();const [boardNo,setBoardNo]=useState(0);const [selected,setSelected]=useState<number[]>([]);const [strandsDifficulty,setStrandsDifficulty]=useState<"EASY"|"MEDIUM"|"HARD"|"EXTREME">("MEDIUM");
  const pathRef=useRef<number[]>([]);const [dragging,setDragging]=useState(false);const pointerIdRef=useRef<number|null>(null);const suppressClickRef=useRef(false);
  const [found,setFound]=useState<number[]>([]);const [bonusWords,setBonusWords]=useState<string[]>([]);const [earnedHints,setEarnedHints]=useState(0);const [usedHints,setUsedHints]=useState<number[]>([]);const [collection,setCollection]=useState<string[]>(()=>{try{const saved=JSON.parse(localStorage.getItem(STRANDS_COLLECTION_KEY)||"[]");return Array.isArray(saved)?saved.filter((x):x is string=>typeof x==="string"):[];}catch{return [];}});const [wrong,setWrong]=useState(0);const [nudges,setNudges]=useState(0);const [hintText,setHintText]=useState("");const [hintCell,setHintCell]=useState<number|null>(null);
  const [finished,setFinished]=useState(false);const [notice,setNotice]=useState("");const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));const done=account.daily[utcDay()]?.strands!==undefined;
@@ -1277,7 +1279,7 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
  const boardSeed=hashSeed(seed);
  const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const pool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer),[archivePlayers]);
- const dynamicPack=useMemo(()=>pool.length>=30?makeDynamicStrandsPack(pool,boardSeed):null,[pool,boardSeed]);
+ const dynamicPack=useMemo(()=>pool.length>=30?makeDynamicStrandsPack(pool,boardSeed,strandsDifficulty):null,[pool,boardSeed,strandsDifficulty]);
  const staticOrder=useMemo(()=>shuffle(STRANDS_PACKS,hashSeed("STRANDS:"+utcDay())),[]);
  const staticPack=mode==="daily"?staticOrder[boardNo%staticOrder.length]:STRANDS_PACKS[boardSeed%STRANDS_PACKS.length];
  const pack=dynamicPack??{...staticPack,theme:"FOOTBALLER SURNAME MIX"};
@@ -1362,7 +1364,8 @@ function StrandsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    <div className="strands-progress-head"><b>DAILY RUN</b><span>{boardNo+1} OF 10 BOARDS</span></div>
    <div className="strands-progress">{Array.from({length:10},(_,i)=><span key={i} className={i<boardNo?"complete":i===boardNo?"current":""}/>)}</div>
    <div className="arc-game-meta"><span>BOARD {String(boardNo+1).padStart(2,"0")}</span><b>{found.length}/9 ANSWERS FOUND</b></div>
-   <div className="strands-theme"><small>THE FOOTBALL CONNECTION</small><strong>{pack.theme}</strong><span>{dynamicPack?"All nine answers come from the same verified player group.":"Curated footballer-name practice board. Player-group themes load when the archive is available."}</span></div>
+   <div className="strands-difficulty" aria-label="Puzzle difficulty">{(["EASY","MEDIUM","HARD","EXTREME"] as const).map(level=><button key={level} className={strandsDifficulty===level?"active":""} onClick={()=>{setStrandsDifficulty(level);setBoardNo(0);setFound([]);setBonusWords([]);setEarnedHints(0);setUsedHints([]);setWrong(0);setNudges(0);setHintText("");setHintCell(null);setNotice("");setFinished(false);}}>{level}</button>)}</div>
+   <div className="strands-theme"><small>THE FOOTBALL CONNECTION / {strandsDifficulty} FILE</small><strong>{pack.theme}</strong><span>{dynamicPack?"A themed group drawn from the verified player archive. Difficulty prioritises more familiar or more specialist career profiles.":"Curated footballer-name practice board. Player-group themes load when the archive is available."}</span></div>
    {loading&&pool.length===0&&<div className="strands-pool-note">LOADING FOOTBALLER ARCHIVE…</div>}
    <div className={"strands-grid "+(dragging?"is-dragging":"")} onPointerDown={startPointer} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={cancelPath} onContextMenu={e=>e.preventDefault()}>
     <svg className="strands-trail" viewBox="0 0 600 800" preserveAspectRatio="none" aria-hidden="true">
