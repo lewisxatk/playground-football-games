@@ -6,6 +6,7 @@ export type QuizQuestion = {
   tier: QuizTier;
   playerId: string;
   playerIds?: string[];
+  participantIds?: string[];
   format?: "STANDARD" | "ODD_ONE_OUT";
   region: "ENGLISH" | "INTERNATIONAL";
   category: string;
@@ -26,11 +27,14 @@ export type QuestionBank = {
     targetPerTier: number;
     distribution: Record<QuizTier, { english: number; international: number; total: number; uniquePlayers: number; uniqueQuestions: number }>;
     formatCounts: Record<QuizTier, { standard: number; oddOneOut: number }>;
+    competitionCounts: Record<QuizTier, { english: number; international: number; total: number; uniqueMatches: number }>;
+    competitionSources?: Record<string, unknown>;
     categoryCounts: Record<QuizTier, Record<string, number>>;
     regionalRule: string;
     note: string;
   };
   tiers: Record<QuizTier, QuizQuestion[]>;
+  competitions: Record<QuizTier, QuizQuestion[]>;
 };
 
 let bankPromise: Promise<QuestionBank> | null = null;
@@ -43,7 +47,7 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
       const bank = await response.json() as QuestionBank;
       const tiers: QuizTier[] = ["EASY", "MEDIUM", "HARD", "EXTREME"];
       if (bank.version !== 4 || bank.source !== "OpenFootballBase-Data" ||
-          !bank.meta || bank.meta.targetPerTier < 500 || !bank.tiers || !bank.meta.categoryCounts || !bank.meta.formatCounts ||
+          !bank.meta || bank.meta.targetPerTier < 500 || !bank.tiers || !bank.competitions || !bank.meta.categoryCounts || !bank.meta.formatCounts || !bank.meta.competitionCounts ||
           tiers.some(tier => {
             const questions = bank.tiers[tier];
             const distribution = bank.meta?.distribution?.[tier];
@@ -68,6 +72,22 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
                 !question.options.includes(question.answer) ||
                 new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size !== question.options.length);
           })) throw new Error("Question bank integrity failure: require 800 questions, 980 distinct player participants, 60 Odd One Out questions and 75/25 coverage.");
+      const competitionValid = tiers.every(tier => {
+        const questions = bank.competitions?.[tier] ?? [];
+        const counts = bank.meta?.competitionCounts?.[tier];
+        const matchIds = new Set(questions.map(question => question.playerId));
+        const participants = new Set(questions.flatMap(question => question.participantIds?.length ? question.participantIds : [question.playerId]));
+        return questions.length === 300 && matchIds.size === 300 && participants.size === 300 &&
+          counts?.english === 225 && counts?.international === 75 && counts?.total === 300 && counts?.uniqueMatches === 300 &&
+          questions.every(question => question.format === "STANDARD" && question.options?.length === 5 &&
+            new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size === 5 &&
+            question.options.includes(question.answer) && question.category &&
+            question.source?.includes("CC0 1.0") && question.explanation && question.participantIds?.length === 1);
+      });
+      const allCompetitionIds = tiers.flatMap(tier => (bank.competitions?.[tier] ?? []).map(question => question.playerId));
+      if (!competitionValid || new Set(allCompetitionIds).size !== 1200) {
+        throw new Error("Competition bank integrity failure: require 300 unique match questions per tier, 75/25 English/World Cup coverage and 1,200 non-repeating matches.");
+      }
       return bank;
     }).catch(error => { bankPromise = null; throw error; });
   }
@@ -109,14 +129,14 @@ function shuffle<T>(items: T[], seed: number): T[] {
 
 /** Select a round from the pre-generated tier, keeping player identities unique within the round. */
 export function makeQuestionRound(bank: QuestionBank, tier: QuizTier, seed: number, count = 15): QuizQuestion[] {
-  const questions = bank.tiers[tier] ?? [];
+  const questions = [...(bank.tiers[tier] ?? []), ...(bank.competitions?.[tier] ?? [])];
   const englishCount = Math.round(count * 0.75);
   const internationalCount = count - englishCount;
   const selectedIds = new Set<string>();
   const chooseRegion = (region: QuizQuestion["region"], needed: number, salt: number) => {
     const result: QuizQuestion[] = [];
     for (const question of shuffle(questions.filter(item => item.region === region), seed + salt)) {
-      const participants = question.playerIds?.length ? question.playerIds : [question.playerId];
+      const participants = question.participantIds?.length ? question.participantIds : question.playerIds?.length ? question.playerIds : [question.playerId];
       if (participants.some(id => selectedIds.has(id))) continue;
       participants.forEach(id => selectedIds.add(id));
       result.push(question);
