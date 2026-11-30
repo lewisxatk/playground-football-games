@@ -477,7 +477,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
       ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (squad listing, appearance not confirmed)"
       : item.kind==="CLUB_TITLE"
         ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (club honour, individual medal not confirmed)"
-        : item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail).join("\\n");
+        : item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail).join("\n");
     const notable=["cristiano ronaldo","lionel messi","wayne rooney","zlatan ibrahimovic","thierry henry","david beckham","ronaldinho","zinedine zidane","kaka","luis suarez","sergio ramos","xavi","andres iniesta","andrea pirlo","steven gerrard","frank lampard","didier drogba","samuel eto'o","neymar","karim benzema","gareth bale","paul scholes","ryan giggs","rio ferdinand","carlos tevez"];
     const teammate=enrichment.teammates.find(item=>notable.includes(item.name.toLocaleLowerCase()))??enrichment.teammates.find(item=>item.name&&item.club&&item.season);
     return [...base,
