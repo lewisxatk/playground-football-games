@@ -569,3 +569,22 @@ At the end of every implementation update:
 - [~] GitHub Actions build, TypeScript, catalogue generation and audit must pass on the new commits before this correction is marked build-verified.
 - [ ] Complete manual desktop and iPhone Safari acceptance across all six grid variants, including sequential answers after several cells are already filled, hints, duplicate-player prevention, score, share and practice rotation.
 - [ ] Confirm the resulting production deployment after CI passes.
+
+
+## Career File 2.0 — separate upgrade track (2026-11-30)
+
+- [x] Preserve the original /career-file route and CareerFilePage.tsx as v1 backup.
+- [x] Create a separate /career-file-2 route, CareerFile2Page.tsx, independent recent-player history and daily score key.
+- [x] Add the 2.0 game to the site game directory and menu.
+- [x] Build a distinct dark archive-room visual theme.
+- [x] Add club crests to revealed career pathway rows and a responsive visual career timeline.
+- [x] Add nationality flag display where player nationality exists.
+- [x] Add season-specific shirt-number clue from squad records.
+- [x] Add position clue based on the most frequently recorded squad position across available seasons.
+- [x] Add shared-squad clue, labelled as squad overlap rather than confirmed match appearance.
+- [x] Add honours clue from Ballon d'Or ranking and national-title squad records, with explicit evidence wording.
+- [x] Keep unavailable enrichment clues hidden; no points are deducted for missing data.
+- [ ] Build/typecheck latest commit and run browser/device gameplay QA.
+- [ ] Verify optional award and national_title tables exist in deployed manifest; if absent, add them to archive export.
+- [ ] Check sample players across PL, EFL and international profiles for correct shirt, honours and shared-squad clues.
+- [ ] Confirm Cloudflare production deployment and manually test /career-file-2 on iPhone.
