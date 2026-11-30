@@ -12,6 +12,7 @@ import { useQuestionBank, makeQuestionRound, type QuizTier, type QuizQuestion, t
 import { getWorldCupLineups } from "./tournamentNationData";
 import type { ArchiveGamePlayer, ArchiveCareerSpell, ArchiveGameStat } from "./careerFileData";
 import CareerFilePage from "./CareerFilePage";
+import CareerFile2Page from "./CareerFile2Page";
 import { getCareerClubsAtYear } from "./careerFileData";
 import {
   STRANDS_THEME_LIBRARY, isStrandsBonusWord, strandsScoutHint,
@@ -45,6 +46,7 @@ const GAME_LINKS = [
   {id:"the-climb",title:"THE CLIMB",sub:"Five questions. Three lives.",tone:"orange",tag:"SURVIVAL"},
   {id:"draft-xi",title:"DRAFT XI",sub:"Build an XI inside the game budget.",tone:"blue",tag:"SQUAD BUILDER"},
   {id:"career-file",title:"CAREER FILE",sub:"Follow a Premier League career. Find the player.",tone:"pink",tag:"MYSTERY"},
+  {id:"career-file-2",title:"CAREER FILE 2.0",sub:"The upgraded global player archive.",tone:"lime",tag:"NEW ARCHIVE"},
   {id:"footle",title:"FOOTLE",sub:"A footballer surname in six tries.",tone:"lime",tag:"WORD GAME"},
   {id:"connections",title:"THE CONNECTION",sub:"Four groups. Sixteen names.",tone:"violet",tag:"PUZZLE"},
   {id:"football-grid",title:"FOOTBALL GRID",sub:"Sixteen squares. Sixteen football answers.",tone:"blue",tag:"GRID"},
@@ -1674,6 +1676,7 @@ export function ArcadeApp(){
   "the-climb":<ClimbPage account={account} onDaily={onDaily}/>,
   "draft-xi":<DraftPage account={account} onDaily={onDaily}/>,
   "career-file":<CareerFilePage dailyDone={account.daily[utcDay()]?.["career-file"]!==undefined} onDailyComplete={score=>onDaily("career-file",score)}/>,
+  "career-file-2":<CareerFile2Page dailyDone={account.daily[utcDay()]?.["career-file-2"]!==undefined} onDailyComplete={score=>onDaily("career-file-2",score)}/>,
   "footle":<FootlePage account={account} onDaily={onDaily}/>,
   "connections":<ConnectionsPage account={account} onDaily={onDaily}/>,
   "football-grid":<GridPage account={account} onDaily={onDaily}/>,
