@@ -16,9 +16,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      # Fail fast on TypeScript before the slower full-archive grid generation.
+      - run: npm run typecheck
       - run: npm run build:questions
       - run: npm run validate:data
       - run: npm run build:football-grid
-      - run: npm run typecheck
       - run: npx vite build
       - run: npm run audit:football-grid
