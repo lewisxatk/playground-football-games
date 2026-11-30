@@ -47,3 +47,372 @@
 @keyframes cf-v2-progress-run{0%{left:0;width:12%}50%{left:32%;width:42%}100%{left:88%;width:12%}}
 @keyframes cf-v2-ball-run{0%{left:0%}50%{left:74%}100%{left:100%}}
 @media(prefers-reduced-motion:reduce){.cf-v2-progress>span,.cf-v2-progress>i{animation:none}.cf-v2-progress>span{left:0;width:100%}.cf-v2-progress>i{left:50%}}
+
+
+/* ==========================================================
+   ARCHIVE EDITION — contrast and mobile readability repair
+   The compact legacy stylesheet assigns paper backgrounds to
+   .cf-scorecard/.cf-record/.cf-guess-panel. Override those
+   actual rendered selectors so the dark archive palette stays
+   consistent and all foreground/background pairs are legible.
+   ========================================================== */
+.cf-page{
+  color:#f3f5ed;
+  color-scheme:dark;
+}
+.cf-page .cf-game-area-compact,
+.cf-page .cf-mode-area{
+  background:transparent!important;
+}
+.cf-page .cf-game-heading-compact>div:first-child>span{
+  color:#b7c4b8!important;
+}
+.cf-page .cf-game-heading-compact>div:first-child>strong{
+  color:#f3f5ed!important;
+}
+.cf-page .cf-round-count{
+  border-right-color:#ff795e;
+}
+.cf-page .cf-round-count small,
+.cf-page .cf-round-count span{
+  color:#c1cbc1!important;
+}
+.cf-page .cf-round-count strong{
+  color:#d5ff67!important;
+}
+
+/* Score, answer form and intelligence panels */
+.cf-page .cf-scorecard,
+.cf-page .cf-guess-panel,
+.cf-page .cf-hints{
+  background:linear-gradient(145deg,rgba(34,52,49,.98),rgba(19,32,31,.98))!important;
+  color:#f3f5ed!important;
+  border:1px solid rgba(234,240,232,.36)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.22);
+}
+.cf-page .cf-scorecard small{
+  color:#c2cec3!important;
+  font-size:9px!important;
+  letter-spacing:.13em;
+}
+.cf-page .cf-scorecard strong{
+  color:#f3f5ed!important;
+  font-size:clamp(27px,5vw,36px)!important;
+  font-variant-numeric:tabular-nums;
+}
+.cf-page .cf-scorecard strong i{
+  color:#d5ff67!important;
+}
+.cf-page .cf-score-track{
+  background:rgba(255,255,255,.16)!important;
+  border:1px solid rgba(255,255,255,.2);
+}
+.cf-page .cf-score-track i{
+  background:linear-gradient(90deg,#a7d94d,#d5ff67)!important;
+}
+.cf-page .cf-guess-panel .cf-side-kicker,
+.cf-page .cf-hint-head .cf-side-kicker{
+  color:#d5ff67!important;
+}
+.cf-page .cf-guess-panel label{
+  color:#f3f5ed!important;
+}
+.cf-page .cf-guess-panel form{
+  border:1px solid rgba(234,240,232,.72)!important;
+  background:#f3f5ed!important;
+}
+.cf-page .cf-guess-panel form input{
+  background:#f3f5ed!important;
+  color:#14201d!important;
+  caret-color:#14201d;
+}
+.cf-page .cf-guess-panel form input::placeholder{
+  color:#59675f!important;
+  opacity:1;
+}
+.cf-page .cf-guess-panel form button{
+  background:#d5ff67!important;
+  color:#14201d!important;
+  border-left:1px solid #9dbd43!important;
+  font-weight:1000!important;
+}
+.cf-page .cf-guess-panel form button:disabled{
+  background:#b9c99a!important;
+  color:#33402c!important;
+  opacity:1!important;
+}
+.cf-page .cf-guess-rules{
+  color:#d0d9d0!important;
+}
+.cf-page .cf-message{
+  color:#e2ff9b!important;
+}
+
+/* Career pathway card: dark surface, strong table contrast */
+.cf-page .cf-record{
+  background:linear-gradient(155deg,#1d302e,#142321)!important;
+  color:#f3f5ed!important;
+  border:1px solid rgba(234,240,232,.38)!important;
+  box-shadow:0 14px 32px rgba(0,0,0,.25)!important;
+}
+.cf-page .cf-pathway-toolbar{
+  background:#263c37!important;
+  color:#f3f5ed!important;
+  border:1px solid rgba(234,240,232,.18);
+}
+.cf-page .cf-pathway-toolbar>div:first-child b{
+  color:#f3f5ed!important;
+}
+.cf-page .cf-pathway-toolbar>div:first-child small{
+  color:#c0cec2!important;
+}
+.cf-page .cf-stat-unlocks button{
+  min-height:40px;
+  background:#d5ff67!important;
+  color:#15211c!important;
+  border:1px solid #d5ff67!important;
+  font-weight:1000!important;
+}
+.cf-page .cf-stat-unlocks button:nth-child(2){
+  background:#b9e7a0!important;
+  border-color:#b9e7a0!important;
+}
+.cf-page .cf-stat-unlocks button:disabled{
+  background:#40534a!important;
+  color:#f0f5e9!important;
+  border-color:#718477!important;
+  opacity:1!important;
+}
+.cf-page .cf-table-wrap{
+  background:#172927!important;
+  border:1px solid rgba(234,240,232,.2)!important;
+  border-radius:2px;
+}
+.cf-page .cf-pathway-table{
+  color:#f3f5ed!important;
+  background:#172927!important;
+}
+.cf-page .cf-pathway-table thead,
+.cf-page .cf-pathway-table thead tr,
+.cf-page .cf-pathway-table th{
+  background:#d5ff67!important;
+  color:#14201d!important;
+  border-color:#a7c94f!important;
+  font-weight:1000!important;
+}
+.cf-page .cf-pathway-table tbody tr,
+.cf-page .cf-pathway-table tbody tr:nth-child(even),
+.cf-page .cf-pathway-table tbody tr.unblurred{
+  background:#203633!important;
+}
+.cf-page .cf-pathway-table tbody tr:nth-child(even){
+  background:#263e39!important;
+}
+.cf-page .cf-pathway-table tbody tr.cf-locked-row,
+.cf-page .cf-pathway-table tbody tr.cf-locked-row td{
+  background:#30443e!important;
+}
+.cf-page .cf-pathway-table td{
+  color:#f3f5ed!important;
+  border-bottom:1px solid rgba(234,240,232,.2)!important;
+}
+.cf-page .cf-pathway-table td strong{
+  color:#f3f5ed!important;
+}
+.cf-page .cf-pathway-years{
+  color:#c1d0c4!important;
+}
+.cf-page .cf-pathway-table td .cf-club-unlock{
+  background:#344b43!important;
+  border:1px solid #8da28f!important;
+  border-left:4px solid #d5ff67!important;
+  color:#f5f7ef!important;
+}
+.cf-page .cf-club-unlock-copy strong{
+  color:#f5f7ef!important;
+  filter:blur(3px);
+}
+.cf-page .cf-club-unlock-copy small{
+  color:#d4dfd4!important;
+  filter:blur(2px);
+}
+.cf-page .cf-club-unlock-cost{
+  background:#d5ff67!important;
+  color:#14201d!important;
+  border-color:#d5ff67!important;
+}
+.cf-page .cf-pathway-table .cf-blur{
+  color:#f3f5ed!important;
+  filter:blur(5px);
+}
+
+/* Timeline, honours and secondary information */
+.cf-page .cf-v2-timeline{
+  background:rgba(8,18,18,.32)!important;
+  border:1px solid rgba(234,240,232,.24)!important;
+}
+.cf-page .cf-v2-timeline-head{
+  color:#d5ff67!important;
+}
+.cf-page .cf-v2-timeline-head small{
+  color:#c5d0c6!important;
+}
+.cf-page .cf-v2-timeline-stop strong{
+  color:#f3f5ed!important;
+}
+.cf-page .cf-v2-timeline-stop small{
+  color:#c5d0c6!important;
+}
+.cf-page .cf-v2-nationality{
+  color:#c5d0c6!important;
+}
+.cf-page .cf-v2-nationality b{
+  color:#f3f5ed!important;
+}
+.cf-page .cf-hint-head{
+  border-color:rgba(234,240,232,.25)!important;
+}
+.cf-page .cf-hint-head>span:last-child{
+  color:#c5d0c6!important;
+}
+.cf-page .cf-hint-row{
+  border-color:rgba(234,240,232,.22)!important;
+}
+.cf-page .cf-hint-row b{
+  color:#f3f5ed!important;
+}
+.cf-page .cf-hint-row p{
+  color:#d5ff67!important;
+}
+.cf-page .cf-hint-row button{
+  background:rgba(213,255,103,.12)!important;
+  color:#e4ffad!important;
+  border:1px solid rgba(213,255,103,.7)!important;
+}
+.cf-page .cf-hint-row button:disabled{
+  background:#40534a!important;
+  color:#d5ded4!important;
+  border-color:#718477!important;
+  opacity:1!important;
+}
+.cf-page .cf-side-actions button{
+  background:#d5ff67!important;
+  color:#14201d!important;
+}
+.cf-page .cf-side-actions span{
+  color:#c4d0c5!important;
+}
+.cf-page .cf-error{
+  background:#4a2926!important;
+  color:#fff0e9!important;
+  border:1px solid #ffb4a3!important;
+}
+.cf-page .cf-error p{
+  color:#fff0e9!important;
+}
+.cf-page .cf-error button{
+  background:#d5ff67!important;
+  color:#14201d!important;
+}
+.cf-page .cf-footer{
+  color:#c4d0c5!important;
+}
+.cf-page .cf-footer a{
+  color:#d5ff67!important;
+}
+
+/* Mobile: prevent tiny controls and keep the full game readable */
+@media(max-width:620px){
+  .cf-page .cf-layout{
+    width:100%;
+    max-width:100%;
+    gap:11px!important;
+  }
+  .cf-page .cf-scorecard,
+  .cf-page .cf-guess-panel,
+  .cf-page .cf-record,
+  .cf-page .cf-hints{
+    border-radius:3px;
+  }
+  .cf-page .cf-scorecard{
+    padding:13px 14px!important;
+    gap:8px 12px;
+  }
+  .cf-page .cf-scorecard strong{
+    font-size:29px!important;
+  }
+  .cf-page .cf-guess-panel{
+    padding:15px!important;
+  }
+  .cf-page .cf-guess-panel form{
+    grid-template-columns:minmax(0,1fr) minmax(112px,auto);
+    min-height:56px;
+  }
+  .cf-page .cf-guess-panel form input{
+    font-size:16px!important;
+    padding:12px 11px!important;
+  }
+  .cf-page .cf-guess-panel form button{
+    padding:0 10px!important;
+    font-size:9px!important;
+    letter-spacing:.01em;
+  }
+  .cf-page .cf-record{
+    padding:12px!important;
+  }
+  .cf-page .cf-pathway-toolbar{
+    padding:12px!important;
+  }
+  .cf-page .cf-pathway-toolbar>div:first-child{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  .cf-page .cf-pathway-toolbar>div:first-child small{
+    font-size:8px!important;
+    line-height:1.4;
+  }
+  .cf-page .cf-stat-unlocks{
+    gap:7px;
+  }
+  .cf-page .cf-stat-unlocks button{
+    min-height:44px;
+    font-size:8px!important;
+    line-height:1.25;
+  }
+  .cf-page .cf-pathway-table th{
+    font-size:8px!important;
+    padding:11px 6px!important;
+  }
+  .cf-page .cf-pathway-table td{
+    padding:10px 5px!important;
+    font-size:10px!important;
+  }
+  .cf-page .cf-pathway-table th:first-child,
+  .cf-page .cf-pathway-table td:first-child{
+    width:46%;
+  }
+  .cf-page .cf-v2-clubline .pg-club-badge{
+    width:30px!important;
+    height:30px!important;
+  }
+  .cf-page .cf-pathway-table td:first-child strong{
+    font-size:10px!important;
+  }
+  .cf-page .cf-v2-timeline{
+    padding:14px!important;
+  }
+  .cf-page .cf-v2-timeline-stop{
+    flex-basis:116px;
+    min-width:116px;
+  }
+  .cf-page .cf-side-actions{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .cf-page .cf-side-actions button{
+    min-height:44px;
+    padding:12px 15px;
+  }
+}
