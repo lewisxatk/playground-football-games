@@ -32,3 +32,15 @@ Scope: Quick Quiz only. Lowball is a separate crowd-prediction game and must not
 - [x] Future gameplay: add Odd One Out using structured player position/nationality fields and participant-level deduplication.
 - [x] Import 1,200 pinned CC0 Premier League, Champions League, Euros and World Cup match-result questions (300 per tier, 225/75 split, 1,200 unique matches).
 - [ ] Add honours, transfers and manager questions only after acquiring sources that substantiate those facts and preserve provenance.
+
+
+## Current execution checkpoint — 2026-11-30
+
+- Current implementation schema: question bank v4.
+- Current gameplay: 17-question daily (5/5/5/2) with one Odd One Out question in each tier; remaining daily questions are standard four-option multiple choice.
+- Practice: 15 questions from the selected tier, drawn from both standard and Odd One Out formats.
+- Reveal: approximately 3.5 seconds; answer windows Easy 10s, Medium 15s, Hard 25s, Extreme 30s.
+- Each tier target: 800 question records (720 standard + 80 Odd One Out), 600 English-classified + 200 international-classified question records, and 1,040 distinct player participants. The four options in Odd One Out correspond to four distinct source player records.
+- Important classification caveat: "English" is based on source club country/league metadata, not nationality.
+- CI runs 46524086980 and 46524189481 were cancelled by newer branch commits before the full pipeline completed. They are not passes. A fresh uninterrupted run is required after this checkpoint.
+- Do not merge or deploy until the full pipeline passes, inspect the generated JSON artifact and review mobile gameplay.
