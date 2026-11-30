@@ -53,8 +53,7 @@ function archivePlayerToCareerFile(raw:ArchiveGamePlayer):Player{
    wikipediaUrl:article?"https://en.wikipedia.org/wiki/"+encodeURIComponent(article.replace(/ /g,"_")):raw.id.startsWith("Q")?"https://www.wikidata.org/wiki/"+raw.id:"",
    statsScope:"Wikipedia senior-career club-spell totals (unverified; may include more than league appearances)",
    hasEflCareer:raw.hasEflCareer,
-   hasPremierLeagueCareer:raw.hasPremierLeagueCareer,
-   hasNonEnglishCareer:raw.hasNonEnglishCareer
+   hasPremierLeagueCareer:raw.hasPremierLeagueCareer
  };
 }
 function wikidataPlayerCandidate(player:Player,poolCategory:PlayerPoolCategory):Candidate{
