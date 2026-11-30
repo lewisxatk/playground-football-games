@@ -5,6 +5,8 @@ export type QuizQuestion = {
   id: string;
   tier: QuizTier;
   playerId: string;
+  playerIds?: string[];
+  format?: "STANDARD" | "ODD_ONE_OUT";
   region: "ENGLISH" | "INTERNATIONAL";
   category: string;
   question: string;
@@ -39,27 +41,32 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
       if (!response.ok) throw new Error("The curated question bank is unavailable (" + response.status + ").");
       const bank = await response.json() as QuestionBank;
       const tiers: QuizTier[] = ["EASY", "MEDIUM", "HARD", "EXTREME"];
-      if (bank.version !== 3 || bank.source !== "OpenFootballBase-Data" ||
+      if (bank.version !== 4 || bank.source !== "OpenFootballBase-Data" ||
           !bank.meta || bank.meta.targetPerTier < 500 || !bank.tiers || !bank.meta.categoryCounts ||
           tiers.some(tier => {
             const questions = bank.tiers[tier];
             const distribution = bank.meta?.distribution?.[tier];
-            const playerIds = new Set((questions ?? []).map(question => question.playerId));
+            const playerIds = new Set((questions ?? []).flatMap(question => question.playerIds?.length ? question.playerIds : [question.playerId]));
+            const anchorIds = new Set((questions ?? []).map(question => question.playerId));
             const questionIds = new Set((questions ?? []).map(question => question.id));
             const categories = bank.meta?.categoryCounts?.[tier] ?? {};
             return !Array.isArray(questions) || questions.length < 500 ||
               distribution?.total !== questions.length ||
               distribution?.english + distribution?.international !== questions.length ||
               distribution?.english !== 600 || distribution?.international !== 200 ||
-              distribution?.uniquePlayers !== playerIds.size || playerIds.size < 500 ||
-              questionIds.size !== questions.length || Object.keys(categories).length < 3 ||
+              distribution?.uniquePlayers !== playerIds.size || playerIds.size < 1000 ||
+              distribution?.uniqueQuestions !== anchorIds.size || anchorIds.size !== questions.length ||
+              bank.meta?.formatCounts?.[tier]?.oddOneOut !== 80 || bank.meta?.formatCounts?.[tier]?.standard !== 720 ||
+              questionIds.size !== questions.length || Object.keys(categories).length < 4 ||
               Object.values(categories).reduce((sum, count) => sum + count, 0) !== questions.length ||
               questions.some(question => question.tier !== tier || !question.playerId ||
                 !question.question || !question.answer || !question.category || !question.explanation ||
-                !question.source || !Array.isArray(question.options) || question.options.length !== 5 ||
+                !question.source || !Array.isArray(question.options) ||
+                question.options.length !== (question.format === "ODD_ONE_OUT" ? 4 : 5) ||
+                (question.format === "ODD_ONE_OUT" && (!Array.isArray(question.playerIds) || question.playerIds.length !== 4 || !question.playerIds.includes(question.playerId))) ||
                 !question.options.includes(question.answer) ||
                 new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size !== 5);
-          })) throw new Error("Question bank integrity failure: require 800 questions, 500+ unique players, category diversity and 75/25 coverage.");
+          })) throw new Error("Question bank integrity failure: require 800 questions, 1,040 distinct player participants, 80 Odd One Out questions and 75/25 coverage.");
       return bank;
     }).catch(error => { bankPromise = null; throw error; });
   }
@@ -108,8 +115,9 @@ export function makeQuestionRound(bank: QuestionBank, tier: QuizTier, seed: numb
   const chooseRegion = (region: QuizQuestion["region"], needed: number, salt: number) => {
     const result: QuizQuestion[] = [];
     for (const question of shuffle(questions.filter(item => item.region === region), seed + salt)) {
-      if (selectedIds.has(question.playerId)) continue;
-      selectedIds.add(question.playerId);
+      const participants = question.playerIds?.length ? question.playerIds : [question.playerId];
+      if (participants.some(id => selectedIds.has(id))) continue;
+      participants.forEach(id => selectedIds.add(id));
       result.push(question);
       if (result.length === needed) break;
     }
