@@ -345,18 +345,6 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
         setLoadingStage("BUILDING THE CAREER TIMELINE");
         try{
           let record=staticPlayers.current.get(choice.id)??await getQuizFcCareerPlayer(choice.id);
-          if(selectedPool==="PREMIER_LEAGUE"){
-            try{
-              const archiveRows=await getArchiveGamePlayersByNames([record.name]);
-              const raw=archiveRows.find(item=>clean(item.name)===clean(record.name));
-              if(raw){
-                const archiveRecord=archivePlayerToCareerFile(raw);
-                const known=new Set(record.spells.map(spell=>clean(spell.club)));
-                const extra=archiveRecord.spells.filter(spell=>!known.has(clean(spell.club)));
-                record={...record,spells:[...record.spells,...extra].sort((a,b)=>(a.start??9999)-(b.start??9999)||a.seq-b.seq)};
-              }
-            }catch{/* Retain the validated PL pathway if wider career data is unavailable. */}
-          }
           const timeline=makeRows(record);
           const usable=selectedPool==="PREMIER_LEAGUE"?hasOneUsablePLRow(timeline):hasUsableSpecialCareer(timeline);
           if(!timeline.length||!usable){lastProblem="This career did not have enough usable, sourced club records.";continue;}
