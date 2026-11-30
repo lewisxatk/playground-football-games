@@ -345,10 +345,10 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
       const names=desiredPool==="EFL_LEGEND"?EFL_LEGEND_NAMES:WORLD_LEGEND_NAMES;
       setLoadingStage("SEARCHING THE LEGENDS ARCHIVE");
       setNote("Loading the curated "+(desiredPool==="EFL_LEGEND"?"EFL legends":"world legends")+" files…");
-      const [archiveRows,wikidataRows]=await Promise.all([
-        getArchiveGamePlayersByNames(names).catch(()=>[]),
-        getWikidataCareerPlayersByNames(names).catch(()=>[])
-      ]);
+      // Both loaders query the same DuckDB-WASM connection. Run them in
+      // sequence so prepared statements cannot contend on a single connection.
+      const archiveRows=await getArchiveGamePlayersByNames(names).catch(()=>[]);
+      const wikidataRows=await getWikidataCareerPlayersByNames(names).catch(()=>[]);
       const archiveById=new Map(archiveRows.map(raw=>[raw.id,raw]));
       const playerById=new Map(wikidataRows.map(player=>[player.id,player]));
       for(const raw of archiveRows){
