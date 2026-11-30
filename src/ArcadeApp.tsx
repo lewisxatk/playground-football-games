@@ -1424,19 +1424,33 @@ function makeDailyTimedQuiz(bank:QuestionBank,seed:number):QuizQuestion[]{
   {tier:"HARD",english:4,international:1},
   {tier:"EXTREME",english:1,international:1}
  ];
+ const pick=(tier:QuizDifficulty,region:"ENGLISH"|"INTERNATIONAL",format:"STANDARD"|"ODD_ONE_OUT",count:number,salt:number)=>{
+  const candidates=shuffle(bank.tiers[tier].filter(question=>question.region===region&&
+    (question.format??"STANDARD")===format),seed+salt);
+  const chosen:QuizQuestion[]=[];
+  for(const question of candidates){
+   const participants=question.playerIds?.length?question.playerIds:[question.playerId];
+   if(participants.some(id=>usedPlayers.has(id)))continue;
+   chosen.push(question);participants.forEach(id=>usedPlayers.add(id));
+   if(chosen.length===count)break;
+  }
+  return chosen;
+ };
  plan.forEach((slot,tierIndex)=>{
-  const candidates=makeQuestionRound(bank,slot.tier,seed+(tierIndex+1)*7919,240);
+  const oddRegion=tierIndex%2===0?"ENGLISH":"INTERNATIONAL";
+  const regionCounts={ENGLISH:slot.english,INTERNATIONAL:slot.international};
+  const odd=pick(slot.tier,oddRegion, "ODD_ONE_OUT",1,1000+tierIndex);
+  if(odd.length!==1)return;
+  selected.push(...odd);
   for(const region of ["ENGLISH","INTERNATIONAL"] as const){
-   const needed=region==="ENGLISH"?slot.english:slot.international;
-   const matches=candidates.filter(q=>q.region===region&&!usedPlayers.has(q.playerId));
-   for(const question of matches.slice(0,needed)){
-    selected.push(question);
-    usedPlayers.add(question.playerId);
-   }
+   const standardNeeded=regionCounts[region]-(region===oddRegion?1:0);
+   if(standardNeeded<=0)continue;
+   const standard=pick(slot.tier,region,"STANDARD",standardNeeded,2000+tierIndex+(region==="ENGLISH"?31:47));
+   selected.push(...standard);
   }
  });
- if(selected.length!==17||usedPlayers.size!==17)return [];
- return selected.sort((left,right)=>hashSeed(seed+":"+left.id)-hashSeed(seed+":"+right.id));
+ if(selected.length!==17)return [];
+ return shuffle(selected,seed+307);
 }
 function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();const [difficulty,setDifficulty]=useState<QuizDifficulty>("EASY");
@@ -1488,7 +1502,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
   if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
  };
  const standardCount=questions.length;
- return <Frame account={account} game="timed-quiz" eyebrow={mode==="daily"?"17 QUESTIONS / FOUR DIFFICULTIES":"15 QUESTIONS / CHOOSE YOUR LEVEL"} title="THE QUICK QUIZ." description="Pure football knowledge. Four choices, a ticking clock and no second go." number="16" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
+ return <Frame account={account} game="timed-quiz" eyebrow={mode==="daily"?"17 QUESTIONS / FOUR DIFFICULTIES":"15 QUESTIONS / CHOOSE YOUR LEVEL"} title="THE QUICK QUIZ." description="Pure football knowledge. Multiple-choice and Odd One Out rounds, a ticking clock and no second go." number="16" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
  {done&&mode==="daily"?<Success title="FULL-TIME." detail="Today's 17-question challenge has been banked. Unlimited practice is ready." button="PRACTICE QUIZ" onAgain={()=>{setMode("practice");restart("practice");}}/>:
   loading&&!bank?<Card className="quiz-loading"><motion.div animate={{scale:[1,1.08,1],rotate:[0,12,-12,0]}} transition={{duration:1.4,repeat:Infinity}}>⚽</motion.div><b>THE QUIZMASTER IS PICKING THE QUESTIONS</b><span>CHECKING THE VALIDATED QUESTION ARCHIVE…</span></Card>:
   error||!bank?<Card className="arc-feedback"><b>QUESTION BANK UNAVAILABLE</b><p>{error||"The validated football question bank could not be opened."}</p><button className="arc-button" onClick={retry}>RETRY QUESTION BANK ↗</button></Card>:
@@ -1498,7 +1512,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
    <div className="grid-difficulty">{QUIZ_LEVELS.map(level=><button key={level} disabled={mode==="daily"} className={mode==="daily"?"":difficulty===level?"active":""} onClick={()=>restart(mode,level)}>{level==="MEDIUM"?"MEDIUM / STANDARD":level}</button>)}</div>
    <div className="arc-game-meta"><span>{mode==="daily"?"5 EASY · 5 MEDIUM · 5 HARD · 2 EXTREME":"800 QUESTIONS IN THIS TIER"}</span><b>QUESTION {index+1} / {questions.length}</b></div>
    <div className="quiz-scoreboard"><div><small>YOUR SCORE</small><strong>{score}</strong></div><div><small>QUESTION LEVEL</small><b>{activeTier==="MEDIUM"?"MEDIUM / STANDARD":activeTier}</b></div><div><small>TIME LEFT</small><strong className={seconds<=3?"urgent":""}>{typingDone?seconds:"—"}</strong></div></div>
-   <div className="quiz-question"><div className="quiz-type-cursor"/><h2>{typed}{!typingDone&&<i className="quiz-caret"/>}</h2><div className="quiz-progress"><i style={{width:(progress*100)+"%"}}/></div></div>
+   <div className="quiz-question"><div className="quiz-type-cursor"/>{question.format==="ODD_ONE_OUT"&&<small className="quiz-format-tag">ODD ONE OUT / FOUR PLAYERS</small>}<h2>{typed}{!typingDone&&<i className="quiz-caret"/>}</h2><div className="quiz-progress"><i style={{width:(progress*100)+"%"}}/></div></div>
    {typingDone&&<motion.div className="quiz-options" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>{question.options.map(option=><motion.button key={option} whileTap={{scale:.985}} onClick={()=>choose(option)} disabled={locked} className={locked&&option===question.answer?"correct":locked&&option===chosen?"wrong":""}>{option}</motion.button>)}</motion.div>}
    {locked&&<motion.div className={"arc-feedback "+(chosen===question.answer?"quiz-goal":"quiz-miss")} initial={{opacity:0,y:12,scale:.98}} animate={{opacity:1,y:0,scale:1}}><b>{chosen===question.answer?"GOAL! CORRECT.":chosen?"NOT THIS TIME.":"TIME'S UP."}</b><p>{question.explanation}</p><small>{question.source}</small><button className="arc-button" onClick={next}>{index+1===questions.length?"SEE FINAL SCORE":"NEXT QUESTION ↗"}</button></motion.div>}
    <div className="arc-game-foot"><span>{question?.category} / {question?.region==="ENGLISH"?"ENGLISH FOOTBALL":"OTHER LEAGUES"}</span><span>{typingDone?questionSeconds+" SECOND ANSWER WINDOW":"QUESTION REVEAL · 3.5 SECONDS"}</span></div>
