@@ -22,7 +22,8 @@ export type QuestionBank = {
   warnings: string[];
   meta: {
     targetPerTier: number;
-    distribution: Record<QuizTier, { english: number; international: number; total: number }>;
+    distribution: Record<QuizTier, { english: number; international: number; total: number; uniquePlayers: number }>;
+    categoryCounts: Record<QuizTier, Record<string, number>>;
     regionalRule: string;
     note: string;
   };
@@ -38,19 +39,27 @@ export async function loadQuestionBank(force = false): Promise<QuestionBank> {
       if (!response.ok) throw new Error("The curated question bank is unavailable (" + response.status + ").");
       const bank = await response.json() as QuestionBank;
       const tiers: QuizTier[] = ["EASY", "MEDIUM", "HARD", "EXTREME"];
-      if (bank.version !== 2 || bank.source !== "OpenFootballBase-Data" ||
-          !bank.meta || bank.meta.targetPerTier < 750 || !bank.tiers ||
+      if (bank.version !== 3 || bank.source !== "OpenFootballBase-Data" ||
+          !bank.meta || bank.meta.targetPerTier < 500 || !bank.tiers || !bank.meta.categoryCounts ||
           tiers.some(tier => {
             const questions = bank.tiers[tier];
             const distribution = bank.meta?.distribution?.[tier];
-            return !Array.isArray(questions) || questions.length < 750 ||
+            const playerIds = new Set((questions ?? []).map(question => question.playerId));
+            const questionIds = new Set((questions ?? []).map(question => question.id));
+            const categories = bank.meta?.categoryCounts?.[tier] ?? {};
+            return !Array.isArray(questions) || questions.length < 500 ||
               distribution?.total !== questions.length ||
               distribution?.english + distribution?.international !== questions.length ||
               distribution?.english !== 600 || distribution?.international !== 200 ||
+              distribution?.uniquePlayers !== playerIds.size || playerIds.size < 500 ||
+              questionIds.size !== questions.length || Object.keys(categories).length < 3 ||
+              Object.values(categories).reduce((sum, count) => sum + count, 0) !== questions.length ||
               questions.some(question => question.tier !== tier || !question.playerId ||
-                !question.question || !question.answer || !Array.isArray(question.options) ||
-                question.options.length !== 5 || !question.options.includes(question.answer));
-          })) throw new Error("The question bank failed its four-tier, 800-question and 75/25 integrity checks.");
+                !question.question || !question.answer || !question.category || !question.explanation ||
+                !question.source || !Array.isArray(question.options) || question.options.length !== 5 ||
+                !question.options.includes(question.answer) ||
+                new Set(question.options.map(option => String(option).trim().toLocaleLowerCase())).size !== 5);
+          })) throw new Error("Question bank integrity failure: require 800 questions, 500+ unique players, category diversity and 75/25 coverage.");
       return bank;
     }).catch(error => { bankPromise = null; throw error; });
   }
