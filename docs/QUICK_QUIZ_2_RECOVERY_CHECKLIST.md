@@ -15,15 +15,20 @@ Scope: Quick Quiz only. Lowball is a separate crowd-prediction game and must not
 - [x] Keep the 75/25 English/international target.
 - [x] Upgrade bank schema to version 3 and require category counts.
 - [x] Change bank generation to at most one question per player ID per tier.
-- [x] Add runtime checks for 800 questions, 500+ distinct players, category diversity, unique IDs and unique options.
+- [x] Add runtime checks for 800 questions, 1,040 distinct player participants, category diversity, unique IDs and unique options.
+- [x] Add 80 Odd One Out questions per tier, using four distinct player records and position/nationality comparisons.
+- [x] Make daily challenge include one Odd One Out question at each difficulty; practice can draw both formats.
+- [x] Update schema/runtime/data validation for mixed four-option and five-option question formats.
 - [x] Document current source caveats and external dataset research.
 - [x] Run full 61-shard question-bank generation: all four tiers built with 800 questions and 800 distinct player IDs each.
 - [x] TypeScript typecheck passed on first CI run.
-- [ ] Update the full data validator for schema v3 (first CI run exposed its stale version-2 assertion); rerun.
-- [ ] Run production build.
-- [ ] Fix any CI/build failures and inspect final branch diff.
-- [ ] Create pull request only after all tests pass; do not merge/deploy before QA.
+- [ ] Run CI for schema v4 and inspect the question-bank generation results.
+- [ ] Confirm the generated bank contains 80 valid Odd One Out questions per tier and no participant reuse within each tier.
+- [ ] Run production build and inspect final branch diff.
+- [ ] Complete mobile gameplay QA for daily and practice rounds.
 - [ ] Future expansion: import CC0 English/EFL and competition results from openfootball with pinned release/commit and dedupe by canonical fact keys.
 - [ ] Future expansion: add separately licensed World Cup/Euros/club competition results with attribution.
 - [ ] Future expansion: add player honours/transfers/managers only from sources that substantiate those facts.
-- [ ] Future gameplay: add Odd Man Out only when the shared connection and exception are backed by structured source data.
+- [x] Future gameplay: add Odd One Out using structured player position/nationality fields and participant-level deduplication.
+- [ ] Import pinned CC0 English, Champions League and World Cup match results as a separate sourced question pool.
+- [ ] Add honours, transfers and manager questions only after acquiring sources that substantiate those facts and preserve provenance.
