@@ -18,14 +18,23 @@ Build PLAYGROUND as a premium, mobile-first football games platform. The program
 
 ## Phase 1 — integration and recovery
 
-- [ ] Confirm the PLAYGROUND 2.0 branch build and preview.
-- [ ] Test Off Radar, Teammate Bridge, Mystery Player and Locker Room persistence.
-- [ ] Verify the corrected data-refresh order: generate question banks and all dependent outputs before running validators.
-- [ ] Confirm generated game-pool manifest v2 and all referenced assets are actually published by Pages.
-- [ ] Finish Footle 2.0 typecheck/build and verify five- and six-letter gameplay.
-- [ ] Keep Footle PR based on the PLAYGROUND 2.0 branch so it does not duplicate the entire expansion diff.
-- [ ] Resolve old overlapping PRs (#1, #2, #4) by selectively porting useful changes after compatibility and provenance review.
-- [ ] Do not deploy to production before owner acceptance.
+**Status: engineering integration complete; final owner device/gameplay acceptance remains.**
+
+- [x] Establish the PLAYGROUND 2.0 feature branch as the combined integration base and retain main as production.
+- [x] Correct the player-shard refresh order so question banks, competition questions, mobile pools and Football Grid outputs are generated before their validators run.
+- [x] Add validate:published-assets to build:full and CI. It verifies dist/index.html, both data manifests, every referenced raw shard's presence/size/SHA-256, and each compact game-pool file's presence/size/SHA-256/schema/count.
+- [x] Expand CI pull-request coverage to include feature-branch targets, so dependent PRs keep their build checks.
+- [x] Validate the version-2 mobile game-pool contract: Off Radar/Undercard (1,800), Mystery Player (1,800) and Teammate Bridge (2,400), tied to the same source release and asset hash.
+- [x] Fix the Footle 2.0 TypeScript candidate type guard. Its standalone CI and Pages preview both passed; PR #11 was then merged into the PLAYGROUND 2.0 feature branch only.
+- [x] Keep the Footle dependency clean: PR #11 contained only the Footle source/style changes against the foundation branch, not a duplicate copy of the full expansion.
+- [x] Harden Mystery Player so incomplete appearance totals display as unavailable instead of being formatted as a number.
+- [x] Triage overlapping PRs #1, #2 and #4. Keep them as donor work rather than merging stale snapshots: #1's gameplay candidates are for Phase 3 review; #4's Quiz FC career records need CC BY-SA attribution/coverage review in Phase 2; #2 contains mixed CC0 and CC BY-SA material and must not be treated as a CC0-only drop-in.
+- [x] Keep production untouched while the combined preview is prepared.
+- [~] Final combined-branch CI and the latest Pages preview are running against the integrated feature-branch head; the completed result will be recorded in the handover.
+- [~] Manual interaction acceptance still needs a real browser/device session: Off Radar, Teammate Bridge, Mystery Player, Footle's five/six-letter keyboard, and Locker Room collection persistence/export. CI and a Pages deployment cannot prove those interactions work on an iPhone.
+
+Phase 1 is considered code-integrated, not production-released. Do not mark the manual acceptance item complete until the owner has tested the preview.
+
 
 ## Phase 2 — shared football knowledge database
 
@@ -77,8 +86,12 @@ Build PLAYGROUND as a premium, mobile-first football games platform. The program
 
 ## Current integration notes
 
-- PLAYGROUND 2.0 PR #7 is the foundation branch for the new games, Locker Room and compact-pool workflow changes.
-- Footle 2.0 PR #11 is now retargeted onto the PLAYGROUND 2.0 branch so it contains only the Footle change rather than repeating the full expansion diff.
-- The previous Footle CI failure was a TypeScript inference/type-guard issue; a correction has been committed and the replacement CI run must finish before the change is considered build-verified.
-- The main-branch scheduled player-shard workflow still has the old validation order. The corrected workflow is on the PLAYGROUND 2.0 branch; it must be accepted through preview and release review before main is updated.
-- PR #2 is a large alternative CC0 data/game integration based on an older gameplay branch. Reuse only audited, compatible pieces; do not merge wholesale.
+- Foundation branch: feat/playground-2-expansion-and-locker-room; PR #7 remains the preview-only integration PR targeting main.
+- Footle PR #11 was squash-merged into that feature branch at ba2f75bab19b52758086a8d1bf0dcb95a02359a5; this did not merge or deploy to production.
+- Latest feature-branch code commit at this audit: 8644ab7d6566e7c3e6c1f789186a967cc9e20405. Its combined CI and Pages preview were still running when this note was prepared.
+- Separate Footle validation passed in GitHub Actions run 49415719982, and its isolated preview deployed successfully at https://e11b4aa7.playground-football-games.pages.dev.
+- The published-asset audit is in scripts/validate-published-assets.mjs; both build:full and CI run it after Vite has emitted dist/.
+- The scheduled workflow on main remains unchanged until the owner accepts the feature preview. Its old validation ordering is fixed on the feature branch and will become active only after an approved production merge.
+- PR #1: gameplay changes overlap the current foundation; retain only discrete improvements for later review rather than merging the old branch.
+- PR #4: Career File source expansion is a Phase 2/3 donor. Review Quiz FC's CC BY-SA terms, attribution, source provenance and field coverage before adoption.
+- PR #2: a large alternative dataset/game integration. It includes Wikipedia-derived CC BY-SA records as well as Wikidata-derived CC0 fields; its title must not be interpreted as proving every file is CC0.

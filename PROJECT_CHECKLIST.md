@@ -1,6 +1,6 @@
 # PLAYGROUND — Master Build Checklist & Handover
 
-**Last audited:** 2026-11-28 13:40 UTC  
+**Last audited:** 2026-12-14 — PLAYGROUND 3.0 Phase 1 integration review
 **Repository:** https://github.com/lewisxatk/playground-football-games  
 **Production:** https://playground-football-games.pages.dev  
 **Purpose:** This file is the persistent project memory and source of truth for implementation status. Update it at the end of every development batch. Do not mark a task complete merely because a route or visual mock-up exists; the behaviour must be implemented and build-tested.
@@ -779,3 +779,34 @@ At the end of every implementation update:
 - [x] Add touch feedback, accessible action labels, focus states and responsive iPhone sizing.
 - [ ] Typecheck and build the latest keyboard changes.
 - [ ] Test all letter keys, backspace, Enter, duplicate guesses, end-state disabling and iPhone Safari viewport fit.
+
+
+## 2026-12-14 — PLAYGROUND 3.0 Phase 1 integration and stability batch
+
+**Feature branch:** feat/playground-2-expansion-and-locker-room  
+**Latest code commit at the time of this entry:** 8644ab7d6566e7c3e6c1f789186a967cc9e20405  
+**Foundation PR:** #7 — https://github.com/lewisxatk/playground-football-games/pull/7  
+**Footle PR:** #11 — https://github.com/lewisxatk/playground-football-games/pull/11, squash-merged into the feature branch only at ba2f75bab19b52758086a8d1bf0dcb95a02359a5.
+
+### Completed engineering work
+- [x] Corrected data-generation sequence in the feature-branch player-shard workflow: generate mobile pools and question/competition banks before validators; then generate Football Grid data, build the app and audit the outputs.
+- [x] Added a published-output audit after Vite build. It checks the deployable dist/index.html, both manifests, all 66 raw player-shard assets, byte counts and SHA-256 checksums; it also checks the three compact game pools' schema, source release, player count, byte count and SHA-256.
+- [x] Included the published-output audit in build:full and the normal CI workflow.
+- [x] Extended PR CI triggers to include feature-branch targets, preserving checks for dependent feature PRs.
+- [x] Confirmed the current mobile pool contract: 65,465 source players across 66 raw shards; compact pools contain 1,800 Undercard, 1,800 Mystery Player and 2,400 Teammate Bridge records.
+- [x] Corrected Footle 2.0 TypeScript narrowing. Standalone run 49415719982 passed and the separate Footle Pages preview deployed.
+- [x] Integrated Footle 2.0 into the foundation feature branch without merging to main.
+- [x] Hardened Mystery Player's appearance clue against incomplete source totals.
+- [x] Reviewed overlapping PRs #1/#2/#4 and assigned non-compatible/dataset changes to later phase review. PR #2 is mixed-licence data, not a clean CC0-only replacement.
+
+### Combined verification
+- [~] Latest combined CI for commit 8644ab7d6566e7c3e6c1f789186a967cc9e20405: run 49417383346 was still in progress when this entry was written. It includes typecheck, pool generation/validation, question-bank generation, data validation, Career File pool validation, Football Grid build/audit, Vite build and the published-output audit.
+- [~] Latest Cloudflare preview for that commit: https://2071ed06.playground-football-games.pages.dev; deployment was still queued/building when this entry was written.
+- [!] Physical iPhone Safari and desktop interaction testing has not been performed in this development session. In particular, test Off Radar, Teammate Bridge, Mystery Player, five/six-letter Footle, and Locker Room card/packs persistence before production acceptance.
+- [x] Production main and the live production deployment were left unchanged.
+
+### Local-only Locker Room note
+The collection and packs-opened count are persisted in this browser's local storage. That is not account sync or cloud backup. Test refresh persistence and the export/import controls separately; do not describe the profile as a server account.
+
+### Phase 1 handover
+The code integration, branch dependency cleanup, build-order correction and deployable-data integrity checks are implemented. The final gate is the combined CI/Pages result followed by owner-led browser/device acceptance. Keep the production merge blocked until that acceptance is recorded.
