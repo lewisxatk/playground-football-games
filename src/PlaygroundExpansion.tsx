@@ -150,7 +150,7 @@ export function TeammateBridgePage({dailyDone,onDailyComplete}:ExpansionProps) {
  };
  return <ExpansionFrame title="TEAMMATE BRIDGE." eyebrow="CAREER CONNECTIONS / SHARED CLUBS" description="Connect two footballers through one or two teammates. Every link must be supported by overlapping dated club spells.">
   <ModeTabs mode={mode} setMode={restart} dailyDone={dailyDone}/>
-  {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S BRIDGE IS COMPLETE." detail="Your daily route has already been banked. Practice another connection whenever you like." score={score} onAgain={()=>restart("practice")}/>:
+  {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S BRIDGE IS COMPLETE." detail="Your daily route has already been banked. Practice another connection whenever you like." score={dailyScore??score} onAgain={()=>restart("practice")}/>:
   loading&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   error&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   !puzzle?<section className="arc-card exp-panel"><h2>NO VERIFIED BRIDGE FOUND</h2><p>The current cached sample did not produce a valid two- or three-link route. We won't invent a teammate connection. Retry the archive or try a practice seed.</p><button className="arc-button" onClick={()=>{retry();restart(mode);}}>REBUILD BRIDGE ↗</button></section>:
@@ -194,7 +194,7 @@ export function MysteryPlayerPage({dailyDone,onDailyComplete}:ExpansionProps) {
  };
  return <ExpansionFrame title="MYSTERY PLAYER." eyebrow="PLAYER IDENTIFICATION / PROGRESSIVE CLUES" description="One footballer. Six archive clues. Five guesses. Identify the player before the full career file is revealed.">
   <ModeTabs mode={mode} setMode={restart} dailyDone={dailyDone}/>
-  {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S PLAYER IS LOCKED." detail="Your daily mystery has already been completed. Switch to practice for another player." score={score} onAgain={()=>restart("practice")}/>:
+  {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S PLAYER IS LOCKED." detail="Your daily mystery has already been completed. Switch to practice for another player." score={dailyScore??score} onAgain={()=>restart("practice")}/>:
   loading&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   error&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   !target?<section className="arc-card exp-panel"><h2>PLAYER FILE UNAVAILABLE</h2><p>The current archive sample does not contain enough complete player profiles to build a fair mystery. No unsupported clue will be shown.</p><button className="arc-button" onClick={retry}>RETRY ARCHIVE ↗</button></section>:
