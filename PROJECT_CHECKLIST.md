@@ -694,16 +694,16 @@ At the end of every implementation update:
 
 **Feature branch:** `feat/playground-2-expansion-and-locker-room`
 
-- [x] Add The Undercard route: five rounds, four eligible players, unique lowest recorded league-appearance answer, rarity bonus, daily/practice modes.
-- [x] Add Teammate Bridge route: one/two intermediate teammates, built from dated overlapping club spells, distinct from the existing single-player Link Up mechanic.
+- [x] Add Off Radar route: five rounds, four eligible players, unique lowest recorded league-appearance answer, rarity bonus, daily/practice modes.
+- [x] Add Teammate Bridge route: one/two intermediate links, built from overlapping recorded club-years with an explicit year-level evidence caveat, distinct from the existing single-player Link Up mechanic.
 - [x] Add Mystery Player route: progressive archive clues, five guesses, daily/practice modes, missing stats remain unavailable.
 - [x] Add Locker Room 2.0 dashboard: XP/levels, daily objectives, achievements, reward cards, streaks, weekly personal form, game mastery, personal leaderboard and recent daily archive.
 - [x] Add a persistent player-card album: earn a three-card pack for every five daily game completions, with unique cards and archive-based rarity bands.
 - [x] Include player album and opened-pack progress in local save export/import.
-- [x] Reuse a shared player-pool seed for all three new games so the browser memory/IndexedDB cache can be reused.
-- [x] Add content-addressed compact mobile player-pool generation (up to 4,000 records) with canonical IDs, source IDs, aliases, identity confidence, club IDs and spell fact IDs.
-- [x] Make the three new games prefer the compact mobile pool, with a legacy shard fallback until the generated pool is published.
-- [x] Add mobile-pool checksum, identity uniqueness and candidate-coverage validation.
+- [x] Cache the shared mobile manifest once and fetch only the selected game's content-addressed pool.
+- [x] Add three content-addressed compact mobile pools: Off Radar (1,800), Mystery Player (1,800) and Teammate Bridge (2,400), with canonical IDs, source IDs, aliases, identity confidence, club IDs and spell fact IDs.
+- [x] Make each new game fetch only its own compact pool, with a legacy shard fallback until the generated pools are published.
+- [x] Add per-game pool checksum, identity uniqueness and candidate-coverage validation to CI.
 - [x] Update the shard refresh workflow to generate and commit the mobile pool and run validators after dataset generation.
 - [x] Keep the existing site-wide design unchanged; new pages reuse current shared styles.
 - [x] Record the verified recovery state, canonical ID plan, mobile delivery architecture and release gates in `docs/PLAYGROUND_2_RECOVERY_AND_DATA_PLAN.md`.
