@@ -45,7 +45,7 @@ The feature branch adds a progression dashboard on the existing Locker Room rout
 - Player-card album with packs earned from every five daily completions, three unique player cards per pack, rarity tiers based on recorded league-appearance bands, and local persistence.
 - Player album and pack progress are included in local save export/import.
 - Shareable daily matchday challenge link, with today's score, game count and streak; daily seeds are shared deterministically.
-- Seven-day personal form.
+- Seven-day personal form, per-game personal-best scores and a rolling 30-day daily archive.
 - Game-by-game mastery levels.
 - Personal most-played leaderboard.
 - Seven-day daily archive.
