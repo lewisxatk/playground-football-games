@@ -1401,3 +1401,11 @@
   .footle-clue-reveal:after,.footle-win:before,.footle-over{animation:none!important}
   .footle-keyboard button:not(:disabled){transition:none!important}
 }
+
+/* A still pitch-line texture adds atmosphere without an always-running background animation. */
+.footle-clues{position:relative}
+.footle-game:before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.12;
+  background:repeating-linear-gradient(115deg,transparent 0 38px,rgba(112,145,68,.18) 39px 40px,transparent 41px 78px)
+}
+.footle-game>*{position:relative;z-index:1}
