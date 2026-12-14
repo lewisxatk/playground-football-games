@@ -700,6 +700,7 @@ At the end of every implementation update:
 - [x] Add Locker Room 2.0 dashboard: XP/levels, daily objectives, achievements, reward cards, streaks, weekly personal form, game mastery, personal leaderboard and recent daily archive.
 - [x] Add a persistent player-card album: earn a three-card pack for every five daily game completions, with unique cards and archive-based rarity bands.
 - [x] Include player album and opened-pack progress in local save export/import.
+- [x] Add shareable daily matchday challenge links with score/streak context.
 - [x] Cache the shared mobile manifest once and fetch only the selected game's content-addressed pool.
 - [x] Add three content-addressed compact mobile pools: Off Radar (1,800), Mystery Player (1,800) and Teammate Bridge (2,400), with canonical IDs, source IDs, aliases, identity confidence, club IDs and spell fact IDs.
 - [x] Make each new game fetch only its own compact pool, with a legacy shard fallback until the generated pools are published.
