@@ -28,14 +28,14 @@ function useExpansionPool(poolName:MobileGamePoolName) {
   setLoading(true);setError("");
   getCompactGamePlayers(poolName).catch(async compactError=>{
    // Backward-compatible fallback while the first compact pool is being generated.
-   const fallback=await getStaticArchivePlayers(POOL_SEED,1600);
+   const fallback=await getStaticArchivePlayers(POOL_SEED,fallbackLimit);
    if(fallback?.length)return fallback;
    throw compactError;
   }).then(result=>{if(live)setPlayers(result);}).catch(problem=>{
    if(live)setError(problem instanceof Error?problem.message:"Player database unavailable.");
   }).finally(()=>{if(live)setLoading(false);});
   return()=>{live=false;};
- },[attempt]);
+ },[attempt,poolName,fallbackLimit]);
  const retry=useCallback(()=>{setPlayers([]);setError("");setAttempt(value=>value+1);},[]);
  return {players,loading,error,retry};
 }
