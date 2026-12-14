@@ -144,9 +144,6 @@ function archiveGuess(input:string,players:GamePlayer[]):GamePlayer|undefined{
   return players.find(p=>[p.name,p.surname,...p.aliases].some(alias=>normalise(alias)===key));
 }
 function acceptedName(input:string,accepted:string[]){const value=normalise(input);return accepted.some(x=>normalise(x)===value);}
-function playerSurnames(){
-  const seen=new Set<string>();return PLAYER_DATABASE.map(p=>p.surname).filter(s=>s.length===5&&!seen.has(s)&&Boolean(seen.add(s)));
-}
 function pageFromPath(path:string){return path.replace(/^\/|\/$/g,"").split("/")[0]||"home";}
 
 function Brand(){return <a className="arc-brand" href="/" aria-label="PLAYGROUND home">PLAY<span>GROUND</span><b>®</b></a>;}
@@ -451,7 +448,6 @@ function DraftPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:n
 }
 
 
-const WORDS=[...new Set([...playerSurnames(),"MALEN","BARRY","DIAZ"])];
 function wordleEval(guess:string,target:string){const result=Array(5).fill("absent");const letters=target.split("");for(let i=0;i<5;i++){if(guess[i]===target[i]){result[i]="correct";letters[i]="";}}for(let i=0;i<5;i++){if(result[i]==="correct")continue;const at=letters.indexOf(guess[i]);if(at>=0){result[i]="present";letters[at]="";}}return result;}
 type FootleAnswer = {
  name:string; surname:string; nationality:string; position:string; league:string;
