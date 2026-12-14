@@ -3,3 +3,9 @@
 
 /data/football-grid/catalog-v1-*
   Cache-Control: public, max-age=31556952, immutable
+
+/data/game-pools/manifest.json
+  Cache-Control: public, max-age=60, must-revalidate
+
+/data/game-pools/players-core-*
+  Cache-Control: public, max-age=31556952, immutable
