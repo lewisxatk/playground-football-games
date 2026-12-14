@@ -1409,3 +1409,65 @@
   background:repeating-linear-gradient(115deg,transparent 0 38px,rgba(112,145,68,.18) 39px 40px,transparent 41px 78px)
 }
 .footle-game>*{position:relative;z-index:1}
+
+
+/* FOOTLE KEYBOARD — familiar Wordle-style three-row layout */
+.footle-keyboard{
+  display:grid;gap:8px;width:min(100%,590px);max-width:590px;
+  margin:17px auto 0;user-select:none;-webkit-user-select:none;
+  touch-action:manipulation
+}
+.footle-key-row{
+  display:grid;grid-template-columns:repeat(20,minmax(0,1fr));
+  gap:5px;align-items:stretch;width:100%
+}
+.footle-key-row-2{width:90%;margin:0 auto;grid-template-columns:repeat(18,minmax(0,1fr))}
+.footle-key-row button{
+  min-width:0;height:54px;max-width:none;padding:0;
+  border:1px solid #c8cabe;border-bottom:3px solid #b5b9aa;
+  border-radius:6px;background:#e7e8df;color:#202720;
+  font:900 16px 'Barlow Condensed',sans-serif;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .12s ease,background-color .16s ease,border-color .16s ease,color .16s ease
+}
+.footle-key-row-1 .footle-letter-key{grid-column:span 2}
+.footle-key-row-2 .footle-letter-key{grid-column:span 2}
+.footle-key-row-3 .footle-letter-key{grid-column:span 2}
+.footle-key-row-3 .footle-action-key{grid-column:span 3}
+.footle-key-row button.correct{
+  background:#6c914c;border-color:#6c914c;border-bottom-color:#52763a;color:#fff
+}
+.footle-key-row button.present{
+  background:#d2a947;border-color:#c59e3c;border-bottom-color:#a77e2b;color:#fff
+}
+.footle-key-row button.absent{
+  background:#777e75;border-color:#777e75;border-bottom-color:#62685f;color:#fff
+}
+.footle-key-row button.footle-action-key{
+  background:#c9cbbf;border-color:#b9bcad;border-bottom-color:#a4a898;
+  font:900 11px 'Barlow Condensed',sans-serif;letter-spacing:.045em
+}
+.footle-key-row button.footle-delete-key{flex-direction:column;gap:0}
+.footle-delete-key span{font:900 21px/1 Arial,sans-serif}
+.footle-delete-key small{font:900 7px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em}
+.footle-key-row button:disabled{opacity:.48;cursor:default;transform:none}
+.footle-key-row button:not(:disabled):active{
+  transform:translateY(2px);border-bottom-width:1px
+}
+.footle-key-row button:focus-visible{
+  outline:3px solid #8baa45;outline-offset:2px;z-index:2
+}
+@media(max-width:520px){
+  .footle-keyboard{gap:7px;margin-top:15px}
+  .footle-key-row{gap:4px}
+  .footle-key-row-2{width:91%}
+  .footle-key-row button{height:clamp(46px,13vw,53px);border-radius:5px;font-size:15px}
+  .footle-key-row button.footle-action-key{font-size:10px}
+  .footle-delete-key span{font-size:19px}
+  .footle-delete-key small{font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .footle-key-row button{transition:none!important}
+}
