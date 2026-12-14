@@ -60,7 +60,7 @@ const GAME_LINKS = [
   {id:"scout-signal",title:"SCOUT SIGNAL",sub:"Guess the footballer. Watch the attributes light up.",tone:"pink",tag:"ATTRIBUTE HUNT"},
   {id:"tournament-nation",title:"TOURNAMENT NATION",sub:"Name the country from a historic World Cup starting XI.",tone:"blue",tag:"INTERNATIONAL"},
   {id:"timed-quiz",title:"THE QUICK QUIZ",sub:"Seventeen daily questions. Four levels. No VAR.",tone:"orange",tag:"TIMED QUIZ"},
-  {id:"the-undercard",title:"THE UNDERCARD",sub:"Find the player with the fewest recorded league appearances.",tone:"violet",tag:"RARITY RUN"},
+  {id:"the-undercard",title:"OFF RADAR",sub:"Find the player with the fewest recorded league appearances.",tone:"violet",tag:"RARITY RUN"},
   {id:"teammate-bridge",title:"TEAMMATE BRIDGE",sub:"Connect two footballers through shared teammates.",tone:"blue",tag:"CAREER CONNECTION"},
   {id:"mystery-player",title:"MYSTERY PLAYER",sub:"Six clues. Five guesses. Identify the hidden footballer.",tone:"pink",tag:"PLAYER FILE"}
 ] as const;
