@@ -19,6 +19,8 @@ const fileInfo = async (relativePath, expectedBytes, label) => {
   return fullPath;
 };
 
+const appEntry = await stat(resolve("dist/index.html")).catch(() => null);
+assert.ok(appEntry?.isFile(), "Vite application entry point was not emitted to dist/index.html");
 await fileInfo("player-shards/manifest.json", undefined, "Player shard manifest");
 await fileInfo("game-pools/manifest.json", undefined, "Mobile game-pool manifest");
 
@@ -31,7 +33,8 @@ assert.ok(Number.isInteger(playerManifest.playerCount) && playerManifest.playerC
 
 let shardPlayers = 0;
 for (const shard of playerManifest.shards) {
-  safeAsset(shard.file, /^players-\\d{3}\\.json$/, "Raw player shard");
+  safeAsset(shard.file, /^players-\d{3}\.json$/, "Raw player shard");
+  assert.ok(shard.sha256, "Raw player shard checksum is missing from its manifest");
   await fileInfo("player-shards/" + shard.file, shard.bytes, "Raw player shard");
   assert.ok(Number.isInteger(shard.count) && shard.count > 0);
   shardPlayers += shard.count;
@@ -51,7 +54,7 @@ for (const [name, expectedCount] of Object.entries(expectedCounts)) {
   const entry = gameManifest.pools[name];
   assert.ok(entry, "Missing " + name + " pool entry");
   assert.equal(entry.count, expectedCount);
-  safeAsset(entry.file, /^players-[a-z0-9-]+-[a-f0-9]{16}\\.json$/, name + " pool");
+  safeAsset(entry.file, /^players-[a-z0-9-]+-[a-f0-9]{16}\.json$/, name + " pool");
   const filePath = await fileInfo("game-pools/" + entry.file, entry.bytes, name + " pool");
   const bytes = await readFile(filePath);
   const digest = createHash("sha256").update(bytes).digest("hex");
@@ -65,7 +68,6 @@ for (const [name, expectedCount] of Object.entries(expectedCounts)) {
   assert.ok(Array.isArray(payload.players) && payload.players.length === expectedCount);
 }
 
-await fileInfo("../index.html", undefined, "Vite application entry point").catch(() => null);
 console.log("Published asset audit passed:");
 console.log(" -", playerManifest.playerCount.toLocaleString("en-GB"), "players across", playerManifest.shards.length, "published static shards");
 console.log(" - Mobile manifest v2 and all three content-addressed player pools are present and checksum-valid in dist/");
