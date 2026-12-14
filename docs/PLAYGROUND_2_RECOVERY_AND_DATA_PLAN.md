@@ -22,7 +22,7 @@ This document records the verified repository state, the current expansion imple
 
 The new routes are separate from the existing games that have overlapping mechanics:
 
-### The Undercard
+### Off Radar
 A rarity/obscurity challenge. Four footballers are shown; select the one with the fewest **recorded league appearances**. The five-round daily run rewards close comparisons with a rarity bonus. It does not claim to represent fan polling or real-world popularity. Only players with recorded league-appearance rows are eligible; missing values are not treated as zero.
 
 ### Teammate Bridge
@@ -84,7 +84,7 @@ Target delivery layers:
 
 1. **Tiny manifest** — version, schema version, source release, hashes, licence and URLs only.
 2. **Player core index** — compact identity/search fields only: player ID, display name, aliases, nationality, primary position, club IDs and date range.
-3. **Game-specific pools** — precomputed Undercard candidates, Mystery Player candidates, Teammate Bridge graph edges and other game-specific facts. Do not ship every career field to every game.
+3. **Game-specific pools** — precomputed Off Radar candidates, Mystery Player candidates, Teammate Bridge graph edges and other game-specific facts. Do not ship every career field to every game.
 4. **Deep profile on demand** — fetch a single player's career/stat detail only when a game actually needs it.
 5. **Puzzle catalogues** — pre-generate deterministic daily puzzle packs at build time where possible; keep practice selection seeded and server/build validated.
 6. **Content-addressed assets** — immutable URLs with hashes for data packs; short-cache the manifest so clients discover new versions.
@@ -114,7 +114,7 @@ Initial acceptance targets:
 - [ ] Test same daily seed in two browsers; daily puzzles must match.
 - [ ] Test that Teammate Bridge only accepts dated overlapping club spells and never invents a teammate.
 - [ ] Test that Mystery Player never displays missing stats as zero.
-- [ ] Test The Undercard ties, missing appearance rows and unique lowest-answer selection.
+- [ ] Test Off Radar ties, missing appearance rows and unique lowest-answer selection.
 - [ ] Test Locker Room migration with existing local saves; do not overwrite or invalidate old save exports.
 - [ ] Production deployment only after all checks and manual acceptance.
 
