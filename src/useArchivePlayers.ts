@@ -118,6 +118,51 @@ export async function getStaticArchivePlayers(seed:string,limit=1600):Promise<Ar
   try{return await loadStaticPlayerShard(seed,limit);}catch{return null;}
 }
 
+type MobileGamePoolManifest = {
+  format?: string;
+  version?: number;
+  source?: string;
+  sourceRelease?: string;
+  sourceAssetSha256?: string;
+  playersFile?: string;
+  playersSha256?: string;
+  playersBytes?: number;
+  playersCount?: number;
+};
+let mobileGamePoolPromise:Promise<ArchiveGamePlayer[]>|null=null;
+
+/** Fetch the small content-addressed player pool used by mobile-first new games. */
+export async function getCompactGamePlayers():Promise<ArchiveGamePlayer[]> {
+  if(!mobileGamePoolPromise){
+    mobileGamePoolPromise=(async()=>{
+      const manifestResponse=await fetch("/data/game-pools/manifest.json",{cache:"no-cache"});
+      if(!manifestResponse.ok)throw new Error("The compact mobile player pool is not published yet.");
+      const manifest=await manifestResponse.json() as MobileGamePoolManifest;
+      if(manifest.format!=="playground-mobile-game-pool-manifest"||manifest.version!==1||
+        manifest.source!=="OpenFootballBase-Data"||!manifest.sourceRelease||
+        !manifest.sourceAssetSha256||!manifest.playersFile||
+        !/^players-core-[a-f0-9]{16}\\.json$/.test(manifest.playersFile)||
+        !Number.isInteger(manifest.playersCount)||!Number.isInteger(manifest.playersBytes)||
+        !manifest.playersSha256)throw new Error("The compact mobile player manifest is invalid.");
+      const response=await fetch("/data/game-pools/"+manifest.playersFile,{cache:"force-cache"});
+      if(!response.ok)throw new Error("The compact mobile player data could not be loaded ("+response.status+").");
+      const payload=await response.json() as {format?:string;version?:number;sourceRelease?:string;sourceAssetSha256?:string;players?:ArchiveGamePlayer[]};
+      if(payload.format!=="playground-mobile-game-pool"||payload.version!==1||
+        payload.sourceRelease!==manifest.sourceRelease||payload.sourceAssetSha256!==manifest.sourceAssetSha256||
+        !Array.isArray(payload.players)||payload.players.length!==manifest.playersCount)
+        throw new Error("The compact mobile player data does not match its manifest.");
+      const ids=new Set<string>();
+      for(const player of payload.players){
+        if(!player?.id||player.id!==player.canonicalId||!player.name||ids.has(player.id))
+          throw new Error("The compact mobile player pool contains an invalid or duplicate identity.");
+        ids.add(player.id);
+      }
+      return payload.players;
+    })().catch(error=>{mobileGamePoolPromise=null;throw error;});
+  }
+  return mobileGamePoolPromise;
+}
+
 function poolFor(key: string, limit: number): Promise<ArchiveGamePlayer[]> {
   const existing = memoryPools.get(key);
   if (existing) return existing;
