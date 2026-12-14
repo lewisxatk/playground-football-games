@@ -769,3 +769,13 @@ At the end of every implementation update:
 - [ ] Test 390px iPhone Safari, desktop Chrome and reduced-motion mode.
 - [ ] Profile a full game on mobile; confirm no input lag, layout shift or excessive battery/memory use.
 - [ ] Keep this feature on the PLAYGROUND 2.0 feature branch until CI and manual acceptance pass.
+
+
+### 3.9 Footle — Wordle-style keyboard refresh (2026-12-14)
+- [x] Replace the cramped key layout with three inset QWERTY rows.
+- [x] Increase letter-key height and touch area; retain correct/present/absent colour states.
+- [x] Add dedicated ENTER and DELETE keys to the bottom row.
+- [x] Keep text-field and physical keyboard entry available as alternatives.
+- [x] Add touch feedback, accessible action labels, focus states and responsive iPhone sizing.
+- [ ] Typecheck and build the latest keyboard changes.
+- [ ] Test all letter keys, backspace, Enter, duplicate guesses, end-state disabling and iPhone Safari viewport fit.
