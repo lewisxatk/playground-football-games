@@ -489,7 +489,7 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const {players:archivePlayers,loading,error}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED+":FOOTLE-500":ARCHIVE_POOL_SEED+":FOOTLE-500:"+practiceSeed,4200);
  const {answerPool,acceptedWords}=useMemo(()=>{
    const fromArchive=archivePlayers.map(footleAnswerFromArchive).filter((p):p is FootleAnswer=>Boolean(p));
-   const fromStarter:FootleAnswer[]=PLAYER_DATABASE.map(p=>{
+   const fromStarter=(PLAYER_DATABASE.map((p):FootleAnswer|null=>{
      const surname=footleNormaliseName(p.surname);
      if(surname.length!==5&&surname.length!==6)return null;
      const clubs=p.clubs??[];
@@ -497,7 +497,7 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
      const majorClubCareer=clubs.some(club=>FOOTLE_GLOBAL_CLUBS.has(club));
      if(!englishLeague&&!majorClubCareer)return null;
      return {name:p.name,surname,nationality:p.nationality,position:p.position,league:p.league,clubs,firstYear:null,lastYear:null,englishLeague};
-   }).filter((p):p is FootleAnswer=>Boolean(p));
+   })).filter((p):p is FootleAnswer=>p!==null);
    const accepted=new Set<string>();
    for(const p of archivePlayers){
      const surname=p.name.trim().split(/\s+/).at(-1)??"";
