@@ -45,7 +45,7 @@ jobs:
           npm install
           # Build every generated dataset before running validators that consume it.
           # validate:data expects question-bank.json, which is produced by build:questions.
-          npm run build
+          npm run build:full
           npm run validate:data
           npm run validate:career-file-pools
           npm run validate:mobile-game-pool
