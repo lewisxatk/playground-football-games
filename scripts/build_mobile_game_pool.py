@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a compact, content-addressed mobile player pool from verified raw shards."""
+"""Build small, content-addressed, game-specific mobile player pools."""
 from __future__ import annotations
 import hashlib
 import json
@@ -11,8 +11,12 @@ from typing import Any
 
 ROOT = Path("public/data/player-shards")
 OUT = Path("public/data/game-pools")
-MAX_PLAYERS = 4000
 SOURCE = "OpenFootballBase-Data"
+POOL_SPECS = {
+    "offRadar": {"filename": "off-radar", "limit": 1800, "needs_spells": False},
+    "mysteryPlayer": {"filename": "mystery-player", "limit": 1800, "needs_spells": True},
+    "teammateBridge": {"filename": "teammate-bridge", "limit": 2400, "needs_spells": True},
+}
 
 
 def norm(value: Any) -> str:
@@ -43,52 +47,69 @@ def canonical_identity(player: dict[str, Any]) -> tuple[str, str]:
     return "provisional:" + digest(basis), confidence
 
 
-def compact_player(player: dict[str, Any], release: str) -> dict[str, Any]:
-    canonical_id, confidence = canonical_identity(player)
+def build_identity_map(players: list[dict[str, Any]]) -> dict[str, tuple[str, str]]:
+    candidates: dict[str, list[tuple[str, str]]] = {}
+    for player in players:
+        legacy = str(player.get("id") or "")
+        canonical, confidence = canonical_identity(player)
+        candidates.setdefault(canonical, []).append((legacy, confidence))
+    result: dict[str, tuple[str, str]] = {}
+    for canonical, rows in candidates.items():
+        for legacy, confidence in rows:
+            if len(rows) > 1:
+                result[legacy] = (canonical + ":" + digest(legacy, 12), "ambiguous_collision")
+            else:
+                result[legacy] = (canonical, confidence)
+    return result
+
+
+def compact_player(player: dict[str, Any], release: str, identity: tuple[str, str], include_spells: bool) -> dict[str, Any]:
+    canonical_id, confidence = identity
     legacy_id = str(player.get("id") or "")
     aliases = sorted({str(v).strip() for v in (player.get("name"), player.get("fullName")) if str(v or "").strip()})
     spells = []
-    raw_spells = player.get("spells") if isinstance(player.get("spells"), list) else []
-    for spell in raw_spells:
-        club = str(spell.get("club") or "")
-        club_qid = str(spell.get("clubQid") or "")
-        club_id = "wikidata:" + club_qid if re.fullmatch(r"Q[1-9][0-9]*", club_qid) else "club:" + digest(norm(spell.get("clubLink") or club))
-        start = spell.get("startYear")
-        end = spell.get("endYear")
-        seq = spell.get("seq")
-        spell_id = "spell:" + digest("|".join([canonical_id, club_id, str(start or ""), str(end or ""), str(seq or "")]))
-        spells.append({
-            "spellId": spell_id,
-            "clubId": club_id,
-            "seq": seq,
-            "club": club,
-            "clubLink": str(spell.get("clubLink") or ""),
-            "clubQid": club_qid,
-            "startYear": start,
-            "endYear": end,
-            "loan": bool(spell.get("loan")),
-        })
+    if include_spells:
+        raw_spells = player.get("spells") if isinstance(player.get("spells"), list) else []
+        for spell in raw_spells:
+            if not isinstance(spell, dict):
+                continue
+            club = str(spell.get("club") or "")
+            club_qid = str(spell.get("clubQid") or "")
+            club_id = "wikidata:" + club_qid if re.fullmatch(r"Q[1-9][0-9]*", club_qid) else "club:" + digest(norm(spell.get("clubLink") or club))
+            seq = spell.get("seq")
+            start = spell.get("startYear")
+            end = spell.get("endYear")
+            spell_id = "spell:" + digest("|".join([canonical_id, club_id, str(start or ""), str(end or ""), str(seq or "")]))
+            spells.append({
+                "spellId": spell_id,
+                "clubId": club_id,
+                "seq": seq,
+                "club": club,
+                "clubQid": club_qid,
+                "startYear": start,
+                "endYear": end,
+                "loan": bool(spell.get("loan")),
+            })
     return {
         "id": canonical_id,
         "canonicalId": canonical_id,
         "legacyId": legacy_id,
         "identityConfidence": confidence,
+        "sourceIds": [{"source": SOURCE, "id": legacy_id, "release": release}],
         "aliases": aliases,
         "name": str(player.get("name") or ""),
+        "fullName": str(player.get("fullName") or player.get("name") or ""),
         "nationality": str(player.get("nationality") or ""),
         "position": str(player.get("position") or ""),
-        "spells": [{
-            "spellId": spell["spellId"],
-            "clubId": spell["clubId"],
-            "club": spell["club"],
-            "startYear": spell["startYear"],
-            "endYear": spell["endYear"],
-        } for spell in spells],
+        "clubs": list(dict.fromkeys(str(v) for v in player.get("clubs", []) if v)),
+        "spells": spells,
         "currentClub": str(player.get("currentClub") or ""),
         "leagueAppearances": player.get("leagueAppearances"),
         "leagueAppearanceRows": int(player.get("leagueAppearanceRows") or 0),
+        "leagueGoals": player.get("leagueGoals"),
         "firstYear": player.get("firstYear"),
         "lastYear": player.get("lastYear"),
+        "sourceRelease": release,
     }
 
 
@@ -113,87 +134,79 @@ def main() -> None:
     if len(all_rows) != int(source_manifest.get("playerCount") or 0):
         raise SystemExit("Combined player count does not match the raw shard manifest.")
 
-    undercard = [p for p in all_rows if int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None]
-    mystery = [p for p in all_rows if p.get("name") and p.get("nationality") and p.get("position") and len(p.get("spells") or []) >= 2]
-    bridge = [p for p in all_rows if p.get("name") and len(p.get("spells") or []) >= 2]
-    if min(len(undercard), len(mystery), len(bridge)) < 500:
-        raise SystemExit("Not enough eligible players to build all mobile game pools.")
-
-    selected: dict[str, dict[str, Any]] = {}
-    def take(pool: list[dict[str, Any]], count: int, label: str) -> None:
-        ranked = sorted(pool, key=lambda p: digest(label + "|" + str(p.get("id") or ""), 64))
-        for player in ranked[:count]:
-            selected[str(player.get("id"))] = player
-
-    take(undercard, 1800, "undercard")
-    take(mystery, 1800, "mystery")
-    take(bridge, 2400, "bridge")
-    if len(selected) < 2500:
-        raise SystemExit("The compact game pool is unexpectedly small.")
-
-    compact = [compact_player(player, release) for player in selected.values()]
-    compact.sort(key=lambda p: digest("playground-mobile-core-v1|" + p["canonicalId"], 64))
-    compact = compact[:MAX_PLAYERS]
-    ids = [p["canonicalId"] for p in compact]
-    if len(ids) != len(set(ids)):
-        # Preserve distinct source rows instead of merging a collision silently.
-        seen: set[str] = set()
-        for player in compact:
-            cid = player["canonicalId"]
-            if cid in seen:
-                player["canonicalId"] = cid + ":" + digest(player["legacyId"], 12)
-                player["id"] = player["canonicalId"]
-                player["identityConfidence"] = "ambiguous_collision"
-            seen.add(player["canonicalId"])
-        ids = [p["canonicalId"] for p in compact]
-        if len(ids) != len(set(ids)):
-            raise SystemExit("Canonical player ID collision could not be resolved.")
+    identities = build_identity_map(all_rows)
+    eligible = {
+        "offRadar": [p for p in all_rows if int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None],
+        "mysteryPlayer": [p for p in all_rows if p.get("name") and p.get("nationality") and p.get("position") and len(p.get("spells") or []) >= 2],
+        "teammateBridge": [p for p in all_rows if p.get("name") and len(p.get("spells") or []) >= 2],
+    }
 
     OUT.mkdir(parents=True, exist_ok=True)
-    for old in OUT.glob("players-core-*.json"):
+    for old in OUT.glob("players-*.json"):
         old.unlink()
-    payload = {
-        "format": "playground-mobile-game-pool",
-        "version": 1,
-        "source": SOURCE,
-        "sourceRelease": release,
-        "sourceAssetSha256": source_manifest.get("sourceAssetSha256"),
-        "licence": source_manifest.get("licence"),
-        "players": compact,
-    }
-    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    sha = hashlib.sha256(raw).hexdigest()
-    filename = "players-core-" + sha[:16] + ".json"
-    (OUT / filename).write_bytes(raw)
+    pools: dict[str, dict[str, Any]] = {}
+    for pool_name, spec in POOL_SPECS.items():
+        candidates = eligible[pool_name]
+        if len(candidates) < spec["limit"]:
+            raise SystemExit(f"Not enough eligible {pool_name} players: {len(candidates)}")
+        ranked = sorted(candidates, key=lambda p: digest(pool_name + "|" + str(p.get("id") or ""), 64))
+        selected = ranked[:spec["limit"]]
+        compact = [compact_player(p, release, identities[str(p.get("id") or "")], spec["needs_spells"]) for p in selected]
+        compact.sort(key=lambda p: p["canonicalId"])
+        ids = [p["canonicalId"] for p in compact]
+        if len(ids) != len(set(ids)):
+            raise SystemExit(f"{pool_name} contains duplicate canonical player IDs")
+        payload = {
+            "format": "playground-mobile-game-pool",
+            "version": 2,
+            "pool": pool_name,
+            "source": SOURCE,
+            "sourceRelease": release,
+            "sourceAssetSha256": source_manifest.get("sourceAssetSha256"),
+            "licence": source_manifest.get("licence"),
+            "players": compact,
+        }
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        sha = hashlib.sha256(raw).hexdigest()
+        filename = "players-" + spec["filename"] + "-" + sha[:16] + ".json"
+        (OUT / filename).write_bytes(raw)
+        pools[pool_name] = {
+            "file": filename,
+            "sha256": sha,
+            "bytes": len(raw),
+            "count": len(compact),
+            "eligibleCount": len(candidates),
+            "identityConfidenceCounts": {
+                key: sum(1 for p in compact if p["identityConfidence"] == key)
+                for key in sorted({p["identityConfidence"] for p in compact})
+            },
+        }
+
     mobile_manifest = {
         "format": "playground-mobile-game-pool-manifest",
-        "version": 1,
+        "version": 2,
         "source": SOURCE,
         "sourceRelease": release,
         "sourceAssetSha256": source_manifest.get("sourceAssetSha256"),
         "licence": source_manifest.get("licence"),
-        "playersFile": filename,
-        "playersSha256": sha,
-        "playersBytes": len(raw),
-        "playersCount": len(compact),
         "rawPlayerCount": len(all_rows),
         "rawShardCount": len(shards),
-        "eligibleCounts": {"undercard": len(undercard), "mystery": len(mystery), "bridge": len(bridge)},
-        "identityConfidenceCounts": {
-            key: sum(1 for p in compact if p["identityConfidence"] == key)
-            for key in sorted({p["identityConfidence"] for p in compact})
-        },
+        "pools": pools,
         "generatedAt": source_manifest.get("generatedAt"),
         "warnings": [
-            "Wikidata QIDs are used as verified external identity keys where present.",
+            "Wikidata QIDs are verified external identity keys where present.",
             "Non-QID identities are deterministic provisional composites, not proof of a real-world identity match.",
             "Ambiguous names must remain flagged and must not be silently merged.",
             "Missing statistics remain null; a zero is only meaningful when source coverage exists.",
+            "Career relationship links use recorded club-years and do not prove same-match appearances.",
             "Wikipedia-derived records remain CC BY-SA 4.0; Wikidata-derived fields are CC0.",
         ],
     }
     (OUT / "manifest.json").write_text(json.dumps(mobile_manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({"players":len(compact),"bytes":len(raw),"file":filename,"eligible":mobile_manifest["eligibleCounts"],"identities":mobile_manifest["identityConfidenceCounts"]},ensure_ascii=False))
+    print(json.dumps({
+        "rawPlayers": len(all_rows),
+        "pools": {key: {"players": value["count"], "eligible": value["eligibleCount"], "bytes": value["bytes"], "file": value["file"]} for key, value in pools.items()},
+    }, ensure_ascii=False))
 
 
 if __name__ == "__main__":
