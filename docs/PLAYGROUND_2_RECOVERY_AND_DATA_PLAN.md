@@ -54,7 +54,7 @@ Important boundary: the current account is still a browser-local save. The dashb
 
 ## 4. Canonical football identity model
 
-The current OpenFootballBase player archive contains 60,711 player records in 61 shards. Some records have a Wikidata QID; the manifest warns that some unidentified players still use name-based keys and cannot always be distinguished from namesakes. The Football Grid already uses archive IDs rather than names alone, but this is not yet a complete canonical identity model for every dataset.
+The current OpenFootballBase player archive contains 65,465 player records in 66 shards (upstream release data-1.46.5). Some records have a Wikidata QID; the manifest warns that some unidentified players still use name-based keys and cannot always be distinguished from namesakes. The Football Grid already uses archive IDs rather than names alone, but this is not yet a complete canonical identity model for every dataset.
 
 Target schema:
 
