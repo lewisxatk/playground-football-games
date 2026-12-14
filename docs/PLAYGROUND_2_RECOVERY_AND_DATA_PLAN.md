@@ -130,7 +130,23 @@ The committed game-pools manifest on the feature branch was still format v1 and 
 - [ ] Test Locker Room migration with existing local saves; do not overwrite or invalidate old save exports.
 - [ ] Production deployment only after all checks and manual acceptance.
 
-## 7. Not included in this build
+## 7. Large-archive hosting: next infrastructure priority
+
+The latest raw player archive is approximately 359 MB uncompressed across 66 JSON shards. It currently lives in the Git repository and is included in Pages builds. That makes every code-only preview/deploy clone and process a large dataset, even though the new games now use separate compact pools.
+
+Cloudflare Pages Free currently documents one concurrent build, a 20-minute build timeout, a 20,000-file site limit and a 25 MiB per-file asset limit. The current shard count and individual shard sizes are within the file-count/per-file limits, but the repository checkout and upload/build time are a risk.
+
+Recommended next step after existing games are migrated to compact data:
+- Move the raw immutable archive to Cloudflare R2 Standard.
+- Keep only a small manifest and per-game compact pools in the website repository/Pages output.
+- Use versioned, content-addressed R2 object keys and immutable caching.
+- Keep a short-cache manifest with the current source release and hashes.
+- Configure CORS for the website origin and use a public bucket/custom domain or a controlled Worker endpoint.
+- Retain a tested fallback and rollback path before removing the raw shards from Pages.
+
+R2's current Standard free allowance is 10 GB-month storage, 1 million Class A operations, 10 million Class B operations and free egress. This is a strong fit for the current archive size, but usage should be monitored and no bucket should be created until the account configuration and public-access policy are agreed.
+
+## 8. Not included in this build
 
 - Site-wide visual redesign.
 - Watched-inspired styling or Earth/satellite/orbital visuals.
