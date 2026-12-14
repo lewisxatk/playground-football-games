@@ -448,18 +448,33 @@ function DraftPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:n
 }
 
 
-function wordleEval(guess:string,target:string){const result=Array(5).fill("absent");const letters=target.split("");for(let i=0;i<5;i++){if(guess[i]===target[i]){result[i]="correct";letters[i]="";}}for(let i=0;i<5;i++){if(result[i]==="correct")continue;const at=letters.indexOf(guess[i]);if(at>=0){result[i]="present";letters[at]="";}}return result;}
+function wordleEval(guess:string,target:string){
+ const result=Array(target.length).fill("absent");
+ const letters=target.split("");
+ for(let i=0;i<target.length;i++){if(guess[i]===target[i]){result[i]="correct";letters[i]="";}}
+ for(let i=0;i<target.length;i++){if(result[i]==="correct")continue;const at=letters.indexOf(guess[i]);if(at>=0){result[i]="present";letters[at]="";}}
+ return result;
+}
 type FootleAnswer = {
  name:string; surname:string; nationality:string; position:string; league:string;
- clubs:string[]; firstYear:number|null; lastYear:number|null;
+ clubs:string[]; firstYear:number|null; lastYear:number|null; englishLeague:boolean;
 };
+const FOOTLE_ENGLISH_CLUBS = new Set([
+ "Arsenal","Aston Villa","Birmingham City","Blackburn Rovers","Blackpool","Bolton Wanderers","Bournemouth","Brentford","Brighton","Burnley","Cardiff City","Chelsea","Coventry City","Crystal Palace","Derby County","Everton","Fulham","Hull City","Ipswich Town","Leeds United","Leicester City","Liverpool","Luton Town","Manchester City","Manchester United","Middlesbrough","Newcastle United","Norwich City","Nottingham Forest","Oldham Athletic","Portsmouth","Queens Park Rangers","Reading","Sheffield United","Sheffield Wednesday","Southampton","Stoke City","Sunderland","Swansea City","Tottenham Hotspur","Watford","West Bromwich Albion","West Ham United","Wigan Athletic","Wimbledon","Wolverhampton Wanderers"
+]);
+const FOOTLE_GLOBAL_CLUBS = new Set(["AC Milan","Ajax","Atletico Madrid","Atlético Madrid","Bayern Munich","Barcelona","Borussia Dortmund","Celtic","Inter","Inter Milan","Juventus","Monaco","Paris Saint-Germain","Porto","Real Madrid","Roma"]);
+function footleNormaliseName(value:string){return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");}
 function footleAnswerFromArchive(p:ArchiveGamePlayer):FootleAnswer|null {
  const name=p.name.trim();
- const surname=name.split(/\\s+/).at(-1)??"";
- const answer=surname.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
- if(answer.length!==5)return null;
+ const surname=name.split(/\s+/).at(-1)??"";
+ const answer=footleNormaliseName(surname);
+ if(answer.length!==5&&answer.length!==6)return null;
  const clubs=[...new Set((p.spells??[]).map(s=>s.club).filter(Boolean))];
- return {name,surname:answer,nationality:p.nationality||"Not listed",position:p.position||"Not listed",league:p.currentLeague||p.currentCountry||"Not listed",clubs,firstYear:p.firstYear??null,lastYear:p.lastYear??null};
+ const englishLeague=/premier league|championship|league one|league two/i.test(p.currentLeague||"");
+ const englishLeagueCareer=clubs.some(club=>FOOTLE_ENGLISH_CLUBS.has(club));
+ const majorClubCareer=clubs.some(club=>FOOTLE_GLOBAL_CLUBS.has(club));
+ if(!englishLeague&&!englishLeagueCareer&&!majorClubCareer)return null;
+ return {name,surname:answer,nationality:p.nationality||"Not listed",position:p.position||"Not listed",league:p.currentLeague||p.currentCountry||"Not listed",clubs,firstYear:p.firstYear??null,lastYear:p.lastYear??null,englishLeague:englishLeague||englishLeagueCareer};
 }
 function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();
@@ -469,44 +484,63 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const [revealedHints,setRevealedHints]=useState(0);const [hintPulse,setHintPulse]=useState(0);
  const done=account.daily[utcDay()]?.footle!==undefined;
  const seed=mode==="daily"?"FOOTLE:"+utcDay():"FOOTLE:PRACTICE:"+practiceSeed;
- const {players:archivePlayers,loading,error}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
- const answerPool=useMemo(()=>{
+ // A larger deterministic archive sample gives the curated English-football filter enough depth
+ // without downloading the complete archive to a mobile device.
+ const {players:archivePlayers,loading,error}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED+":FOOTLE-500":ARCHIVE_POOL_SEED+":FOOTLE-500:"+practiceSeed,4200);
+ const {answerPool,acceptedWords}=useMemo(()=>{
    const fromArchive=archivePlayers.map(footleAnswerFromArchive).filter((p):p is FootleAnswer=>Boolean(p));
-   const fromStarter=PLAYER_DATABASE.map(p=>({
-     name:p.name,surname:p.surname.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,""),
-     nationality:p.nationality,position:p.position,league:p.league,clubs:p.clubs,firstYear:null,lastYear:null
-   })).filter(p=>p.surname.length===5);
+   const fromStarter=PLAYER_DATABASE.map(p=>{
+     const surname=footleNormaliseName(p.surname);
+     if(surname.length!==5&&surname.length!==6)return null;
+     const clubs=p.clubs??[];
+     const englishLeague=p.league==="Premier League"||clubs.some(club=>FOOTLE_ENGLISH_CLUBS.has(club));
+     const majorClubCareer=clubs.some(club=>FOOTLE_GLOBAL_CLUBS.has(club));
+     if(!englishLeague&&!majorClubCareer)return null;
+     return {name:p.name,surname,nationality:p.nationality,position:p.position,league:p.league,clubs,firstYear:null,lastYear:null,englishLeague};
+   }).filter((p):p is FootleAnswer=>Boolean(p));
+   const accepted=new Set<string>();
+   for(const p of archivePlayers){
+     const surname=p.name.trim().split(/\s+/).at(-1)??"";
+     const word=footleNormaliseName(surname);
+     if(word.length===5||word.length===6)accepted.add(word);
+   }
+   fromStarter.forEach(p=>accepted.add(p.surname));
    const bySurname=new Map<string,FootleAnswer>();
-   [...fromStarter,...fromArchive].forEach(p=>{if(!bySurname.has(p.surname))bySurname.set(p.surname,p);});
-   return [...bySurname.values()].sort((a,b)=>a.surname.localeCompare(b.surname));
+   // Keep the strongest English-football association when two players share a surname.
+   [...fromArchive,...fromStarter].sort((a,b)=>Number(b.englishLeague)-Number(a.englishLeague)).forEach(p=>{
+     if(!bySurname.has(p.surname))bySurname.set(p.surname,p);
+   });
+   return {answerPool:[...bySurname.values()].sort((a,b)=>a.surname.localeCompare(b.surname)),acceptedWords:accepted};
  },[archivePlayers]);
  const targetAnswer=answerPool.length?answerPool[hashSeed(seed+":answer")%answerPool.length]:null;
  const target=targetAnswer?.surname??"SALAH";
+ const wordLength=target.length;
  const win=guesses.at(-1)===target;
  const baseClue=useMemo(()=>{
    if(!targetAnswer)return "Premier League footballer.";
-   if(targetAnswer.firstYear!==null&&targetAnswer.lastYear!==null){
-     return "Played professionally between "+targetAnswer.firstYear+" and "+targetAnswer.lastYear+".";
-   }
-   if(targetAnswer.firstYear!==null)return "Career began in "+targetAnswer.firstYear+".";
-   if(targetAnswer.league&&targetAnswer.league!=="Not listed"&&targetAnswer.league!=="Retired")return "Played in "+targetAnswer.league+".";
-   return targetAnswer.clubs.length?"Played for "+targetAnswer.clubs[0]+".":"A footballer from the player archive.";
+   if(targetAnswer.englishLeague)return targetAnswer.firstYear!==null&&targetAnswer.lastYear!==null
+     ?"Played in English league football between "+targetAnswer.firstYear+" and "+targetAnswer.lastYear+"."
+     :"Has an English league connection.";
+   if(targetAnswer.firstYear!==null&&targetAnswer.lastYear!==null)return "Played professionally between "+targetAnswer.firstYear+" and "+targetAnswer.lastYear+".";
+   return targetAnswer.league&&targetAnswer.league!=="Not listed"&&targetAnswer.league!=="Retired"?"Played in "+targetAnswer.league+".":"A recognised footballer from the player archive.";
  },[targetAnswer]);
  const hintList=useMemo(()=>{
    if(!targetAnswer)return [];
-   const club=targetAnswer.clubs.find(Boolean);
-   const laterClub=[...targetAnswer.clubs].reverse().find(Boolean);
+   const clubs=targetAnswer.clubs;
+   const firstClub=clubs.find(Boolean);
+   const laterClub=[...clubs].reverse().find(Boolean);
    const era=targetAnswer.firstYear!==null&&targetAnswer.lastYear!==null?"Career span: "+targetAnswer.firstYear+"–"+targetAnswer.lastYear+".":null;
    return [
      targetAnswer.nationality&&targetAnswer.nationality!=="Not listed"?"Nationality: "+targetAnswer.nationality+".":null,
      targetAnswer.position&&targetAnswer.position!=="Not listed"?"Position: "+targetAnswer.position+".":null,
-     club?"Career club: "+club+".":null,
-     laterClub&&laterClub!==club?"Also played for: "+laterClub+".":era
+     firstClub?"Career club: "+firstClub+".":null,
+     laterClub&&laterClub!==firstClub?"Also played for: "+laterClub+".":era
    ].filter((value):value is string=>Boolean(value));
  },[targetAnswer]);
  const submitWord=()=>{
    const word=typed.toUpperCase();
-   if(word.length!==5||guesses.includes(word)||end)return;
+   if(word.length!==wordLength||guesses.includes(word)||end)return;
+   if(!acceptedWords.has(word)){setWordError("That surname isn't in the football guess dictionary. Try a recognised player.");return;}
    setWordError("");
    const next=[...guesses,word];setGuesses(next);setTyped("");
    if(word===target||next.length===6){
@@ -530,27 +564,28 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
    if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
    setTyped("");setGuesses([]);setEnd(false);setWordError("");setRevealedHints(0);
  };
- const updateTyped=(value:string)=>{setWordError("");setTyped(value.replace(/[^a-z]/gi,"").slice(0,5));};
+ const updateTyped=(value:string)=>{setWordError("");setTyped(value.replace(/[^a-z]/gi,"").slice(0,wordLength));};
  const revealHint=()=>{if(!end&&revealedHints<hintList.length){setRevealedHints(v=>Math.min(v+1,hintList.length));setHintPulse(v=>v+1);}};
- return <Frame account={account} game="footle" eyebrow="THE FIVE-LETTER FOOTBALL WORD" title="FOOTLE." description="Solve the football surname in six guesses. Every five-letter guess counts, with football clues when you need a hand." number="05" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
+ return <Frame account={account} game="footle" eyebrow="THE FIVE & SIX-LETTER FOOTBALL WORD" title="FOOTLE." description="Solve a recognised football surname in six guesses. Five- and six-letter answers, with scouting clues when you need a hand." number="05" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
  {done&&mode==="daily"?<Success title="TODAY'S FOOTLE IS DONE." detail="One shared daily word. Infinite archive-backed practice is still open." button="UNLIMITED PRACTICE" onAgain={()=>{setMode("practice");restart("practice");}}/>:
-  loading&&archivePlayers.length===0?<Card className="footle-loading"><motion.div animate={{rotate:360}} transition={{duration:1.5,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>SCOUTING FIVE-LETTER NAMES</b><span>BUILDING TODAY'S PLAYER CLUE…</span></Card>:
+  loading&&archivePlayers.length===0?<Card className="footle-loading"><motion.div animate={{rotate:360}} transition={{duration:1.5,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>SCOUTING THE FOOTBALL ARCHIVE</b><span>BUILDING TODAY'S PLAYER CLUE…</span></Card>:
   <Card className="footle-game">
-   <div className="arc-game-meta"><span>6 GUESSES / 5 LETTERS</span><b>{answerPool.length} PLAYER ANSWERS</b></div>
+   <div className="arc-game-meta"><span>6 GUESSES / {wordLength} LETTERS</span><b>{answerPool.length.toLocaleString()} PLAYER ANSWERS</b></div>
    <section className="footle-clues" aria-label="Football clues">
     <div className="footle-clue-heading"><span>YOUR SCOUTING REPORT</span><b>{revealedHints+1} / {hintList.length+1} CLUES</b></div>
     <motion.span key={hintPulse} className="footle-points-float" initial={{opacity:0,y:8,scale:.8}} animate={{opacity:[0,1,0],y:-22,scale:1}} transition={{duration:.75}}>{hintPulse>0?"−75 PTS":""}</motion.span>
     <div className="footle-clue"><small>FREE STARTING CLUE</small><p>{baseClue}</p></div>
     {hintList.slice(0,revealedHints).map((hint,index)=><motion.div className="footle-clue footle-clue-reveal" key={index} initial={{opacity:0,y:10,scale:.985}} animate={{opacity:1,y:0,scale:1}} transition={{type:"spring",stiffness:260,damping:22}}><small>HINT {index+2}</small><p>{hint}</p></motion.div>)}
-    {!end&&<div className="footle-hint-actions"><span>{hintList.length-revealedHints} hints remaining · each costs 75 points</span><motion.button type="button" className="arc-quiet" whileTap={{scale:.97}} onClick={revealHint} disabled={revealedHints>=hintList.length}>REVEAL NEXT HINT ↗</motion.button></div>}
+    {!end&&<div className="footle-hint-actions"><span>{hintList.length-revealedHints} hints remaining · each costs 75 points · {revealedHints*75} points used</span><motion.button type="button" className="arc-quiet" whileTap={{scale:.97}} onClick={revealHint} disabled={revealedHints>=hintList.length}>REVEAL NEXT HINT ↗</motion.button></div>}
    </section>
-   <div className="footle-board">{Array.from({length:6},(_,r)=><div className="footle-row" key={r}>{Array.from({length:5},(_,c)=>{const word=guesses[r];const colour=word?wordleEval(word,target)[c]:"";const character=word?.[c]??(r===guesses.length?typed[c]??"":"");return <motion.div key={r+"-"+c+"-"+character} initial={{opacity:.65,rotateX:character?70:0,y:character?-3:0}} animate={{opacity:1,rotateX:0,y:0}} transition={{duration:.24,delay:word?c*.07:0}} className={"footle-cell "+colour}>{character}</motion.div>;})}</div>)}</div>
+   <div className="footle-board">{Array.from({length:6},(_,r)=><div className="footle-row" key={r}>{Array.from({length:wordLength},(_,c)=>{const word=guesses[r];const colour=word?wordleEval(word,target)[c]:"";const character=word?.[c]??(r===guesses.length?typed[c]??"":"");return <motion.div key={r+"-"+c+"-"+character} initial={{opacity:.65,rotateX:character?70:0,y:character?-3:0}} animate={{opacity:1,rotateX:0,y:0}} transition={{duration:.24,delay:word?c*.07:0}} className={"footle-cell "+colour}>{character}</motion.div>;})}</div>)}</div>
    {end&&<motion.div className={"arc-feedback "+(win?"footle-win":"footle-over")} initial={{opacity:0,y:14,scale:.97}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.28}}><b>{win?"GOAL! YOU GOT IT.":"THE WORD WAS "+target}</b><p>{win?"A proper bit of football knowledge. That's in the back of the net.":"One for the next round. Keep your streak alive."}</p>{!win&&targetAnswer&&<p>{targetAnswer.name} · {targetAnswer.nationality} · {targetAnswer.position}</p>}{win&&<motion.span className="footle-goal-ball" initial={{scale:0,rotate:-160,x:-34,y:12}} animate={{scale:[0,1.2,1],rotate:360,x:0,y:0}} transition={{duration:.72,ease:[.2,.8,.2,1]}}>⚽</motion.span>}{mode==="practice"&&<button className="arc-button" onClick={()=>restart("practice")}>NEXT WORD ↗</button>}</motion.div>}
-   <form className="footle-entry" onSubmit={e=>{e.preventDefault();submitWord();}}><input type="text" inputMode="text" enterKeyHint="go" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={typed} onChange={e=>updateTyped(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"||e.key==="Go"||e.key==="NumpadEnter"){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} placeholder="TYPE ANY 5 LETTERS" maxLength={5} disabled={end}/><button className="arc-button" type="submit" disabled={typed.length!==5||end||guesses.includes(typed.toUpperCase())}>ENTER ↵</button></form>
+   <form className="footle-entry" onSubmit={e=>{e.preventDefault();submitWord();}}><input type="text" inputMode="text" enterKeyHint="go" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={typed} onChange={e=>updateTyped(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"||e.key==="Go"||e.key==="NumpadEnter"){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} placeholder={"TYPE ANY "+wordLength+" LETTERS"} maxLength={wordLength} disabled={end}/><button className="arc-button" type="submit" disabled={typed.length!==wordLength||end||guesses.includes(typed.toUpperCase())}>ENTER ↵</button></form>
    {wordError&&<p className="footle-word-error" role="status">{wordError}</p>}
-   <div className="footle-keyboard" aria-label="On-screen keyboard">{keyRows.map((row,i)=><div className={"footle-key-row footle-key-row-"+(i+1)} key={row}>{i===2&&<button type="button" className="footle-action-key footle-enter-key" onClick={submitWord} disabled={end||typed.length!==5||guesses.includes(typed.toUpperCase())} aria-label="Submit guess">ENTER</button>}{row.split("").map(letter=><button type="button" key={letter} className={"footle-letter-key "+keyStatus(letter)} aria-label={letter+" key"} onClick={()=>!end&&updateTyped(typed+letter)} disabled={end}>{letter}</button>)}{i===2&&<button type="button" className="footle-action-key footle-delete-key" aria-label="Delete last letter" onClick={()=>updateTyped(typed.slice(0,-1))} disabled={end}><span aria-hidden="true">⌫</span><small>DELETE</small></button>}</div>)}</div>
-   <div className="footle-note">GREEN = RIGHT LETTER / RIGHT PLACE · AMBER = RIGHT LETTER / WRONG PLACE · GREY = NOT IN THE WORD · ANY FIVE-LETTER GUESS COUNTS</div>
-   {error&&<p className="arc-muted">The full archive is unavailable. The starter footballer list keeps Footle playable.</p>}
+   <div className="footle-keyboard" aria-label="On-screen keyboard">{keyRows.map((row,i)=><div className={"footle-key-row footle-key-row-"+(i+1)} key={row}>{i===2&&<button type="button" className="footle-action-key footle-enter-key" onClick={submitWord} disabled={end||typed.length!==wordLength||guesses.includes(typed.toUpperCase())} aria-label="Submit guess">ENTER</button>}{row.split("").map(letter=><button type="button" key={letter} className={"footle-letter-key "+keyStatus(letter)} aria-label={letter+" key"} onClick={()=>!end&&updateTyped(typed+letter)} disabled={end}>{letter}</button>)}{i===2&&<button type="button" className="footle-action-key footle-delete-key" aria-label="Delete last letter" onClick={()=>updateTyped(typed.slice(0,-1))} disabled={end}><span aria-hidden="true">⌫</span><small>DELETE</small></button>}</div>)}</div>
+   <div className="footle-note">GREEN = RIGHT LETTER / RIGHT PLACE · AMBER = RIGHT LETTER / WRONG PLACE · GREY = NOT IN THE WORD · VALID FOOTBALL SURNAMES ONLY</div>
+   {answerPool.length<500&&<p className="arc-muted">The answer archive currently has {answerPool.length} eligible names. More English-football records are needed to reach the 500-answer target.</p>}
+   {error&&<p className="arc-muted">The full archive is unavailable. Check your connection and reload to refresh the player pool.</p>}
   </Card>}
  </Frame>;
 }
