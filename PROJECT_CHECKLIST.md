@@ -703,6 +703,9 @@ At the end of every implementation update:
 - [x] Record the verified recovery state, canonical ID plan, mobile delivery architecture and release gates in `docs/PLAYGROUND_2_RECOVERY_AND_DATA_PLAN.md`.
 - [ ] Remove unused imports and pass strict TypeScript build.
 - [ ] Run all CI data-generation, data-validation, Football Grid audit and production build steps.
+- [x] Diagnose the 2026-12-07 shard workflow failure: data validation ran before `question-bank.json` was generated.
+- [x] Correct the shard workflow order so `npm run build` runs before data/Career File/Grid validation.
+- [ ] Re-run the corrected scheduled/manual shard workflow to publish the generated 65,317-player / 66-shard archive.
 - [ ] Verify the new Teammate Bridge route finds valid routes from the shared archive sample; if coverage is too sparse, build prevalidated bridge packs during the data build.
 - [ ] Verify the Undercard can generate five unique-answer rounds without treating missing stats as zero.
 - [ ] Verify Mystery Player clue availability and answer matching across ambiguous names.
