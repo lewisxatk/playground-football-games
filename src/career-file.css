@@ -287,3 +287,67 @@
   .cf-club-unlock-cost small{font-size:6px}
   .cf-club-unlock-cost i{font-size:8px}
 }
+
+
+/* PLAYGROUND 2.1 — shared Career File motion and touch polish */
+.cf-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--p) 88%, transparent);
+  -webkit-backdrop-filter: blur(15px) saturate(1.12);
+  backdrop-filter: blur(15px) saturate(1.12);
+}
+.cf-hero,
+.cf-game-area {
+  animation: cf-page-arrive 380ms cubic-bezier(.2,.75,.25,1) both;
+}
+.cf-game-area { animation-delay: 35ms; }
+.cf-mode-card,
+.cf-guess-form button,
+.cf-side-actions button,
+.cf-hint-row button,
+.cf-outcome button {
+  transition: transform 170ms cubic-bezier(.2,.75,.25,1), box-shadow 180ms ease, filter 180ms ease;
+}
+.cf-mode-card:hover,
+.cf-guess-form button:hover:not(:disabled),
+.cf-side-actions button:hover:not(:disabled),
+.cf-hint-row button:hover:not(:disabled),
+.cf-outcome button:hover {
+  transform: translateY(-2px);
+}
+.cf-guess-form button:active:not(:disabled),
+.cf-side-actions button:active:not(:disabled),
+.cf-hint-row button:active:not(:disabled),
+.cf-outcome button:active {
+  transform: translateY(1px) scale(.985);
+}
+.cf-message,
+.cf-outcome {
+  animation: cf-feedback-arrive 240ms ease both;
+}
+.cf-page :is(a,button,input):focus-visible {
+  outline: 3px solid var(--g);
+  outline-offset: 3px;
+}
+@keyframes cf-page-arrive {
+  from { opacity: 0; transform: translateY(11px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cf-feedback-arrive {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-hero,
+  .cf-game-area,
+  .cf-message,
+  .cf-outcome { animation: none !important; }
+  .cf-mode-card,
+  .cf-guess-form button,
+  .cf-side-actions button,
+  .cf-hint-row button,
+  .cf-outcome button { transition: none !important; }
+  .cf-live { animation: none !important; }
+}
