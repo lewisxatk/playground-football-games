@@ -32,12 +32,12 @@ function CompletePanel({title,detail,score,onAgain}:{title:string;detail:string;
  return <motion.section className="arc-card exp-panel exp-complete" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}><span className="arc-result-tick">✓</span><small>FULL-TIME</small><h2>{title}</h2><p>{detail}</p><strong>{score.toLocaleString("en-GB")} PTS</strong><button className="arc-button" onClick={onAgain}>PLAY AGAIN ↻</button></motion.section>;
 }
 
-type Off RadarOption={player:ArchiveGamePlayer;appearances:number};
-function buildOff RadarRounds(players:ArchiveGamePlayer[],seed:string,count:number):Off RadarOption[][] {
+type UndercardOption={player:ArchiveGamePlayer;appearances:number};
+function buildUndercardRounds(players:ArchiveGamePlayer[],seed:string,count:number):UndercardOption[][] {
  const pool=players.filter(p=>p.name&&Number(p.leagueAppearanceRows??0)>0&&p.leagueAppearances>0&&Number.isFinite(p.leagueAppearances));
- const rounds:Off RadarOption[][]=[];const used=new Set<string>();
+ const rounds:UndercardOption[][]=[];const used=new Set<string>();
  for(let round=0;round<count;round++){
-  let found:Off RadarOption[]|null=null;
+  let found:UndercardOption[]|null=null;
   for(let attempt=0;attempt<160;attempt++){
    const candidates=seededShuffle(pool.filter(p=>!used.has(p.id)),seed+":"+round+":"+attempt).slice(0,4);
    if(candidates.length<4)break;
@@ -49,11 +49,11 @@ function buildOff RadarRounds(players:ArchiveGamePlayer[],seed:string,count:numb
  }
  return rounds;
 }
-export function Off RadarPage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
+export function UndercardPage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
  const {players,loading,error,retry}=useExpansionPool();
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("practice-1"),[round,setRound]=useState(0),[chosen,setChosen]=useState<string|null>(null),[score,setScore]=useState(0),[finished,setFinished]=useState(false);
  const seed=mode==="daily"?"OFF RADAR:"+dayKey():"OFF RADAR:"+practiceSeed;
- const rounds=useMemo(()=>buildOff RadarRounds(players,seed,5),[players,seed]);
+ const rounds=useMemo(()=>buildUndercardRounds(players,seed,5),[players,seed]);
  const options=rounds[round]??[];
  const answer=options.length?[...options].sort((a,b)=>a.appearances-b.appearances)[0]:null;
  const correct=chosen!==null&&answer?.player.id===chosen;
