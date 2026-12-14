@@ -1,30 +1,54 @@
 {
   "format": "playground-mobile-game-pool-manifest",
-  "version": 1,
+  "version": 2,
   "source": "OpenFootballBase-Data",
   "sourceRelease": "data-1.46.5",
   "sourceAssetSha256": "e4a287f39514aea41538f2e061189425613f2b923ad55b85bc1ff63929c82273",
   "licence": "CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0",
-  "playersFile": "players-core-2fcc2577aa9b016d.json",
-  "playersSha256": "2fcc2577aa9b016d14d852c1c87536a0512c6798675c79e0520dfbff44ff92ed",
-  "playersBytes": 5332506,
-  "playersCount": 4000,
   "rawPlayerCount": 65465,
   "rawShardCount": 66,
-  "eligibleCounts": {
-    "undercard": 35355,
-    "mystery": 61712,
-    "bridge": 64345
-  },
-  "identityConfidenceCounts": {
-    "verified_external_id": 4000
+  "pools": {
+    "undercard": {
+      "file": "players-undercard-3ec4e0ac3805e8c3.json",
+      "sha256": "3ec4e0ac3805e8c3d2684a034dc1a7b021394b1c5c5b6d97b508cd168b8313a4",
+      "bytes": 1144310,
+      "gzipBytes": 206295,
+      "count": 1800,
+      "eligibleCount": 35355,
+      "identityConfidenceCounts": {
+        "verified_external_id": 1800
+      }
+    },
+    "mysteryPlayer": {
+      "file": "players-mystery-player-ab5cb3aca04e6a7e.json",
+      "sha256": "ab5cb3aca04e6a7eb27a7d0925239fda3b00e078de24ba2ff9154c61771391bb",
+      "bytes": 3577074,
+      "gzipBytes": 741392,
+      "count": 1800,
+      "eligibleCount": 61712,
+      "identityConfidenceCounts": {
+        "verified_external_id": 1800
+      }
+    },
+    "teammateBridge": {
+      "file": "players-teammate-bridge-424b830478d2c6f2.json",
+      "sha256": "424b830478d2c6f2275ea889c040ccb8eaf2ac29d6ae5fd5586403102531dd31",
+      "bytes": 4746055,
+      "gzipBytes": 982832,
+      "count": 2400,
+      "eligibleCount": 64345,
+      "identityConfidenceCounts": {
+        "verified_external_id": 2400
+      }
+    }
   },
   "generatedAt": "2026-12-14T10:28:10Z",
   "warnings": [
-    "Wikidata QIDs are used as verified external identity keys where present.",
+    "Wikidata QIDs are verified external identity keys where present.",
     "Non-QID identities are deterministic provisional composites, not proof of a real-world identity match.",
     "Ambiguous names must remain flagged and must not be silently merged.",
     "Missing statistics remain null; a zero is only meaningful when source coverage exists.",
+    "Career relationship links use recorded club-years and do not prove same-match appearances.",
     "Wikipedia-derived records remain CC BY-SA 4.0; Wikidata-derived fields are CC0."
   ]
 }
