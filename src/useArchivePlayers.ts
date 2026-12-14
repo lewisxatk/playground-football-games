@@ -118,7 +118,7 @@ export async function getStaticArchivePlayers(seed:string,limit=1600):Promise<Ar
   try{return await loadStaticPlayerShard(seed,limit);}catch{return null;}
 }
 
-export type MobileGamePoolName = "offRadar" | "mysteryPlayer" | "teammateBridge";
+export type MobileGamePoolName = "undercard" | "mysteryPlayer" | "teammateBridge";
 type MobileGamePoolEntry = { file:string; sha256:string; bytes:number; count:number; eligibleCount:number };
 type MobileGamePoolManifest = {
   format?: string;
@@ -130,7 +130,7 @@ type MobileGamePoolManifest = {
 };
 let mobileGamePoolManifestPromise:Promise<MobileGamePoolManifest>|null=null;
 const mobileGamePoolPromises=new Map<MobileGamePoolName,Promise<ArchiveGamePlayer[]>>();
-const poolFilename:Record<MobileGamePoolName,string>={offRadar:"off-radar",mysteryPlayer:"mystery-player",teammateBridge:"teammate-bridge"};
+const poolFilename:Record<MobileGamePoolName,string>={undercard:"undercard",mysteryPlayer:"mystery-player",teammateBridge:"teammate-bridge"};
 
 async function getMobileGamePoolManifest():Promise<MobileGamePoolManifest>{
   if(!mobileGamePoolManifestPromise){
