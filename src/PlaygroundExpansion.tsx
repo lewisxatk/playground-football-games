@@ -19,6 +19,7 @@ function answerMatches(input:string, player:ArchiveGamePlayer, pool:ArchiveGameP
  return key===surname && pool.filter(p=>normalise(p.name.trim().split(/\s+/).at(-1)??"")===surname).length===1;
 }
 function useExpansionPool(poolName:MobileGamePoolName) {
+ const fallbackLimit=poolName==="teammateBridge"?2400:1800;
  const [players,setPlayers]=useState<ArchiveGamePlayer[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -35,7 +36,7 @@ function useExpansionPool(poolName:MobileGamePoolName) {
    if(live)setError(problem instanceof Error?problem.message:"Player database unavailable.");
   }).finally(()=>{if(live)setLoading(false);});
   return()=>{live=false;};
- },[attempt,poolName,fallbackLimit]);
+ },[attempt,poolName]);
  const retry=useCallback(()=>{setPlayers([]);setError("");setAttempt(value=>value+1);},[]);
  return {players,loading,error,retry};
 }
@@ -70,7 +71,7 @@ function buildUndercardRounds(players:ArchiveGamePlayer[],seed:string,count:numb
  return rounds;
 }
 export function UndercardPage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
- const {players,loading,error,retry}=useExpansionPool("offRadar");
+ const {players,loading,error,retry}=useExpansionPool("undercard");
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("practice-1"),[round,setRound]=useState(0),[chosen,setChosen]=useState<string|null>(null),[score,setScore]=useState(0),[finished,setFinished]=useState(false);
  const seed=mode==="daily"?"OFF RADAR:"+dayKey():"OFF RADAR:"+practiceSeed;
  const rounds=useMemo(()=>buildUndercardRounds(players,seed,5),[players,seed]);
@@ -266,7 +267,7 @@ export function LockerRoomDashboard({account,games}:{account:LockerAccount;games
   if(packsAvailable<=0||packState==="opening")return;
   setPackError("");setPackState("opening");
   try{
-   const pool=await getCompactGamePlayers("offRadar").catch(async()=>await getStaticArchivePlayers(POOL_SEED,1600));
+   const pool=await getCompactGamePlayers("mysteryPlayer").catch(async()=>await getStaticArchivePlayers(POOL_SEED,1600));
    if(!pool?.length)throw new Error("The player card archive is unavailable. Try again after the player pool refresh.");
    const owned=new Set(collection.map(card=>card.id));
    const picked=seededShuffle(pool.filter(player=>!owned.has(player.canonicalId??player.id)),"LOCKER-PACK:"+packsOpened+":"+dayKey()).slice(0,3);
