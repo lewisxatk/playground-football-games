@@ -688,3 +688,27 @@ At the end of every implementation update:
 - [x] Confirm the Cloudflare Pages production deployment completed successfully on commit `9230a601`.
 - [ ] Re-test Career File 2.0 on a 390px mobile viewport: EFL draw, world draw, all four levels, no stuck loader, and no horizontal overflow.
 - [ ] Confirm optional shirt-number, position, shared-squad and honours enrichment completes after the player is displayed.
+
+
+## PLAYGROUND 2.0 — new games, Locker Room and recovery (2026-12-14)
+
+**Feature branch:** `feat/playground-2-expansion-and-locker-room`
+
+- [x] Add The Undercard route: five rounds, four eligible players, unique lowest recorded league-appearance answer, rarity bonus, daily/practice modes.
+- [x] Add Teammate Bridge route: one/two intermediate teammates, built from dated overlapping club spells, distinct from the existing single-player Link Up mechanic.
+- [x] Add Mystery Player route: progressive archive clues, five guesses, daily/practice modes, missing stats remain unavailable.
+- [x] Add Locker Room 2.0 dashboard: XP/levels, daily objectives, achievements, reward cards, streaks, weekly personal form, game mastery, personal leaderboard and recent daily archive.
+- [x] Reuse the shared 1,600-player archive seed for all three new games so the browser memory/IndexedDB cache can be reused.
+- [x] Keep the existing site-wide design unchanged; new pages reuse current shared styles.
+- [x] Record the verified recovery state, canonical ID plan, mobile delivery architecture and release gates in `docs/PLAYGROUND_2_RECOVERY_AND_DATA_PLAN.md`.
+- [ ] Remove unused imports and pass strict TypeScript build.
+- [ ] Run all CI data-generation, data-validation, Football Grid audit and production build steps.
+- [ ] Verify the new Teammate Bridge route finds valid routes from the shared archive sample; if coverage is too sparse, build prevalidated bridge packs during the data build.
+- [ ] Verify the Undercard can generate five unique-answer rounds without treating missing stats as zero.
+- [ ] Verify Mystery Player clue availability and answer matching across ambiguous names.
+- [ ] Confirm Locker Room 2.0 preserves and migrates existing local save exports.
+- [ ] Confirm Cloudflare preview deployment and perform desktop/iPhone Safari acceptance.
+- [ ] Keep global leaderboards, accounts and cross-device sync disabled until a server-side authenticated score store and anti-cheat validation exist.
+- [ ] Do not deploy production until all release gates pass.
+
+**Recovery facts:** main was at `cfb1333` (2026-11-30); Pages production was successfully deployed from that commit. The 2026-12-07 scheduled player-shard workflow failed during its build/validation step; retrieve its full log before changing the generator. PR #2 contains a separate, unmerged CC0 knowledge-database implementation based on an unmerged branch; audit and selectively reuse it, do not merge wholesale.
