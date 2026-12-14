@@ -10,7 +10,7 @@ assert.equal(manifest.version, 2);
 assert.equal(manifest.source, "OpenFootballBase-Data");
 assert.ok(manifest.sourceRelease && manifest.sourceAssetSha256);
 assert.ok(manifest.rawPlayerCount >= 50000 && manifest.rawShardCount >= 32);
-assert.deepEqual(Object.keys(manifest.pools).sort(), ["mysteryPlayer", "undercard", "teammateBridge"]);
+assert.deepEqual(Object.keys(manifest.pools).sort(), ["mysteryPlayer", "teammateBridge", "undercard"]);
 
 const specs = {
   undercard: { count: 1800, minimumEligible: 500 },
