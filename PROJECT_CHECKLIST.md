@@ -698,7 +698,11 @@ At the end of every implementation update:
 - [x] Add Teammate Bridge route: one/two intermediate teammates, built from dated overlapping club spells, distinct from the existing single-player Link Up mechanic.
 - [x] Add Mystery Player route: progressive archive clues, five guesses, daily/practice modes, missing stats remain unavailable.
 - [x] Add Locker Room 2.0 dashboard: XP/levels, daily objectives, achievements, reward cards, streaks, weekly personal form, game mastery, personal leaderboard and recent daily archive.
-- [x] Reuse the shared 1,600-player archive seed for all three new games so the browser memory/IndexedDB cache can be reused.
+- [x] Reuse a shared player-pool seed for all three new games so the browser memory/IndexedDB cache can be reused.
+- [x] Add content-addressed compact mobile player-pool generation (up to 4,000 records) with canonical IDs, source IDs, aliases, identity confidence, club IDs and spell fact IDs.
+- [x] Make the three new games prefer the compact mobile pool, with a legacy shard fallback until the generated pool is published.
+- [x] Add mobile-pool checksum, identity uniqueness and candidate-coverage validation.
+- [x] Update the shard refresh workflow to generate and commit the mobile pool and run validators after dataset generation.
 - [x] Keep the existing site-wide design unchanged; new pages reuse current shared styles.
 - [x] Record the verified recovery state, canonical ID plan, mobile delivery architecture and release gates in `docs/PLAYGROUND_2_RECOVERY_AND_DATA_PLAN.md`.
 - [ ] Remove unused imports and pass strict TypeScript build.
@@ -706,7 +710,8 @@ At the end of every implementation update:
 - [x] Diagnose the 2026-12-07 shard workflow failure: data validation ran before `question-bank.json` was generated.
 - [x] Correct the shard workflow order so `npm run build` runs before data/Career File/Grid validation.
 - [ ] Re-run the corrected scheduled/manual shard workflow to publish the generated 65,317-player / 66-shard archive.
-- [ ] Verify the new Teammate Bridge route finds valid routes from the shared archive sample; if coverage is too sparse, build prevalidated bridge packs during the data build.
+- [ ] Verify the new Teammate Bridge route finds valid routes from the compact mobile pool; if coverage is too sparse, build prevalidated bridge packs during the data build.
+- [ ] Measure compact pool compressed bytes and iPhone Safari cold/warm load performance.
 - [ ] Verify the Undercard can generate five unique-answer rounds without treating missing stats as zero.
 - [ ] Verify Mystery Player clue availability and answer matching across ambiguous names.
 - [ ] Confirm Locker Room 2.0 preserves and migrates existing local save exports.
