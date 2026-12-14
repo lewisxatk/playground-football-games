@@ -40,3 +40,39 @@ Keep the existing PLAYGROUND identity (chalk/paper, ink, pitch green and restrai
 - [ ] Test game tiles, answer controls, hints, success states and keyboard focus.
 - [ ] Run strict TypeScript and full data validation; this CSS-only commit must not be treated as complete release QA.
 - [ ] Compare against both pre-design backup branches before merge.
+
+
+## Footle motion direction — reusable project standard
+
+Footle uses the existing `motion` package (Motion for React); do not add another animation dependency for routine game feedback. Prefer CSS transforms and opacity, short spring transitions and small stagger delays. Avoid layout animation where a transform will do.
+
+### Footle interaction set
+- [x] Staggered tile feedback using the existing Motion tile transitions and CSS flip treatment.
+- [x] Progressive scouting clue entrance with a short scanning highlight.
+- [x] Hint purchase feedback: animated `−75 PTS` indicator and spring press response.
+- [x] Goal moment: football travels/spins into the result with a brief, low-cost confetti burst and existing goal shine.
+- [x] Miss feedback: restrained one-shot wobble.
+- [x] Keyboard press feedback and visible focus treatment.
+- [x] Responsive square tiles sized to the mobile viewport.
+- [x] Reduced-motion overrides for decorative CSS effects.
+- [ ] Verify the tile reveal timing and row feedback in a real browser.
+- [ ] Check 390px iPhone Safari, desktop Chrome and reduced-motion settings.
+- [ ] Profile a cold load and a full game on a mid-range mobile device before release.
+
+### Performance guardrails for all future games
+1. Reuse Motion already installed; no GSAP, Lottie or Rive dependency unless a specific feature genuinely needs it.
+2. Animate `transform` and `opacity` first. Avoid animating large blur filters, shadows, dimensions or positional layout properties.
+3. Keep celebrations brief and event-triggered. No perpetual particle fields, video backgrounds or idle motion behind active gameplay.
+4. Keep decorative effects to a few CSS layers or a tiny number of DOM elements; never create hundreds of particles.
+5. Respect `prefers-reduced-motion`; every animation must leave the same information and controls available without motion.
+6. Animation must never block typing, submission, hint purchase, keyboard input or navigation.
+7. Test mobile memory, scroll, input responsiveness and battery/thermal behaviour before release.
+8. Free third-party assets are optional, not the default. Check each asset's licence, size and loading behaviour; prefer native CSS/Motion when the same result is achievable.
+
+### Research/tool shortlist for future motion work
+- Motion for React: https://motion.dev/ — primary implementation tool, already installed.
+- GSAP: https://gsap.com/ — reserve for complex timeline choreography that Motion cannot reasonably handle.
+- LottieFiles: https://lottiefiles.com/ — optional lightweight vector assets; check each asset's licence.
+- Rive: https://rive.app/ — reserve for genuinely interactive character/illustration states; avoid adding runtime cost for simple feedback.
+
+The standing direction is polished, tactile football-themed motion with performance and accessibility taking priority over spectacle.
