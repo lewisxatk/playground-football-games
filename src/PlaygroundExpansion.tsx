@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { useArchivePlayers } from "./useArchivePlayers";
+import { getCompactGamePlayers, getStaticArchivePlayers } from "./useArchivePlayers";
 import type { ArchiveGamePlayer } from "./careerFileData";
 
 type ExpansionProps = { dailyDone: boolean; dailyScore?: number; onDailyComplete: (score: number) => void };
@@ -18,7 +18,27 @@ function answerMatches(input:string, player:ArchiveGamePlayer, pool:ArchiveGameP
  const surname=normalise(player.name.trim().split(/\s+/).at(-1)??"");
  return key===surname && pool.filter(p=>normalise(p.name.trim().split(/\s+/).at(-1)??"")===surname).length===1;
 }
-function useExpansionPool() { return useArchivePlayers(true,POOL_SEED,1600); }
+function useExpansionPool() {
+ const [players,setPlayers]=useState<ArchiveGamePlayer[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState("");
+ const [attempt,setAttempt]=useState(0);
+ useEffect(()=>{
+  let live=true;
+  setLoading(true);setError("");
+  getCompactGamePlayers().catch(async compactError=>{
+   // Backward-compatible fallback while the first compact pool is being generated.
+   const fallback=await getStaticArchivePlayers(POOL_SEED,1600);
+   if(fallback?.length)return fallback;
+   throw compactError;
+  }).then(result=>{if(live)setPlayers(result);}).catch(problem=>{
+   if(live)setError(problem instanceof Error?problem.message:"Player database unavailable.");
+  }).finally(()=>{if(live)setLoading(false);});
+  return()=>{live=false;};
+ },[attempt]);
+ const retry=useCallback(()=>{setPlayers([]);setError("");setAttempt(value=>value+1);},[]);
+ return {players,loading,error,retry};
+}
 function ExpansionFrame({title,eyebrow,description,children}:{title:string;eyebrow:string;description:string;children:React.ReactNode}) {
  return <div className="arc-shell arc-expansion"><header className="arc-top"><a className="arc-brand" href="/">PLAY<span>GROUND</span><b>®</b></a><div className="arc-top-center">FOOTBALL / DAILY ARCADE</div><div className="arc-top-right"><a className="arc-streak-pill" href="/locker-room">LOCKER ROOM ↗</a><a className="arc-menu-button" href="/">ALL GAMES</a></div></header><main className="arc-main"><div className="arc-page-heading"><div className="arc-eyebrow"><span/>{eyebrow}</div><div className="arc-heading-line"><div><h1>{title}</h1><p>{description}</p></div></div></div>{children}</main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>DAILY CHALLENGES RESET AT 00:00 GMT</span><a href="/locker-room">LOCKER ROOM ↗</a></footer></div>;
 }
