@@ -32,12 +32,12 @@ function CompletePanel({title,detail,score,onAgain}:{title:string;detail:string;
  return <motion.section className="arc-card exp-panel exp-complete" initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}><span className="arc-result-tick">✓</span><small>FULL-TIME</small><h2>{title}</h2><p>{detail}</p><strong>{score.toLocaleString("en-GB")} PTS</strong><button className="arc-button" onClick={onAgain}>PLAY AGAIN ↻</button></motion.section>;
 }
 
-type UndercardOption={player:ArchiveGamePlayer;appearances:number};
-function buildUndercardRounds(players:ArchiveGamePlayer[],seed:string,count:number):UndercardOption[][] {
+type Off RadarOption={player:ArchiveGamePlayer;appearances:number};
+function buildOff RadarRounds(players:ArchiveGamePlayer[],seed:string,count:number):Off RadarOption[][] {
  const pool=players.filter(p=>p.name&&Number(p.leagueAppearanceRows??0)>0&&p.leagueAppearances>0&&Number.isFinite(p.leagueAppearances));
- const rounds:UndercardOption[][]=[];const used=new Set<string>();
+ const rounds:Off RadarOption[][]=[];const used=new Set<string>();
  for(let round=0;round<count;round++){
-  let found:UndercardOption[]|null=null;
+  let found:Off RadarOption[]|null=null;
   for(let attempt=0;attempt<160;attempt++){
    const candidates=seededShuffle(pool.filter(p=>!used.has(p.id)),seed+":"+round+":"+attempt).slice(0,4);
    if(candidates.length<4)break;
@@ -49,11 +49,11 @@ function buildUndercardRounds(players:ArchiveGamePlayer[],seed:string,count:numb
  }
  return rounds;
 }
-export function UndercardPage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
+export function Off RadarPage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
  const {players,loading,error,retry}=useExpansionPool();
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("practice-1"),[round,setRound]=useState(0),[chosen,setChosen]=useState<string|null>(null),[score,setScore]=useState(0),[finished,setFinished]=useState(false);
- const seed=mode==="daily"?"UNDERCARD:"+dayKey():"UNDERCARD:"+practiceSeed;
- const rounds=useMemo(()=>buildUndercardRounds(players,seed,5),[players,seed]);
+ const seed=mode==="daily"?"OFF RADAR:"+dayKey():"OFF RADAR:"+practiceSeed;
+ const rounds=useMemo(()=>buildOff RadarRounds(players,seed,5),[players,seed]);
  const options=rounds[round]??[];
  const answer=options.length?[...options].sort((a,b)=>a.appearances-b.appearances)[0]:null;
  const correct=chosen!==null&&answer?.player.id===chosen;
@@ -68,14 +68,14 @@ export function UndercardPage({dailyDone,dailyScore,onDailyComplete}:ExpansionPr
   setMode(nextMode);setRound(0);setChosen(null);setScore(0);setFinished(false);
   if(nextMode==="practice")setPracticeSeed("practice-"+Math.random().toString(36).slice(2));
  };
- return <ExpansionFrame title="THE UNDERCARD." eyebrow="RARITY RUN / PLAYER KNOWLEDGE" description="Four footballers. One has the fewest recorded league appearances. Spot the less obvious name and bank the rarity bonus.">
+ return <ExpansionFrame title="OFF RADAR." eyebrow="RARITY RUN / PLAYER KNOWLEDGE" description="Four footballers. One has the fewest recorded league appearances. Spot the less obvious name and bank the rarity bonus.">
   <ModeTabs mode={mode} setMode={restart} dailyDone={dailyDone}/>
-  {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S RUN IS BANKED." detail="Your daily Undercard result is already saved. Practice runs remain unlimited." score={dailyScore??score} onAgain={()=>restart("practice")}/>:
+  {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S RUN IS BANKED." detail="Your daily Off Radar result is already saved. Practice runs remain unlimited." score={dailyScore??score} onAgain={()=>restart("practice")}/>:
   loading&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   error&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   finished?<CompletePanel title="RUN COMPLETE." detail={"You identified the lowest recorded appearance total in "+rounds.length+" rounds."} score={dailyScore??score} onAgain={()=>restart(mode)}/>:
   rounds.length<5?<section className="arc-card exp-panel"><h2>NOT ENOUGH VERIFIED STAT ROWS</h2><p>The archive could not build five four-player rounds with a unique lowest total. No fallback answers will be invented.</p><button className="arc-button" onClick={retry}>RETRY ARCHIVE ↗</button></section>:
-  <section className="arc-card exp-panel"><div className="arc-game-meta"><span>{mode==="daily"?"DAILY RARITY RUN":"PRACTICE / UNLIMITED"}</span><b>ROUND {round+1} / 5</b></div><div className="exp-scoreline"><span>YOUR SCORE</span><strong>{score.toLocaleString("en-GB")} PTS</strong></div><h2>WHO HAS FEWER RECORDED LEAGUE APPEARANCES?</h2><p className="arc-muted">Choose the player with the smaller archive-recorded league appearance total. Figures are source-dependent and may not cover every competition or season.</p><div className="exp-options">{options.map(option=><button key={option.player.id} disabled={chosen!==null} className={chosen===option.player.id?(option.player.id===answer?.player.id?"correct":"wrong"):""} onClick={()=>setChosen(option.player.id)}><small>{option.player.nationality||"NATIONALITY UNLISTED"}</small><strong>{option.player.name}</strong><span>{option.player.currentClub||"Club not listed"}</span>{chosen!==null&&<b>{option.appearances.toLocaleString("en-GB")} APPS</b>}</button>)}</div>{chosen!==null&&<div className="arc-feedback"><b>{correct?"GOOD SCOUTING.":"NOT THE UNDERCARD."}</b><p>{answer?.player.name} has the fewest recorded league appearances in this group: {answer?.appearances.toLocaleString("en-GB")}.</p><button className="arc-button" onClick={next}>{round===4?"BANK RESULT":"NEXT ROUND ↗"}</button></div>}</section>}
+  <section className="arc-card exp-panel"><div className="arc-game-meta"><span>{mode==="daily"?"DAILY RARITY RUN":"PRACTICE / UNLIMITED"}</span><b>ROUND {round+1} / 5</b></div><div className="exp-scoreline"><span>YOUR SCORE</span><strong>{score.toLocaleString("en-GB")} PTS</strong></div><h2>WHO HAS FEWER RECORDED LEAGUE APPEARANCES?</h2><p className="arc-muted">Choose the player with the smaller archive-recorded league appearance total. Figures are source-dependent and may not cover every competition or season.</p><div className="exp-options">{options.map(option=><button key={option.player.id} disabled={chosen!==null} className={chosen===option.player.id?(option.player.id===answer?.player.id?"correct":"wrong"):""} onClick={()=>setChosen(option.player.id)}><small>{option.player.nationality||"NATIONALITY UNLISTED"}</small><strong>{option.player.name}</strong><span>{option.player.currentClub||"Club not listed"}</span>{chosen!==null&&<b>{option.appearances.toLocaleString("en-GB")} APPS</b>}</button>)}</div>{chosen!==null&&<div className="arc-feedback"><b>{correct?"GOOD SCOUTING.":"NOT OFF RADAR."}</b><p>{answer?.player.name} has the fewest recorded league appearances in this group: {answer?.appearances.toLocaleString("en-GB")}.</p><button className="arc-button" onClick={next}>{round===4?"BANK RESULT":"NEXT ROUND ↗"}</button></div>}</section>}
  </ExpansionFrame>;
 }
 
