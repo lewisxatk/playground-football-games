@@ -105,6 +105,12 @@ Initial acceptance targets:
 - No game downloads all 61 raw player shards as a prerequisite to playing.
 - A failed request has a visible retry and never leaves an indefinite loading state.
 
+### Deployment integration correction (2026-12-14)
+
+The committed game-pools manifest on the feature branch was still format v1 and contained one shared 4,000-player file, while the new client loader requires manifest format v2 with three game-specific pool entries. The CI workflow generated and validated the new pools in its temporary runner workspace, but the Cloudflare Pages build did not run that generator and therefore would not publish those generated files.
+
+**Correction:** the feature-branch `npm run build` now runs `npm run build:mobile-game-pool` before TypeScript/Vite. This ensures Cloudflare Pages creates the v2 manifest and three content-addressed pools inside the deployment output, rather than relying on uncommitted CI workspace files. The next preview must confirm the manifest is v2 and all three files are served successfully. This uses the build image's Python 3 runtime; verify that assumption in the Cloudflare build log.
+
 ## 6. Recovery and release gates
 
 - [x] Retrieve the full 2026-12-07 player-shard Actions log and identify the exact failure: validator ran before question-bank generation.
