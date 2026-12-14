@@ -141,7 +141,7 @@ export async function getCompactGamePlayers():Promise<ArchiveGamePlayer[]> {
       if(manifest.format!=="playground-mobile-game-pool-manifest"||manifest.version!==1||
         manifest.source!=="OpenFootballBase-Data"||!manifest.sourceRelease||
         !manifest.sourceAssetSha256||!manifest.playersFile||
-        !/^players-core-[a-f0-9]{16}\\.json$/.test(manifest.playersFile)||
+        !/^players-core-[a-f0-9]{16}\.json$/.test(manifest.playersFile)||
         !Number.isInteger(manifest.playersCount)||!Number.isInteger(manifest.playersBytes)||
         !manifest.playersSha256)throw new Error("The compact mobile player manifest is invalid.");
       const response=await fetch("/data/game-pools/"+manifest.playersFile,{cache:"force-cache"});
