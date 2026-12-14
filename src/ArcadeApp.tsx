@@ -197,7 +197,7 @@ function AccountPage({account,setAccount}:{account:Account;setAccount:(a:Account
  const [saveMessage,setSaveMessage]=useState("");
  const update=(e:FormEvent)=>{e.preventDefault();setAccount({...account,nickname:name.trim().slice(0,18)||"PLAYER 01"});};
  const exportSave=()=>{
-   const payload={format:"PLAYGROUND-LOCAL-SAVE",version:1,exportedAt:new Date().toISOString(),account};
+   const payload={format:"PLAYGROUND-LOCAL-SAVE",version:2,exportedAt:new Date().toISOString(),account,collection:JSON.parse(localStorage.getItem("playground-player-collection-v1")||"[]"),packsOpened:Math.max(0,Math.floor(Number(localStorage.getItem("playground-packs-opened-v1"))||0))};
    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
    const url=URL.createObjectURL(blob);const link=document.createElement("a");
    link.href=url;link.download="playground-save-"+utcDay()+".json";link.click();
@@ -226,7 +226,10 @@ function AccountPage({account,setAccount}:{account:Account;setAccount:(a:Account
        totals:Object.fromEntries(Object.entries(incoming.totals).map(([key,value])=>[key,Math.max(0,Math.floor(Number(value)||0))]))
      };
      setAccount(restored);setName(restored.nickname);
-     setSaveMessage("Save restored on this device. Your streak and scorecard are back.");
+     if(parsed?.format==="PLAYGROUND-LOCAL-SAVE"){
+      try{localStorage.setItem("playground-player-collection-v1",JSON.stringify(Array.isArray(parsed.collection)?parsed.collection:[]));localStorage.setItem("playground-packs-opened-v1",String(Math.max(0,Math.floor(Number(parsed.packsOpened)||0))));window.dispatchEvent(new Event("playground-collection-updated"));}catch{/* The account save still restores even if collection storage is unavailable. */}
+     }
+     setSaveMessage("Save restored on this device. Your streak, scorecard and player album are back.");
    }catch(problem){
      setSaveMessage(problem instanceof Error?problem.message:"Could not read this save file.");
    }finally{e.target.value="";}
