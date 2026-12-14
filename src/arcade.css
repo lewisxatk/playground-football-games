@@ -1471,3 +1471,48 @@
 @media(prefers-reduced-motion:reduce){
   .footle-key-row button{transition:none!important}
 }
+
+
+/* FOOTLE BOARD FIX — restore a clear, full-size six-guess answer grid on phones.
+   Keep the board visually dominant above the entry field and keyboard. */
+.footle-game .footle-board{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:7px;
+  width:min(100%,390px);
+  max-width:390px;
+  margin:18px auto 22px;
+}
+.footle-game .footle-board .footle-row{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:7px;
+  width:100%;
+  max-width:none;
+  margin:0;
+}
+.footle-game .footle-board .footle-cell{
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-width:0;
+  height:auto;
+  aspect-ratio:1;
+  font-size:clamp(25px,6vw,34px);
+  line-height:1;
+  border-width:2px;
+}
+@media(max-width:560px){
+  .footle-game .footle-board{
+    width:min(100%,360px);
+    max-width:360px;
+    gap:7px;
+    margin:16px auto 20px;
+  }
+  .footle-game .footle-board .footle-row{gap:6px}
+  .footle-game .footle-board .footle-cell{
+    width:100%;
+    min-height:0;
+    font-size:clamp(26px,7vw,34px);
+  }
+}
