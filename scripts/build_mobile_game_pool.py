@@ -11,7 +11,7 @@ from typing import Any
 
 ROOT = Path("public/data/player-shards")
 OUT = Path("public/data/game-pools")
-MAX_PLAYERS = 6000
+MAX_PLAYERS = 4000
 SOURCE = "OpenFootballBase-Data"
 
 
@@ -129,9 +129,9 @@ def main() -> None:
         for player in ranked[:count]:
             selected[str(player.get("id"))] = player
 
-    take(undercard, 2600, "undercard")
-    take(mystery, 2600, "mystery")
-    take(bridge, 3200, "bridge")
+    take(undercard, 1800, "undercard")
+    take(mystery, 1800, "mystery")
+    take(bridge, 2400, "bridge")
     if len(selected) < 2500:
         raise SystemExit("The compact game pool is unexpectedly small.")
 
