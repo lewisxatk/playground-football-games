@@ -1289,3 +1289,6 @@
   }
   html { scroll-behavior: auto; }
 }
+
+/* Keep sticky navigation attached to the viewport without clipping vertical scroll. */
+.arc-shell { overflow-x: clip; overflow-y: visible; }
