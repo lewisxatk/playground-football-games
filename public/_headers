@@ -7,5 +7,5 @@
 /data/game-pools/manifest.json
   Cache-Control: public, max-age=60, must-revalidate
 
-/data/game-pools/players-core-*
+/data/game-pools/players-*
   Cache-Control: public, max-age=31556952, immutable
