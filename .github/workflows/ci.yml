@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**"]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,3 +27,4 @@ jobs:
       - run: npm run build:football-grid
       - run: npx vite build
       - run: npm run audit:football-grid
+      - run: npm run validate:published-assets

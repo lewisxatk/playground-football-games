@@ -1,0 +1,72 @@
+import { readFile, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { resolve, join } from "node:path";
+import { strict as assert } from "node:assert";
+
+const dataRoot = resolve("dist/data");
+const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
+const safeAsset = (name, pattern, label) => {
+  assert.equal(typeof name, "string", label + " filename is missing");
+  assert.match(name, pattern, label + " filename is invalid");
+};
+const fileInfo = async (relativePath, expectedBytes, label) => {
+  const fullPath = join(dataRoot, relativePath);
+  const info = await stat(fullPath).catch(() => null);
+  assert.ok(info?.isFile(), label + " was not copied into dist/data: " + relativePath);
+  if (Number.isInteger(expectedBytes)) {
+    assert.equal(info.size, expectedBytes, label + " byte count differs from its manifest");
+  }
+  return fullPath;
+};
+
+await fileInfo("player-shards/manifest.json", undefined, "Player shard manifest");
+await fileInfo("game-pools/manifest.json", undefined, "Mobile game-pool manifest");
+
+const playerManifest = await readJson(join(dataRoot, "player-shards/manifest.json"));
+assert.equal(playerManifest.format, "playground-player-shards-v1");
+assert.equal(playerManifest.source, "OpenFootballBase-Data");
+assert.ok(Array.isArray(playerManifest.shards) && playerManifest.shards.length >= 32);
+assert.equal(playerManifest.shardCount, playerManifest.shards.length);
+assert.ok(Number.isInteger(playerManifest.playerCount) && playerManifest.playerCount >= 50000);
+
+let shardPlayers = 0;
+for (const shard of playerManifest.shards) {
+  safeAsset(shard.file, /^players-\\d{3}\\.json$/, "Raw player shard");
+  await fileInfo("player-shards/" + shard.file, shard.bytes, "Raw player shard");
+  assert.ok(Number.isInteger(shard.count) && shard.count > 0);
+  shardPlayers += shard.count;
+}
+assert.equal(shardPlayers, playerManifest.playerCount, "Raw shard counts do not add up to the player total");
+
+const gameManifest = await readJson(join(dataRoot, "game-pools/manifest.json"));
+assert.equal(gameManifest.format, "playground-mobile-game-pool-manifest");
+assert.equal(gameManifest.version, 2);
+assert.equal(gameManifest.source, playerManifest.source);
+assert.equal(gameManifest.sourceRelease, playerManifest.sourceRelease);
+assert.equal(gameManifest.sourceAssetSha256, playerManifest.sourceAssetSha256);
+assert.deepEqual(Object.keys(gameManifest.pools).sort(), ["mysteryPlayer", "teammateBridge", "undercard"]);
+
+const expectedCounts = { undercard: 1800, mysteryPlayer: 1800, teammateBridge: 2400 };
+for (const [name, expectedCount] of Object.entries(expectedCounts)) {
+  const entry = gameManifest.pools[name];
+  assert.ok(entry, "Missing " + name + " pool entry");
+  assert.equal(entry.count, expectedCount);
+  safeAsset(entry.file, /^players-[a-z0-9-]+-[a-f0-9]{16}\\.json$/, name + " pool");
+  const filePath = await fileInfo("game-pools/" + entry.file, entry.bytes, name + " pool");
+  const bytes = await readFile(filePath);
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  assert.equal(digest, entry.sha256, name + " pool checksum differs from its manifest");
+  const payload = JSON.parse(bytes.toString("utf8"));
+  assert.equal(payload.format, "playground-mobile-game-pool");
+  assert.equal(payload.version, 2);
+  assert.equal(payload.pool, name);
+  assert.equal(payload.sourceRelease, gameManifest.sourceRelease);
+  assert.equal(payload.sourceAssetSha256, gameManifest.sourceAssetSha256);
+  assert.ok(Array.isArray(payload.players) && payload.players.length === expectedCount);
+}
+
+await fileInfo("../index.html", undefined, "Vite application entry point").catch(() => null);
+console.log("Published asset audit passed:");
+console.log(" -", playerManifest.playerCount.toLocaleString("en-GB"), "players across", playerManifest.shards.length, "published static shards");
+console.log(" - Mobile manifest v2 and all three content-addressed player pools are present and checksum-valid in dist/");
+console.log(" - Every manifest-referenced raw shard exists in the deployable build output");

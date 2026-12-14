@@ -17,7 +17,8 @@
     "build:competition-questions": "node scripts/build-competition-question-bank.mjs",
     "build:mobile-game-pool": "python3 scripts/build_mobile_game_pool.py",
     "validate:mobile-game-pool": "node scripts/validate-mobile-game-pool.mjs",
-    "build:full": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:mobile-game-pool && tsc -b && vite build"
+    "build:full": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:mobile-game-pool && tsc -b && vite build && npm run validate:published-assets",
+    "validate:published-assets": "node scripts/validate-published-assets.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",
