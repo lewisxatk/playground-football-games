@@ -5,37 +5,68 @@ import { createHash } from "node:crypto";
 const root = new URL("../public/data/game-pools/", import.meta.url);
 const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
 assert.equal(manifest.format, "playground-mobile-game-pool-manifest");
-assert.equal(manifest.version, 1);
+assert.equal(manifest.version, 2);
+assert.equal(manifest.source, "OpenFootballBase-Data");
 assert.ok(manifest.sourceRelease && manifest.sourceAssetSha256);
-assert.ok(manifest.playersCount >= 2500 && manifest.playersCount <= 4000);
-assert.ok(manifest.playersFile.startsWith("players-core-") && manifest.playersFile.endsWith(".json"));
-const bytes = await readFile(new URL(manifest.playersFile, root));
-assert.equal(createHash("sha256").update(bytes).digest("hex"), manifest.playersSha256, "Mobile pool checksum mismatch");
-assert.equal(bytes.length, manifest.playersBytes, "Mobile pool byte count mismatch");
-const payload = JSON.parse(bytes.toString("utf8"));
-assert.equal(payload.format, "playground-mobile-game-pool");
-assert.equal(payload.version, 1);
-assert.equal(payload.sourceRelease, manifest.sourceRelease);
-assert.ok(Array.isArray(payload.players));
-assert.equal(payload.players.length, manifest.playersCount);
-const ids = new Set();
-let undercard = 0, mystery = 0, bridge = 0;
-for (const player of payload.players) {
-  assert.ok(player.id && player.canonicalId && player.id === player.canonicalId, "Player must use its canonical ID in the mobile pool");
-  assert.ok(!ids.has(player.canonicalId), "Canonical player IDs must be unique");
-  ids.add(player.canonicalId);
-  assert.ok(player.legacyId && typeof player.legacyId === "string" && player.legacyId.length > 0, "Legacy source identity must be retained");
-  assert.ok(["verified_external_id","provisional_composite","ambiguous_name_only","ambiguous_collision"].includes(player.identityConfidence), "Unknown identity confidence");
-  assert.ok(player.name && Array.isArray(player.aliases) && Array.isArray(player.spells), "Player identity/career fields missing");
-  assert.ok(player.spells.every(spell => spell.spellId && spell.clubId), "Career spells need stable fact and club IDs");
-  if (Number(player.leagueAppearanceRows) > 0 && player.leagueAppearances !== null) undercard++;
-  if (player.nationality && player.position && player.spells.length >= 2) mystery++;
-  if (player.spells.length >= 2) bridge++;
+assert.ok(manifest.rawPlayerCount >= 50000 && manifest.rawShardCount >= 32);
+assert.deepEqual(Object.keys(manifest.pools).sort(), ["mysteryPlayer", "offRadar", "teammateBridge"]);
+
+const specs = {
+  offRadar: { count: 1800, minimumEligible: 500 },
+  mysteryPlayer: { count: 1800, minimumEligible: 500 },
+  teammateBridge: { count: 2400, minimumEligible: 500 },
+};
+const allowedConfidence = new Set([
+  "verified_external_id",
+  "provisional_composite",
+  "ambiguous_name_only",
+  "ambiguous_collision",
+]);
+
+for (const [poolName, spec] of Object.entries(specs)) {
+  const entry = manifest.pools[poolName];
+  assert.ok(entry && typeof entry.file === "string");
+  assert.ok(Number.isInteger(entry.count) && entry.count === spec.count);
+  assert.ok(Number.isInteger(entry.eligibleCount) && entry.eligibleCount >= spec.minimumEligible);
+  assert.ok(entry.file.startsWith("players-") && entry.file.endsWith(".json"));
+  assert.ok(entry.sha256 && Number.isInteger(entry.bytes) && entry.bytes > 0);
+
+  const bytes = await readFile(new URL(entry.file, root));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), entry.sha256, poolName + " checksum mismatch");
+  assert.equal(bytes.length, entry.bytes, poolName + " byte count mismatch");
+  const payload = JSON.parse(bytes.toString("utf8"));
+  assert.equal(payload.format, "playground-mobile-game-pool");
+  assert.equal(payload.version, 2);
+  assert.equal(payload.pool, poolName);
+  assert.equal(payload.source, manifest.source);
+  assert.equal(payload.sourceRelease, manifest.sourceRelease);
+  assert.equal(payload.sourceAssetSha256, manifest.sourceAssetSha256);
+  assert.ok(Array.isArray(payload.players));
+  assert.equal(payload.players.length, entry.count);
+
+  const ids = new Set();
+  let eligible = 0;
+  for (const player of payload.players) {
+    assert.ok(player.id && player.canonicalId && player.id === player.canonicalId, poolName + " player needs canonical ID");
+    assert.ok(!ids.has(player.canonicalId), poolName + " contains duplicate canonical IDs");
+    ids.add(player.canonicalId);
+    assert.ok(player.legacyId && Array.isArray(player.sourceIds) && player.sourceIds.length > 0, "Legacy source identity missing");
+    assert.ok(allowedConfidence.has(player.identityConfidence), "Unknown identity confidence");
+    assert.ok(player.name && Array.isArray(player.aliases) && Array.isArray(player.clubs) && Array.isArray(player.spells));
+    assert.ok(player.sourceIds.some(source => source.source === "OpenFootballBase-Data" && source.id === player.legacyId));
+    if (poolName !== "offRadar") {
+      assert.ok(player.spells.length >= 2, poolName + " player needs at least two career spells");
+      assert.ok(player.spells.every(spell => spell.spellId && spell.clubId), "Career spells need stable fact and club IDs");
+    }
+    if (poolName === "offRadar" && Number(player.leagueAppearanceRows) > 0 && player.leagueAppearances !== null && player.leagueAppearances !== undefined) eligible++;
+    if (poolName === "mysteryPlayer" && player.nationality && player.position && player.spells.length >= 2) eligible++;
+    if (poolName === "teammateBridge" && player.spells.length >= 2) eligible++;
+  }
+  assert.equal(eligible, entry.count, poolName + " contains a player outside its eligibility rules");
 }
-assert.ok(undercard >= 250, "Mobile pool has too few eligible Undercard players");
-assert.ok(mystery >= 250, "Mobile pool has too few eligible Mystery Player records");
-assert.ok(bridge >= 500, "Mobile pool has too few eligible Teammate Bridge records");
-console.log("Mobile game pool validation passed:");
-console.log(" -", payload.players.length, "compact canonical player identities");
-console.log(" -", undercard, "Undercard candidates;", mystery, "Mystery Player candidates;", bridge, "Bridge candidates");
-console.log(" -", bytes.length.toLocaleString("en-GB"), "uncompressed bytes");
+
+console.log("Mobile game pools validation passed:");
+for (const [name, entry] of Object.entries(manifest.pools)) {
+  console.log(" -", name + ":", entry.count, "eligible records;", entry.bytes.toLocaleString("en-GB"), "uncompressed bytes");
+}
+console.log(" -", manifest.rawPlayerCount.toLocaleString("en-GB"), "raw archive players across", manifest.rawShardCount, "verified shards");
