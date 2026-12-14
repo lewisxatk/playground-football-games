@@ -810,3 +810,11 @@ The collection and packs-opened count are persisted in this browser's local stor
 
 ### Phase 1 handover
 The code integration, branch dependency cleanup, build-order correction and deployable-data integrity checks are implemented. The final gate is the combined CI/Pages result followed by owner-led browser/device acceptance. Keep the production merge blocked until that acceptance is recorded.
+
+
+## 2026-12-14 — Footle board layout and Phase 2 editorial rule
+
+- [x] Fix Footle guess rows to use the answer's actual letter count as the CSS grid column count. Six-letter guesses now remain on one line instead of wrapping the final tile.
+- [x] Reduce and constrain tile sizing so five- and six-letter rows remain compact and centred on mobile.
+- [x] Record the Phase 2 content priority: Premier League past and present as the main focus; popular clubs and players from past and present; a smaller EFL contribution; other major/global football only where recognisable and useful.
+- [x] Require question-bank audits for answer verification, recognisability, duplicates, era balance and fair wording. Avoid padding question counts with obscure or weakly sourced trivia.
