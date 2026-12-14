@@ -109,7 +109,7 @@ Initial acceptance targets:
 - [x] Retrieve the full 2026-12-07 player-shard Actions log and identify the exact failure: validator ran before question-bank generation.
 - [x] Correct the workflow ordering so the complete build generates all datasets before data/Career File/Grid validators run.
 - [ ] Re-run the shard generator against the upstream release whose SHA-256 is recorded in its manifest; verify manifest, all checksums, player counts and legacy ID uniqueness.
-- [ ] Confirm the compact mobile pool is generated, committed and served by Cloudflare preview; record its compressed transfer size and cold-load time.
+- [ ] Confirm all three per-game mobile pools are generated, committed and served by Cloudflare preview; record each compressed transfer size and cold-load time.
 - [ ] Decide whether the upstream release should remain pinned or be refreshed through an explicit reviewed update.
 - [ ] Audit PR #2's CC0 data branch against main's 60,711-player archive, existing game routes and source/licence policy. Reuse stable-ID and compact-pool work selectively.
 - [ ] Audit open PR #1 and #4; close, merge or supersede only after preserving any unique fixes and recording the decision.
