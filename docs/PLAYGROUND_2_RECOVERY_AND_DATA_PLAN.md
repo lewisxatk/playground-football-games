@@ -109,7 +109,7 @@ Initial acceptance targets:
 
 The committed game-pools manifest on the feature branch was still format v1 and contained one shared 4,000-player file, while the new client loader requires manifest format v2 with three game-specific pool entries. The CI workflow generated and validated the new pools in its temporary runner workspace, but the Cloudflare Pages build did not run that generator and therefore would not publish those generated files.
 
-**Correction:** the feature-branch `npm run build` now runs `npm run build:mobile-game-pool` before TypeScript/Vite. This ensures Cloudflare Pages creates the v2 manifest and three content-addressed pools inside the deployment output, rather than relying on uncommitted CI workspace files. The next preview must confirm the manifest is v2 and all three files are served successfully. This uses the build image's Python 3 runtime; verify that assumption in the Cloudflare build log.
+**Correction:** the feature branch now separates a fast frontend `npm run build` (TypeScript + Vite) from `npm run build:full` (question banks, Football Grid, compact mobile pools, TypeScript and Vite). The player-shard refresh workflow runs `build:full`, validates the generated datasets and commits the raw shards plus three content-addressed per-game pools. Cloudflare Pages then publishes those committed assets using the fast frontend build; it does not need to regenerate the 65k-player archive on every preview or production deployment. The Cloudflare Pages v3 build image includes Python 3.13, so the separate data-generation job and Pages environment have the required Python runtime. The preview must still confirm the v2 manifest and all three pool files are served successfully.
 
 ## 6. Build/deploy separation
 
