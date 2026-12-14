@@ -147,10 +147,15 @@ export async function getCandidates(league: LeagueCode, difficulty: CareerDiffic
   }));
 }
 
-export type ArchiveCareerSpell={seq?:number;years?:string;club:string;startYear:number|null;endYear:number|null;clubLink?:string;clubQid?:string;loan?:boolean;apps?:number|null;goals?:number|null;sourceTitle?:string;sourceRevision?:number|null};
+export type ArchiveCareerSpell={spellId?:string;clubId?:string;seq?:number;years?:string;club:string;startYear:number|null;endYear:number|null;clubLink?:string;clubQid?:string;loan?:boolean;apps?:number|null;goals?:number|null;sourceTitle?:string;sourceRevision?:number|null};
 export type ArchiveGameStat={club:string;clubLink:string;clubQid:string;season:string;competitionGroup:string;apps:number|null;goals:number|null;assists:number|null};
 export type ArchiveGamePlayer = {
   id: string;
+  canonicalId?: string;
+  legacyId?: string;
+  identityConfidence?: "verified_external_id" | "provisional_composite" | "ambiguous_name_only" | "ambiguous_collision";
+  sourceIds?: { source: string; id: string; release?: string }[];
+  aliases?: string[];
   name: string;
   fullName?: string;
   nationality: string;
