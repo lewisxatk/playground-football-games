@@ -9,10 +9,10 @@ assert.equal(manifest.version, 2);
 assert.equal(manifest.source, "OpenFootballBase-Data");
 assert.ok(manifest.sourceRelease && manifest.sourceAssetSha256);
 assert.ok(manifest.rawPlayerCount >= 50000 && manifest.rawShardCount >= 32);
-assert.deepEqual(Object.keys(manifest.pools).sort(), ["mysteryPlayer", "offRadar", "teammateBridge"]);
+assert.deepEqual(Object.keys(manifest.pools).sort(), ["mysteryPlayer", "undercard", "teammateBridge"]);
 
 const specs = {
-  offRadar: { count: 1800, minimumEligible: 500 },
+  undercard: { count: 1800, minimumEligible: 500 },
   mysteryPlayer: { count: 1800, minimumEligible: 500 },
   teammateBridge: { count: 2400, minimumEligible: 500 },
 };
@@ -54,11 +54,11 @@ for (const [poolName, spec] of Object.entries(specs)) {
     assert.ok(allowedConfidence.has(player.identityConfidence), "Unknown identity confidence");
     assert.ok(player.name && Array.isArray(player.aliases) && Array.isArray(player.clubs) && Array.isArray(player.spells));
     assert.ok(player.sourceIds.some(source => source.source === "OpenFootballBase-Data" && source.id === player.legacyId));
-    if (poolName !== "offRadar") {
+    if (poolName !== "undercard") {
       assert.ok(player.spells.length >= 2, poolName + " player needs at least two career spells");
       assert.ok(player.spells.every(spell => spell.spellId && spell.clubId), "Career spells need stable fact and club IDs");
     }
-    if (poolName === "offRadar" && Number(player.leagueAppearanceRows) > 0 && player.leagueAppearances !== null && player.leagueAppearances !== undefined) eligible++;
+    if (poolName === "undercard" && Number(player.leagueAppearanceRows) > 0 && player.leagueAppearances !== null && player.leagueAppearances !== undefined) eligible++;
     if (poolName === "mysteryPlayer" && player.nationality && player.position && player.spells.length >= 2) eligible++;
     if (poolName === "teammateBridge" && player.spells.length >= 2) eligible++;
   }
