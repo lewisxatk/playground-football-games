@@ -107,7 +107,7 @@ function buildBridgeGraph(players:ArchiveGamePlayer[]):BridgeGraph {
  for(const player of players)for(const spell of player.spells??[]){
   if(!spell.club||spell.startYear===null||!Number.isFinite(spell.startYear))continue;
   const start=Math.max(1880,spell.startYear),end=Math.min(2026,spell.endYear??spell.startYear,start+12);
-  const club=spell.clubQid||normalise(spell.club);
+  const club=spell.clubId||spell.clubQid||normalise(spell.club);
   for(let year=start;year<=end;year++){
    const key=club+"|"+year;const bucket=buckets.get(key)??new Map<string,ArchiveGamePlayer>();bucket.set(player.id,player);buckets.set(key,bucket);
   }
@@ -115,7 +115,7 @@ function buildBridgeGraph(players:ArchiveGamePlayer[]):BridgeGraph {
  const graph:BridgeGraph=new Map();
  for(const [key,bucket] of buckets){
   const rows=[...bucket.values()];if(rows.length<2||rows.length>45)continue;
-  const [clubPart,yearPart]=key.split("|");const edge={club:rows[0].spells.find(s=>(s.clubQid||normalise(s.club))===clubPart)?.club??clubPart,year:Number(yearPart)};
+  const [clubPart,yearPart]=key.split("|");const edge={club:rows[0].spells.find(s=>(s.clubId||s.clubQid||normalise(s.club))===clubPart)?.club??clubPart,year:Number(yearPart)};
   for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
    const left=graph.get(rows[i].id)??new Map<string,BridgeEdge>();const right=graph.get(rows[j].id)??new Map<string,BridgeEdge>();
    if(!left.has(rows[j].id))left.set(rows[j].id,edge);if(!right.has(rows[i].id))right.set(rows[i].id,edge);
@@ -274,7 +274,7 @@ export function LockerRoomDashboard({account,games}:{account:LockerAccount;games
    const cards:CollectionCard[]=picked.map(player=>{
     const apps=player.leagueAppearances;
     const rarity:CollectionCard["rarity"]=apps!==null&&apps>=250?"ICON":apps!==null&&apps>=100?"RARE":apps!==null&&apps>=30?"UNCOMMON":"COMMON";
-    return {id:player.canonicalId??player.id,name:player.name,nationality:player.nationality||"Unknown nationality",position:player.position||"Position unlisted",club:player.currentClub||player.clubs?.[0]||"Club unlisted",appearances:apps,rarity};
+    return {id:player.canonicalId??player.id,name:player.name,nationality:player.nationality||"Unknown nationality",position:player.position||"Position unlisted",club:player.currentClub||player.spells?.[0]?.club||"Club unlisted",appearances:apps,rarity};
    });
    setPackReveal(cards);setCollection(old=>[...old,...cards]);setPacksOpened(value=>value+1);setPackState("revealed");
   }catch(problem){setPackError(problem instanceof Error?problem.message:"Could not open the player pack.");setPackState("idle");}
