@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 
 const root = new URL("../public/data/game-pools/", import.meta.url);
 const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
@@ -30,10 +31,12 @@ for (const [poolName, spec] of Object.entries(specs)) {
   assert.ok(Number.isInteger(entry.eligibleCount) && entry.eligibleCount >= spec.minimumEligible);
   assert.ok(entry.file.startsWith("players-") && entry.file.endsWith(".json"));
   assert.ok(entry.sha256 && Number.isInteger(entry.bytes) && entry.bytes > 0);
+  assert.ok(Number.isInteger(entry.gzipBytes) && entry.gzipBytes > 0 && entry.gzipBytes < entry.bytes);
 
   const bytes = await readFile(new URL(entry.file, root));
   assert.equal(createHash("sha256").update(bytes).digest("hex"), entry.sha256, poolName + " checksum mismatch");
   assert.equal(bytes.length, entry.bytes, poolName + " byte count mismatch");
+  assert.ok(gzipSync(bytes, { level: 9 }).length > 0, poolName + " gzip compression failed");
   const payload = JSON.parse(bytes.toString("utf8"));
   assert.equal(payload.format, "playground-mobile-game-pool");
   assert.equal(payload.version, 2);
@@ -67,6 +70,6 @@ for (const [poolName, spec] of Object.entries(specs)) {
 
 console.log("Mobile game pools validation passed:");
 for (const [name, entry] of Object.entries(manifest.pools)) {
-  console.log(" -", name + ":", entry.count, "eligible records;", entry.bytes.toLocaleString("en-GB"), "uncompressed bytes");
+  console.log(" -", name + ":", entry.count, "eligible records;", entry.bytes.toLocaleString("en-GB"), "raw bytes;", entry.gzipBytes.toLocaleString("en-GB"), "gzip bytes");
 }
 console.log(" -", manifest.rawPlayerCount.toLocaleString("en-GB"), "raw archive players across", manifest.rawShardCount, "verified shards");
