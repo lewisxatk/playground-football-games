@@ -1738,9 +1738,9 @@ export function ArcadeApp(){
   "scout-signal":<ScoutSignalPage account={account} onDaily={onDaily}/>,
   "tournament-nation":<TournamentNationPage account={account} onDaily={onDaily}/>,
   "timed-quiz":<QuickQuizPage account={account} onDaily={onDaily}/>,
-  "the-undercard":<UndercardPage dailyDone={account.daily[utcDay()]?.["the-undercard"]!==undefined} onDailyComplete={score=>onDaily("the-undercard",score)}/>,
-  "teammate-bridge":<TeammateBridgePage dailyDone={account.daily[utcDay()]?.["teammate-bridge"]!==undefined} onDailyComplete={score=>onDaily("teammate-bridge",score)}/>,
-  "mystery-player":<MysteryPlayerPage dailyDone={account.daily[utcDay()]?.["mystery-player"]!==undefined} onDailyComplete={score=>onDaily("mystery-player",score)}/>
+  "the-undercard":<UndercardPage dailyDone={account.daily[utcDay()]?.["the-undercard"]!==undefined} dailyScore={account.daily[utcDay()]?.["the-undercard"]??0} onDailyComplete={score=>onDaily("the-undercard",score)}/>,
+  "teammate-bridge":<TeammateBridgePage dailyDone={account.daily[utcDay()]?.["teammate-bridge"]!==undefined} dailyScore={account.daily[utcDay()]?.["teammate-bridge"]??0} onDailyComplete={score=>onDaily("teammate-bridge",score)}/>,
+  "mystery-player":<MysteryPlayerPage dailyDone={account.daily[utcDay()]?.["mystery-player"]!==undefined} dailyScore={account.daily[utcDay()]?.["mystery-player"]??0} onDailyComplete={score=>onDaily("mystery-player",score)}/>
  };
  return <MotionConfig reducedMotion="user">{pages[path]??<HomePage account={account}/>}</MotionConfig>;
 }
