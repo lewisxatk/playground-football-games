@@ -196,7 +196,7 @@ export function MysteryPlayerPage({dailyDone,dailyScore,onDailyComplete}:Expansi
    {label:"FIRST RECORDED CLUB",value:first?.club??"Not recorded"},
    {label:"LATEST RECORDED CLUB",value:last?.club??"Not recorded"},
    {label:"CAREER SPAN",value:first?.startYear&&last?.endYear?first.startYear+"–"+last.endYear:"Dates incomplete"},
-   {label:"RECORDED LEAGUE APPEARANCES",value:target.leagueAppearanceRows?target.leagueAppearances.toLocaleString("en-GB"):"Not available"}
+   {label:"RECORDED LEAGUE APPEARANCES",value:target.leagueAppearanceRows&&Number.isFinite(target.leagueAppearances)?target.leagueAppearances.toLocaleString("en-GB"):"Not available"}
   ];
  },[target]);
  const score=Math.max(100,1000-revealed*120-attempts*80);
