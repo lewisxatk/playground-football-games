@@ -13,7 +13,7 @@ function seededShuffle<T>(items:T[], seed:string):T[] { const result=[...items];
 function answerMatches(input:string, player:ArchiveGamePlayer, pool:ArchiveGamePlayer[]) {
  const key=normalise(input);
  if(!key)return false;
- const names=[player.name,player.fullName??""].filter(Boolean);
+ const names=[player.name,player.fullName??"",...(player.aliases??[])].filter(Boolean);
  if(names.some(name=>normalise(name)===key))return true;
  const surname=normalise(player.name.trim().split(/\s+/).at(-1)??"");
  return key===surname && pool.filter(p=>normalise(p.name.trim().split(/\s+/).at(-1)??"")===surname).length===1;
@@ -54,7 +54,7 @@ function CompletePanel({title,detail,score,onAgain}:{title:string;detail:string;
 
 type UndercardOption={player:ArchiveGamePlayer;appearances:number};
 function buildUndercardRounds(players:ArchiveGamePlayer[],seed:string,count:number):UndercardOption[][] {
- const pool=players.filter(p=>p.name&&Number(p.leagueAppearanceRows??0)>0&&p.leagueAppearances>0&&Number.isFinite(p.leagueAppearances));
+ const pool=players.filter(p=>p.name&&Number(p.leagueAppearanceRows??0)>0&&p.leagueAppearances!==null&&p.leagueAppearances!==undefined&&Number.isFinite(p.leagueAppearances)&&p.leagueAppearances>=0);
  const rounds:UndercardOption[][]=[];const used=new Set<string>();
  for(let round=0;round<count;round++){
   let found:UndercardOption[]|null=null;
@@ -168,14 +168,14 @@ export function TeammateBridgePage({dailyDone,dailyScore,onDailyComplete}:Expans
   setMode(nextMode);setStep(0);setGuess("");setMistakes(0);setHints(0);setFeedback("");setFinished(false);setShowRoute(false);
   if(nextMode==="practice")setPracticeSeed("bridge-"+Math.random().toString(36).slice(2));
  };
- return <ExpansionFrame title="TEAMMATE BRIDGE." eyebrow="CAREER CONNECTIONS / SHARED CLUBS" description="Connect two footballers through one or two teammates. Every link must be supported by overlapping dated club spells.">
+ return <ExpansionFrame title="TEAMMATE BRIDGE." eyebrow="CAREER CONNECTIONS / SHARED CLUBS" description="Connect two footballers through one or two players with a shared recorded club-year. The archive does not prove a specific matchday or month-level overlap.">
   <ModeTabs mode={mode} setMode={restart} dailyDone={dailyDone}/>
   {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S BRIDGE IS COMPLETE." detail="Your daily route has already been banked. Practice another connection whenever you like." score={dailyScore??score} onAgain={()=>restart("practice")}/>:
   loading&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   error&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   !puzzle?<section className="arc-card exp-panel"><h2>NO VERIFIED BRIDGE FOUND</h2><p>The current cached sample did not produce a valid two- or three-link route. We won't invent a teammate connection. Retry the archive or try a practice seed.</p><button className="arc-button" onClick={()=>{retry();restart(mode);}}>REBUILD BRIDGE ↗</button></section>:
   finished?<CompletePanel title={showRoute?"ROUTE REVEALED.":"CONNECTION MADE."} detail={puzzle.path.map(p=>p.name).join("  →  ")} score={score} onAgain={()=>restart(mode)}/>:
-  <section className="arc-card exp-panel"><div className="arc-game-meta"><span>{mode==="daily"?"TODAY'S CONNECTION":"PRACTICE ROUTE"}</span><b>{intermediates.length} BRIDGE PLAYER{intermediates.length===1?"":"S"}</b></div><div className="exp-bridge-pair"><div><small>START</small><strong>{puzzle.path[0].name}</strong><span>{puzzle.path[0].nationality||"Nationality unlisted"}</span></div><i>↔</i><div><small>DESTINATION</small><strong>{puzzle.path.at(-1)?.name}</strong><span>{puzzle.path.at(-1)?.nationality||"Nationality unlisted"}</span></div></div><div className="exp-bridge-progress">{intermediates.map((player,i)=><div key={player.id} className={i<step?"done":""}><span>{i<step?"✓":String(i+1).padStart(2,"0")}</span><b>{i<step?player.name:"WHO CONNECTS?"}</b></div>)}</div><h2>WHO PLAYED WITH {current?.name.toLocaleUpperCase()} AND CAN TAKE YOU CLOSER TO {puzzle.path.at(-1)?.name.toLocaleUpperCase()}?</h2><form className="exp-answer-form" onSubmit={e=>{e.preventDefault();submit();}}><input value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Enter the next teammate…" autoComplete="off"/><button className="arc-button" disabled={!guess.trim()}>SUBMIT LINK ↗</button></form>{feedback&&<div className="arc-feedback"><p>{feedback}</p></div>}<div className="exp-bridge-actions"><span>{mistakes} WRONG LINKS · {hints} HINTS</span><button className="arc-quiet" onClick={()=>{setHints(v=>v+1);setFeedback("The next link shares a club with "+current?.name+". It is a dated overlap, not just a transfer in the same calendar year.");}}>CLUE −150</button><button className="arc-quiet" onClick={reveal}>REVEAL ROUTE</button></div><p className="arc-muted">A connection means both players have a dated career spell at the same club in an overlapping season. It does not claim they appeared in the same match.</p></section>}
+  <section className="arc-card exp-panel"><div className="arc-game-meta"><span>{mode==="daily"?"TODAY'S CONNECTION":"PRACTICE ROUTE"}</span><b>{intermediates.length} BRIDGE PLAYER{intermediates.length===1?"":"S"}</b></div><div className="exp-bridge-pair"><div><small>START</small><strong>{puzzle.path[0].name}</strong><span>{puzzle.path[0].nationality||"Nationality unlisted"}</span></div><i>↔</i><div><small>DESTINATION</small><strong>{puzzle.path.at(-1)?.name}</strong><span>{puzzle.path.at(-1)?.nationality||"Nationality unlisted"}</span></div></div><div className="exp-bridge-progress">{intermediates.map((player,i)=><div key={player.id} className={i<step?"done":""}><span>{i<step?"✓":String(i+1).padStart(2,"0")}</span><b>{i<step?player.name:"WHO CONNECTS?"}</b></div>)}</div><h2>WHO PLAYED WITH {current?.name.toLocaleUpperCase()} AND CAN TAKE YOU CLOSER TO {puzzle.path.at(-1)?.name.toLocaleUpperCase()}?</h2><form className="exp-answer-form" onSubmit={e=>{e.preventDefault();submit();}}><input value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Enter the next teammate…" autoComplete="off"/><button className="arc-button" disabled={!guess.trim()}>SUBMIT LINK ↗</button></form>{feedback&&<div className="arc-feedback"><p>{feedback}</p></div>}<div className="exp-bridge-actions"><span>{mistakes} WRONG LINKS · {hints} HINTS</span><button className="arc-quiet" onClick={()=>{setHints(v=>v+1);setFeedback("The next link has a recorded spell at "+puzzle.edges[step].club+" in "+puzzle.edges[step].year+". The source records club-years, not match appearances.");}}>CLUE −150</button><button className="arc-quiet" onClick={reveal}>REVEAL ROUTE</button></div><p className="arc-muted">A connection means both players have a recorded spell at the same club in an overlapping year. Source dates are often year-level, so this does not prove month-level overlap or appearance in the same match.</p></section>}
  </ExpansionFrame>;
 }
 
@@ -199,13 +199,13 @@ export function MysteryPlayerPage({dailyDone,dailyScore,onDailyComplete}:Expansi
   ];
  },[target]);
  const score=Math.max(100,1000-revealed*120-attempts*80);
- const finish=(success:boolean)=>{
-  setWon(success);setFinished(true);if(mode==="daily"&&!dailyDone)onDailyComplete(success?score:Math.max(100,score-100));
+ const finish=(success:boolean,finalScore=score)=>{
+  setWon(success);setFinished(true);if(mode==="daily"&&!dailyDone)onDailyComplete(finalScore);
  };
  const submit=()=>{
   if(!guess.trim()||!target||finished)return;
   if(answerMatches(guess,target,pool)){finish(true);setFeedback("Player identified.");}
-  else {const next=attempts+1;setAttempts(next);setFeedback("Not quite. Check the clues and try again.");if(next>=5)finish(false);}
+  else {const next=attempts+1;setAttempts(next);setFeedback("Not quite. Check the clues and try again.");if(next>=5)finish(false,Math.max(100,1000-revealed*120-next*80));}
   setGuess("");
  };
  const restart=(nextMode:Mode)=>{
