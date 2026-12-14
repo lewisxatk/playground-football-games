@@ -7,7 +7,7 @@ const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8
 assert.equal(manifest.format, "playground-mobile-game-pool-manifest");
 assert.equal(manifest.version, 1);
 assert.ok(manifest.sourceRelease && manifest.sourceAssetSha256);
-assert.ok(manifest.playersCount >= 2500 && manifest.playersCount <= 6000);
+assert.ok(manifest.playersCount >= 2500 && manifest.playersCount <= 4000);
 assert.ok(manifest.playersFile.startsWith("players-core-") && manifest.playersFile.endsWith(".json"));
 const bytes = await readFile(new URL(manifest.playersFile, root));
 assert.equal(createHash("sha256").update(bytes).digest("hex"), manifest.playersSha256, "Mobile pool checksum mismatch");
