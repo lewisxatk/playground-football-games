@@ -713,7 +713,7 @@ At the end of every implementation update:
 - [x] Correct the shard workflow order so `npm run build` runs before data/Career File/Grid validation.
 - [ ] Re-run the corrected scheduled/manual shard workflow to publish the generated 65,317-player / 66-shard archive.
 - [ ] Verify the new Teammate Bridge route finds valid routes from the compact mobile pool; if coverage is too sparse, build prevalidated bridge packs during the data build.
-- [ ] Measure compact pool compressed bytes and iPhone Safari cold/warm load performance.
+- [ ] Measure each per-game pool's compressed bytes and iPhone Safari cold/warm load performance.
 - [ ] Verify the Undercard can generate five unique-answer rounds without treating missing stats as zero.
 - [ ] Verify Mystery Player clue availability and answer matching across ambiguous names.
 - [ ] Confirm Locker Room 2.0 preserves and migrates existing local save exports.
