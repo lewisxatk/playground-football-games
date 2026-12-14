@@ -20,11 +20,12 @@ A distinctive home for quick-fire football games, challenges and daily competiti
 ```sh
 npm install
 npm run dev
-npm run build
+npm run build        # fast frontend-only production build
+npm run build:full   # regenerate question banks, Football Grid and mobile pools, then build frontend
 ```
 
 ## Deployment
-Cloudflare Workers with Static Assets. Connect this repository to Workers Builds after the first frontend build is verified. Do not deploy over any existing Worker or production site until the target hostname and current game source are confirmed.
+Cloudflare Pages builds this repository with `npm run build` and publishes `dist/`. The frontend build intentionally does not regenerate football datasets. The separate player-shard workflow runs `npm run build:full`, validates the generated data and commits refreshed static pools. Keep production on `main`; test feature branches through Pages preview deployments.
 
 
 ## Development status
