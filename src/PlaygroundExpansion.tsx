@@ -34,7 +34,7 @@ function CompletePanel({title,detail,score,onAgain}:{title:string;detail:string;
 
 type UndercardOption={player:ArchiveGamePlayer;appearances:number};
 function buildUndercardRounds(players:ArchiveGamePlayer[],seed:string,count:number):UndercardOption[][] {
- const pool=players.filter(p=>p.name&&p.leagueAppearanceRows>0&&p.leagueAppearances>0&&Number.isFinite(p.leagueAppearances));
+ const pool=players.filter(p=>p.name&&Number(p.leagueAppearanceRows??0)>0&&p.leagueAppearances>0&&Number.isFinite(p.leagueAppearances));
  const rounds:UndercardOption[][]=[];const used=new Set<string>();
  for(let round=0;round<count;round++){
   let found:UndercardOption[]|null=null;
@@ -49,7 +49,7 @@ function buildUndercardRounds(players:ArchiveGamePlayer[],seed:string,count:numb
  }
  return rounds;
 }
-export function UndercardPage({dailyDone,onDailyComplete}:ExpansionProps) {
+export function UndercardPage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
  const {players,loading,error,retry}=useExpansionPool();
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("practice-1"),[round,setRound]=useState(0),[chosen,setChosen]=useState<string|null>(null),[score,setScore]=useState(0),[finished,setFinished]=useState(false);
  const seed=mode==="daily"?"UNDERCARD:"+dayKey():"UNDERCARD:"+practiceSeed;
@@ -123,7 +123,7 @@ function findBridgePuzzle(players:ArchiveGamePlayer[],graph:BridgeGraph,seed:str
  }
  return null;
 }
-export function TeammateBridgePage({dailyDone,onDailyComplete}:ExpansionProps) {
+export function TeammateBridgePage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
  const {players,loading,error,retry}=useExpansionPool();
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("bridge-1"),[step,setStep]=useState(0),[guess,setGuess]=useState(""),[mistakes,setMistakes]=useState(0),[hints,setHints]=useState(0),[feedback,setFeedback]=useState(""),[finished,setFinished]=useState(false),[showRoute,setShowRoute]=useState(false);
  const graph=useMemo(()=>buildBridgeGraph(players),[players]);
@@ -159,7 +159,7 @@ export function TeammateBridgePage({dailyDone,onDailyComplete}:ExpansionProps) {
  </ExpansionFrame>;
 }
 
-export function MysteryPlayerPage({dailyDone,onDailyComplete}:ExpansionProps) {
+export function MysteryPlayerPage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
  const {players,loading,error,retry}=useExpansionPool();
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("mystery-1"),[guess,setGuess]=useState(""),[revealed,setRevealed]=useState(0),[attempts,setAttempts]=useState(0),[feedback,setFeedback]=useState(""),[finished,setFinished]=useState(false),[won,setWon]=useState(false);
  const seed=mode==="daily"?"MYSTERY:"+dayKey():"MYSTERY:"+practiceSeed;
