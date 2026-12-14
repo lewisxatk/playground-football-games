@@ -698,6 +698,8 @@ At the end of every implementation update:
 - [x] Add Teammate Bridge route: one/two intermediate teammates, built from dated overlapping club spells, distinct from the existing single-player Link Up mechanic.
 - [x] Add Mystery Player route: progressive archive clues, five guesses, daily/practice modes, missing stats remain unavailable.
 - [x] Add Locker Room 2.0 dashboard: XP/levels, daily objectives, achievements, reward cards, streaks, weekly personal form, game mastery, personal leaderboard and recent daily archive.
+- [x] Add a persistent player-card album: earn a three-card pack for every five daily game completions, with unique cards and archive-based rarity bands.
+- [x] Include player album and opened-pack progress in local save export/import.
 - [x] Reuse a shared player-pool seed for all three new games so the browser memory/IndexedDB cache can be reused.
 - [x] Add content-addressed compact mobile player-pool generation (up to 4,000 records) with canonical IDs, source IDs, aliases, identity confidence, club IDs and spell fact IDs.
 - [x] Make the three new games prefer the compact mobile pool, with a legacy shard fallback until the generated pool is published.
