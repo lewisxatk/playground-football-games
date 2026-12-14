@@ -1,0 +1,30 @@
+{
+  "format": "playground-mobile-game-pool-manifest",
+  "version": 1,
+  "source": "OpenFootballBase-Data",
+  "sourceRelease": "data-1.46.5",
+  "sourceAssetSha256": "e4a287f39514aea41538f2e061189425613f2b923ad55b85bc1ff63929c82273",
+  "licence": "CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0",
+  "playersFile": "players-core-74fc6658047a4a16.json",
+  "playersSha256": "74fc6658047a4a16fdb9d57c06cbcf5326c7dec9ef0fb106f96d6444c9d26a6f",
+  "playersBytes": 9180119,
+  "playersCount": 4000,
+  "rawPlayerCount": 65465,
+  "rawShardCount": 66,
+  "eligibleCounts": {
+    "undercard": 35355,
+    "mystery": 61712,
+    "bridge": 64345
+  },
+  "identityConfidenceCounts": {
+    "verified_external_id": 4000
+  },
+  "generatedAt": "2026-12-14T10:28:10Z",
+  "warnings": [
+    "Wikidata QIDs are used as verified external identity keys where present.",
+    "Non-QID identities are deterministic provisional composites, not proof of a real-world identity match.",
+    "Ambiguous names must remain flagged and must not be silently merged.",
+    "Missing statistics remain null; a zero is only meaningful when source coverage exists.",
+    "Wikipedia-derived records remain CC BY-SA 4.0; Wikidata-derived fields are CC0."
+  ]
+}
