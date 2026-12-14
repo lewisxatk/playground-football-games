@@ -15,7 +15,7 @@ This document records the verified repository state, the current expansion imple
 - Production deployment observed: 2026-11-30, commit `cfb1333`, successful.
 - Cloudflare Pages automatically created a preview for the new feature branch; production must not be updated until CI and owner acceptance pass.
 - Open work includes PR #1, PR #2 and PR #4. PR #2 is a large alternate CC0 knowledge-database/game integration branch based on another unmerged branch. Reuse its useful work selectively; do not merge it wholesale without a compatibility, licensing and regression audit.
-- The scheduled player-shard workflow failed on 2026-12-07 in the step named **Build and validate compact player shards**. Setup, checkout, Python and DuckDB installation passed. The job metadata available during this audit did not expose the step's stderr, so the root cause remains unconfirmed. Do not guess at the cause; retrieve the full Actions log before changing the generator.
+- The scheduled player-shard workflow failed on 2026-12-07 in **Build and validate compact player shards**. The generator itself succeeded and produced 65,317 player records across 66 verified shards; shard validation also passed. The workflow then ran `npm run validate:data` before generating `public/data/question-bank.json`, which the validator requires, causing `ENOENT`. The workflow order is corrected on this feature branch: run the complete build first, then data, Career File pool and Football Grid audits.
 - The current README design direction is warm chalk, ink black, pitch green and signal orange, with editorial/scoreboard details and restrained motion. This programme does not adopt Watched or any Watched-inspired visual language.
 
 ## 2. New games added on the feature branch
@@ -102,7 +102,8 @@ Initial acceptance targets:
 
 ## 6. Recovery and release gates
 
-- [ ] Retrieve the full 2026-12-07 player-shard Actions log and record the exact failure line.
+- [x] Retrieve the full 2026-12-07 player-shard Actions log and identify the exact failure: validator ran before question-bank generation.
+- [x] Correct the workflow ordering so the complete build generates all datasets before data/Career File/Grid validators run.
 - [ ] Re-run the shard generator against the pinned source release; verify manifest, all checksums, player counts and ID uniqueness.
 - [ ] Decide whether the upstream release should remain pinned or be refreshed through an explicit reviewed update.
 - [ ] Audit PR #2's CC0 data branch against main's 60,711-player archive, existing game routes and source/licence policy. Reuse stable-ID and compact-pool work selectively.
