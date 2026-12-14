@@ -755,3 +755,17 @@ At the end of every implementation update:
 - [x] Keep target answers sourced from the archive where possible, with the existing curated starter player data as fallback.
 - [~] Implementation committed to the PLAYGROUND 2.0 feature branch; automated CI/build and deployed preview interaction checks are pending.
 - [ ] Verify daily target determinism, hint order/accuracy, scoring, practice resets and iPhone Safari keyboard behaviour before merge.
+
+
+### 3.8 Footle — motion and feedback pass (2026-12-14)
+- [x] Reuse the installed Motion package; add no animation dependency.
+- [x] Add animated clue scanning/reveal and a floating 75-point deduction indicator.
+- [x] Enhance the goal football with a short travelling/spinning entrance and a restrained confetti burst.
+- [x] Add a short miss wobble, keyboard press feedback and focus-visible states.
+- [x] Make Footle tiles responsive square cells on narrow screens.
+- [x] Add reduced-motion overrides and document reusable motion/performance guardrails.
+- [ ] Run TypeScript and production build; inspect any JSX/CSS regressions.
+- [ ] Confirm the new tile stagger/flip timing, clue animation, points indicator and goal celebration in-browser.
+- [ ] Test 390px iPhone Safari, desktop Chrome and reduced-motion mode.
+- [ ] Profile a full game on mobile; confirm no input lag, layout shift or excessive battery/memory use.
+- [ ] Keep this feature on the PLAYGROUND 2.0 feature branch until CI and manual acceptance pass.
