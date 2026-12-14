@@ -224,16 +224,57 @@ export function MysteryPlayerPage({dailyDone,dailyScore,onDailyComplete}:Expansi
 }
 
 type LockerGame={id:string;title:string};
+type CollectionCard={id:string;name:string;nationality:string;position:string;club:string;appearances:number|null;rarity:"COMMON"|"UNCOMMON"|"RARE"|"ICON"};
 type LockerAccount={nickname:string;createdAt:string;streak:number;bestStreak:number;daily:Record<string,Record<string,number>>;totals:Record<string,number>};
 function utcDaysAgo(offset:number){const d=new Date();d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-offset);return d.toISOString().slice(0,10);}
+function poolCardCountLabel(count:number){return count.toLocaleString("en-GB");}
 function completionCount(account:LockerAccount){return Object.values(account.totals).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);}
 function totalPoints(account:LockerAccount){return Object.values(account.daily).reduce((sum,day)=>sum+Object.values(day).reduce((n,value)=>n+(Number(value)||0),0),0);}
 export function LockerRoomDashboard({account,games}:{account:LockerAccount;games:readonly LockerGame[]}) {
+ const [collection,setCollection]=useState<CollectionCard[]>([]);
+ const [packsOpened,setPacksOpened]=useState(0);
+ const [collectionLoaded,setCollectionLoaded]=useState(false);
+ const [packState,setPackState]=useState<"idle"|"opening"|"revealed">("idle");
+ const [packReveal,setPackReveal]=useState<CollectionCard[]>([]);
+ const [packError,setPackError]=useState("");
+ useEffect(()=>{
+  try{
+   const saved=JSON.parse(localStorage.getItem("playground-player-collection-v1")||"[]");
+   if(Array.isArray(saved))setCollection(saved.filter((card:any)=>card&&typeof card.id==="string"&&typeof card.name==="string"));
+   setPacksOpened(Math.max(0,Math.floor(Number(localStorage.getItem("playground-packs-opened-v1"))||0)));
+  }catch{/* Keep the Locker Room usable if local storage is unavailable. */}
+  setCollectionLoaded(true);
+ },[]);
+ useEffect(()=>{
+  if(!collectionLoaded)return;
+  try{
+   localStorage.setItem("playground-player-collection-v1",JSON.stringify(collection));
+   localStorage.setItem("playground-packs-opened-v1",String(packsOpened));
+  }catch{/* The active session remains usable if storage is full or disabled. */}
+ },[collection,collectionLoaded,packsOpened]);
  const total=completionCount(account),xp=totalPoints(account)+total*40,level=Math.max(1,Math.floor(Math.sqrt(xp/300))+1);
  const currentFloor=(level-1)*(level-1)*300,nextFloor=level*level*300,progress=Math.min(100,Math.max(0,(xp-currentFloor)/Math.max(1,nextFloor-currentFloor)*100));
  const today=account.daily[dayKey()]??{},todayGames=Object.keys(today).length,todayPoints=Object.values(today).reduce((sum,value)=>sum+value,0);
  const weekly=Array.from({length:7},(_,i)=>({day:utcDaysAgo(6-i),score:Object.values(account.daily[utcDaysAgo(6-i)]??{}).reduce((sum,value)=>sum+value,0),games:Object.keys(account.daily[utcDaysAgo(6-i)]??{}).length}));
  const weeklyPoints=weekly.reduce((sum,row)=>sum+row.score,0),weeklyGames=weekly.reduce((sum,row)=>sum+row.games,0);
+ const packsEarned=Math.floor(total/5),packsAvailable=Math.max(0,packsEarned-packsOpened);
+ const openPlayerPack=async()=>{
+  if(packsAvailable<=0||packState==="opening")return;
+  setPackError("");setPackState("opening");
+  try{
+   const pool=await getCompactGamePlayers().catch(async()=>await getStaticArchivePlayers(POOL_SEED,1600));
+   if(!pool?.length)throw new Error("The player card archive is unavailable. Try again after the player pool refresh.");
+   const owned=new Set(collection.map(card=>card.id));
+   const picked=seededShuffle(pool.filter(player=>!owned.has(player.canonicalId??player.id)),"LOCKER-PACK:"+packsOpened+":"+dayKey()).slice(0,3);
+   if(picked.length<3)throw new Error("Your current player pool does not contain three new cards.");
+   const cards:CollectionCard[]=picked.map(player=>{
+    const apps=player.leagueAppearances;
+    const rarity:CollectionCard["rarity"]=apps!==null&&apps>=250?"ICON":apps!==null&&apps>=100?"RARE":apps!==null&&apps>=30?"UNCOMMON":"COMMON";
+    return {id:player.canonicalId??player.id,name:player.name,nationality:player.nationality||"Unknown nationality",position:player.position||"Position unlisted",club:player.currentClub||player.clubs?.[0]||"Club unlisted",appearances:apps,rarity};
+   });
+   setPackReveal(cards);setCollection(old=>[...old,...cards]);setPacksOpened(value=>value+1);setPackState("revealed");
+  }catch(problem){setPackError(problem instanceof Error?problem.message:"Could not open the player pack.");setPackState("idle");}
+ };
  const mastery=[...games].map(game=>({ ...game,count:account.totals[game.id]??0 })).sort((a,b)=>b.count-a.count);
  const achievements=[
   {name:"FIRST KICK",detail:"Complete your first daily game.",unlocked:total>=1,icon:"⚽"},
@@ -263,8 +304,9 @@ export function LockerRoomDashboard({account,games}:{account:LockerAccount;games
   <div className="locker2-stat-grid"><div><small>CURRENT STREAK</small><strong>🔥 {account.streak}</strong><span>BEST {account.bestStreak} DAYS</span></div><div><small>TODAY'S POINTS</small><strong>{todayPoints.toLocaleString("en-GB")}</strong><span>{todayGames}/{games.length} DAILY GAMES</span></div><div><small>THIS WEEK</small><strong>{weeklyPoints.toLocaleString("en-GB")}</strong><span>{weeklyGames} COMPLETIONS</span></div><div><small>CAREER XP</small><strong>{xp.toLocaleString("en-GB")}</strong><span>ALL-TIME PROGRESSION</span></div></div>
   <div className="locker2-columns"><section className="arc-card"><small className="arc-card-kicker">01 / DAILY OBJECTIVES · UTC RESET</small><h3>YOUR MATCHDAY MISSIONS</h3>{objectives.map(item=><div className="locker2-objective" key={item.name}><div><b>{item.name}</b><span>{item.detail}</span></div><strong>{item.done?"✓":item.progress+"/"+item.target}</strong></div>)}</section><section className="arc-card"><small className="arc-card-kicker">02 / WEEKLY FORM</small><h3>YOUR LAST SEVEN DAYS</h3><div className="locker2-week">{weekly.map(row=><div key={row.day}><span>{new Date(row.day+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"})}</span><i style={{height:Math.max(4,Math.min(100,row.score/Math.max(1,Math.max(...weekly.map(x=>x.score)))*100))+"%"}}/><b>{row.score}</b></div>)}</div><p className="arc-muted">Personal weekly form. A shared global leaderboard requires player accounts and a server-side score store; local browser scores are never presented as global rankings.</p></section></div>
   <section className="arc-card"><small className="arc-card-kicker">03 / YOUR COLLECTION</small><h3>REWARD CARDS & ACHIEVEMENTS</h3><p className="arc-muted">Milestone cards unlock through play. Your collection is tied to your saved player record.</p><div className="locker2-rewards">{rewardCards.map(card=>{const unlocked=total>=card.unlock;return <div key={card.name} className={unlocked?"unlocked":""}><span>{unlocked?"✦":"?"}</span><b>{card.name}</b><small>{unlocked?"UNLOCKED":"UNLOCK AT "+card.unlock+" COMPLETIONS"}</small><p>{card.description}</p></div>;})}</div><div className="locker2-achievements">{achievements.map(item=><div key={item.name} className={item.unlocked?"unlocked":""}><span>{item.icon}</span><div><b>{item.name}</b><small>{item.detail}</small></div><strong>{item.unlocked?"EARNED":"LOCKED"}</strong></div>)}</div></section>
-  <section className="arc-card"><small className="arc-card-kicker">04 / GAME MASTERY</small><h3>YOUR GAME-BY-GAME RECORD</h3><div className="locker2-mastery">{mastery.map(game=>{const tier=game.count>=50?"ICON":game.count>=25?"ELITE":game.count>=10?"PRO":game.count>=5?"REGULAR":game.count>=1?"ROOKIE":"UNPLAYED";return <div key={game.id}><span>{game.title}</span><b>{game.count}</b><small>{tier}</small><i><em style={{width:Math.min(100,game.count/50*100)+"%"}}/></i></div>;})}</div></section>
-  <section className="arc-card"><small className="arc-card-kicker">05 / PERSONAL LEADERBOARD</small><h3>YOUR MOST-PLAYED GAMES</h3><div className="locker2-leaderboard">{mastery.slice(0,5).map((game,i)=><div key={game.id}><b>{String(i+1).padStart(2,"0")}</b><span>{game.title}</span><strong>{game.count} COMPLETIONS</strong></div>)}</div></section>
-  <section className="arc-card"><small className="arc-card-kicker">06 / DAILY ARCHIVE</small><h3>RECENT MATCHDAYS</h3><div className="locker2-archive">{weekly.slice().reverse().map(row=><div key={row.day}><span>{row.day}</span><b>{row.games} GAMES</b><strong>{row.score.toLocaleString("en-GB")} PTS</strong></div>)}</div></section>
+  <section className="arc-card locker2-pack-section"><small className="arc-card-kicker">04 / CULTURE & COLLECTION</small><h3>PLAYER CARD ALBUM</h3><div className="locker2-pack-banner"><div><b>{packsAvailable>0?packsAvailable+" PACK"+(packsAvailable===1?"":"S")+" READY":"EARN YOUR NEXT PACK"}</b><span>One player pack every five completed daily games · three unique cards per pack.</span></div><button className="arc-button" disabled={packsAvailable<=0||packState==="opening"} onClick={()=>void openPlayerPack()}>{packState==="opening"?"OPENING…":"OPEN PLAYER PACK ↗"}</button></div>{packError&&<p className="arc-muted" role="status">{packError}</p>}{packState==="opening"&&<motion.div className="locker2-pack-opening" initial={{scale:.85,rotate:-5,opacity:0}} animate={{scale:1,rotate:0,opacity:1}}><span>⚽</span><b>PLAYGROUND PLAYER PACK</b><small>REVEALING THREE NEW CARDS…</small></motion.div>}{packState==="revealed"&&<div className="locker2-pack-reveal">{packReveal.map((card,i)=><motion.div key={card.id} className={"locker2-player-card "+card.rarity.toLowerCase()} initial={{opacity:0,rotateY:90,y:16}} animate={{opacity:1,rotateY:0,y:0}} transition={{delay:i*.16,duration:.35}}><small>{card.rarity} / NEW CARD</small><strong>{card.name}</strong><span>{card.position} · {card.nationality}</span><b>{card.club}</b></motion.div>)}</div>}<div className="locker2-album-head"><b>YOUR ALBUM</b><span>{collection.length} / {poolCardCountLabel(collection.length)} CARDS COLLECTED</span></div>{collection.length===0?<p className="arc-muted">Your album is waiting. Complete five daily games to earn your first pack.</p>:<div className="locker2-album">{collection.slice().reverse().map(card=><div key={card.id} className={"locker2-player-card "+card.rarity.toLowerCase()}><small>{card.rarity}</small><strong>{card.name}</strong><span>{card.position} · {card.nationality}</span><b>{card.club}</b></div>)}</div>}</section>
+  <section className="arc-card"><small className="arc-card-kicker">05 / GAME MASTERY</small><h3>YOUR GAME-BY-GAME RECORD</h3><div className="locker2-mastery">{mastery.map(game=>{const tier=game.count>=50?"ICON":game.count>=25?"ELITE":game.count>=10?"PRO":game.count>=5?"REGULAR":game.count>=1?"ROOKIE":"UNPLAYED";return <div key={game.id}><span>{game.title}</span><b>{game.count}</b><small>{tier}</small><i><em style={{width:Math.min(100,game.count/50*100)+"%"}}/></i></div>;})}</div></section>
+  <section className="arc-card"><small className="arc-card-kicker">06 / PERSONAL LEADERBOARD</small><h3>YOUR MOST-PLAYED GAMES</h3><div className="locker2-leaderboard">{mastery.slice(0,5).map((game,i)=><div key={game.id}><b>{String(i+1).padStart(2,"0")}</b><span>{game.title}</span><strong>{game.count} COMPLETIONS</strong></div>)}</div></section>
+  <section className="arc-card"><small className="arc-card-kicker">07 / DAILY ARCHIVE</small><h3>RECENT MATCHDAYS</h3><div className="locker2-archive">{weekly.slice().reverse().map(row=><div key={row.day}><span>{row.day}</span><b>{row.games} GAMES</b><strong>{row.score.toLocaleString("en-GB")} PTS</strong></div>)}</div></section>
  </section>;
 }
