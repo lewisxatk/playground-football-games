@@ -31,7 +31,7 @@ A multi-hop career-connection puzzle. Connect a start player to a destination th
 ### Mystery Player
 A separate daily player-file game with progressive nationality, position, first/last recorded club, career-span and appearance clues. It is separate from the existing The Reveal route. Missing fields stay unavailable; the game does not invent clues.
 
-All three use the shared 1,600-player archive pool seed so the IndexedDB/memory cache can be reused across pages rather than loading a different player sample for each new game. Practice uses deterministic seed changes; daily puzzles use the UTC date.
+Each new game now has its own compact, content-addressed pool: Off Radar (1,800 candidates), Mystery Player (1,800) and Teammate Bridge (2,400). The small manifest is shared and cached; each game downloads only its own data file. A common raw-shard sample remains as a temporary fallback. Daily puzzles use the UTC date and practice uses deterministic seed changes.
 
 ## 3. Locker Room 2.0
 
@@ -80,9 +80,9 @@ Identity resolution rules:
 
 ## 5. Mobile-first data delivery
 
-The current raw shard manifest has 61 shards of roughly 5 MB each. The current browser sampler selects enough whole shards to reach a 1,600-player pool, then deduplicates and trims in the browser. IndexedDB caching helps repeat visits, but a cold iPhone visit can still transfer and parse several megabytes of records it never needs. The feature branch adds a 4,000-player compact mobile pool generator and a content-addressed manifest; the three new games prefer this small pool and fall back to the raw-shard sampler until the generated pool is published.
+The refreshed raw archive contains 65,465 players across 66 verified shards. The old browser sampler selects whole shards to reach a 1,600-player pool, then deduplicates and trims in the browser; a cold iPhone visit can transfer and parse several megabytes of records it never needs. The new build-time generator instead reads all raw shards on GitHub Actions and emits separate compact pools for each new game. The browser fetches only the selected game's file and caches its content-addressed URL; the raw-shard sampler remains a fallback.
 
-Current feature-branch implementation: `scripts/build_mobile_game_pool.py` reads the verified raw shards, produces a content-addressed `players-core-<hash>.json` and manifest, and selects up to 4,000 records suited to the new games. Each compact record carries a permanent `canonicalId`, its legacy source ID, source release, aliases, identity confidence, stable club IDs and career-spell fact IDs. QID-backed players use `wikidata:Q…`; non-QID records use deterministic provisional composite hashes and are explicitly marked provisional/ambiguous rather than being presented as verified identities. `validate-mobile-game-pool.mjs` checks checksums, uniqueness and minimum eligible pool coverage. The scheduled refresh workflow now builds this pool and commits it alongside raw shards. Existing games still use the legacy shard sampler and need a staged migration to game-specific payloads.
+Current feature-branch implementation: `scripts/build_mobile_game_pool.py` reads the verified raw shards and emits three content-addressed game files plus a small manifest. Every player carries a canonical ID, legacy source ID, source release, aliases and identity confidence; career-spell pools also carry stable club IDs and spell fact IDs. QID-backed players use `wikidata:Q…`; non-QID records use deterministic provisional composite hashes and remain explicitly provisional/ambiguous. The validator checks each file's checksum, unique identities and game-specific eligibility. The scheduled refresh workflow builds and commits these pools alongside the raw shards. The remaining migration is to move other existing data-driven games off the legacy whole-shard sampler.
 
 Target delivery layers:
 
