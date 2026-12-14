@@ -38,6 +38,20 @@ Phase 1 is considered code-integrated, not production-released. Do not mark the 
 
 ## Phase 2 — shared football knowledge database
 
+**Content priority for every question and answer bank:** Premier League football, past and present, is the main focus. Build around recognisable Premier League clubs and players from different eras, including popular teams, star players, cult heroes and well-known former players. Add a smaller supporting layer of EFL clubs, players and history. Other major competitions and globally popular clubs/players can appear where they are genuinely recognisable to the intended audience; obscure global records must not crowd out core English-football knowledge.
+
+- [ ] Establish stable player and club IDs; retain aliases and source IDs.
+- [ ] Track identity confidence and ambiguous same-name records.
+- [ ] Add source, release/revision, licence and field-coverage provenance.
+- [ ] Normalise dated club career spells, including loans and overlapping dates.
+- [ ] Add season/competition-level appearances and goals only where sourced.
+- [ ] Add international caps/goals and honours where source coverage is explicit.
+- [ ] Integrate transfer records with fee type and unknown/undisclosed states.
+- [ ] Keep CC0, CC BY-SA and other source/licence scopes separate.
+- [ ] Generate validation reports for duplicate identities, impossible dates, inconsistent clubs and suspicious statistics.
+- [ ] Apply the English-football editorial weighting consistently across question banks: Premier League past and present first; popular clubs and players past and present next; a smaller EFL contribution; other football only where it adds useful breadth.
+- [ ] Audit every question set for recognisability, answer verification, duplicate questions, era balance and fair wording. Do not pad counts with obscure or weakly sourced questions.
+
 - [ ] Establish stable player and club IDs; retain aliases and source IDs.
 - [ ] Track identity confidence and ambiguous same-name records.
 - [ ] Add source, release/revision, licence and field-coverage provenance.
