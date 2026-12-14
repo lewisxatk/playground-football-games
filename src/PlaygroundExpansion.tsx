@@ -237,12 +237,17 @@ export function LockerRoomDashboard({account,games}:{account:LockerAccount;games
  const [packReveal,setPackReveal]=useState<CollectionCard[]>([]);
  const [packError,setPackError]=useState("");
  useEffect(()=>{
-  try{
-   const saved=JSON.parse(localStorage.getItem("playground-player-collection-v1")||"[]");
-   if(Array.isArray(saved))setCollection(saved.filter((card:any)=>card&&typeof card.id==="string"&&typeof card.name==="string"));
-   setPacksOpened(Math.max(0,Math.floor(Number(localStorage.getItem("playground-packs-opened-v1"))||0)));
-  }catch{/* Keep the Locker Room usable if local storage is unavailable. */}
-  setCollectionLoaded(true);
+  const loadCollection=()=>{
+   try{
+    const saved=JSON.parse(localStorage.getItem("playground-player-collection-v1")||"[]");
+    if(Array.isArray(saved))setCollection(saved.filter((card:any)=>card&&typeof card.id==="string"&&typeof card.name==="string"));
+    setPacksOpened(Math.max(0,Math.floor(Number(localStorage.getItem("playground-packs-opened-v1"))||0)));
+   }catch{/* Keep the Locker Room usable if local storage is unavailable. */}
+   setCollectionLoaded(true);
+  };
+  loadCollection();
+  window.addEventListener("playground-collection-updated",loadCollection);
+  return()=>window.removeEventListener("playground-collection-updated",loadCollection);
  },[]);
  useEffect(()=>{
   if(!collectionLoaded)return;
