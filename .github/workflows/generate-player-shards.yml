@@ -41,7 +41,6 @@ jobs:
       - name: Build and validate compact player shards
         run: |
           python scripts/build_player_shards.py --output public/data/player-shards --shard-size 1000
-          python scripts/build_mobile_game_pool.py
           npm install
           # Build every generated dataset before running validators that consume it.
           # validate:data expects question-bank.json, which is produced by build:questions.
