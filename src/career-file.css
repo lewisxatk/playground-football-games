@@ -351,3 +351,7 @@
   .cf-outcome button { transition: none !important; }
   .cf-live { animation: none !important; }
 }
+
+/* Keep the Career File header sticky without creating an inner scroll container. */
+.cf-page { overflow-x: clip; overflow-y: visible; }
+.cf-live { animation: none; }
