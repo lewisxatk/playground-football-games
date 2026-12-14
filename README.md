@@ -30,6 +30,6 @@ Cloudflare Pages builds this repository with `npm run build` and publishes `dist
 
 ## Development status
 
-The persistent, item-by-item implementation tracker and session handover is in [PROJECT_CHECKLIST.md](./PROJECT_CHECKLIST.md). Update it after every development batch; it is the source of truth for completed and outstanding work. The current recovery, new-game and data architecture programme is tracked in [PLAYGROUND 2.0 Recovery and Data Plan](./docs/PLAYGROUND_2_RECOVERY_AND_DATA_PLAN.md).
+The persistent, item-by-item implementation tracker and session handover is in [PROJECT_CHECKLIST.md](./PROJECT_CHECKLIST.md). Update it after every development batch; it is the source of truth for completed and outstanding work. The current recovery, new-game and data architecture programme is tracked in [PLAYGROUND 2.0 Recovery and Data Plan](./docs/PLAYGROUND_2_RECOVERY_AND_DATA_PLAN.md). The coordinated next-stage programme is tracked in [PLAYGROUND 3.0 Roadmap](./docs/PLAYGROUND_3_0_ROADMAP.md).
 
 Data sources, licences and coverage limitations are documented in [DATA_SOURCES.md](./DATA_SOURCES.md). The production site is deployed to Cloudflare Pages at https://playground-football-games.pages.dev.
