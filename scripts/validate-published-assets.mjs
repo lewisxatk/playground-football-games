@@ -35,7 +35,9 @@ let shardPlayers = 0;
 for (const shard of playerManifest.shards) {
   safeAsset(shard.file, /^players-\d{3}\.json$/, "Raw player shard");
   assert.ok(shard.sha256, "Raw player shard checksum is missing from its manifest");
-  await fileInfo("player-shards/" + shard.file, shard.bytes, "Raw player shard");
+  const shardPath = await fileInfo("player-shards/" + shard.file, shard.bytes, "Raw player shard");
+  const shardBytes = await readFile(shardPath);
+  assert.equal(createHash("sha256").update(shardBytes).digest("hex"), shard.sha256, "Raw player shard checksum differs from its manifest: " + shard.file);
   assert.ok(Number.isInteger(shard.count) && shard.count > 0);
   shardPlayers += shard.count;
 }
