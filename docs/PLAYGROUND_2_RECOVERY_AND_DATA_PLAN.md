@@ -111,7 +111,16 @@ The committed game-pools manifest on the feature branch was still format v1 and 
 
 **Correction:** the feature-branch `npm run build` now runs `npm run build:mobile-game-pool` before TypeScript/Vite. This ensures Cloudflare Pages creates the v2 manifest and three content-addressed pools inside the deployment output, rather than relying on uncommitted CI workspace files. The next preview must confirm the manifest is v2 and all three files are served successfully. This uses the build image's Python 3 runtime; verify that assumption in the Cloudflare build log.
 
-## 6. Recovery and release gates
+## 6. Build/deploy separation
+
+Cloudflare Pages is configured with `npm run build` as its build command. Previously that command regenerated question banks, Football Grid and mobile pools on every website deploy, even when no dataset changed. The feature branch now separates:
+- `npm run build`: fast frontend-only TypeScript + Vite build for Pages.
+- `npm run build:full`: regenerate question banks, competition questions, Football Grid and per-game mobile pools, then build the frontend.
+- The scheduled player-shard workflow uses `build:full` followed by data, Career File, mobile-pool and Football Grid validation.
+
+This keeps expensive data generation in the data workflow and makes normal Pages previews/deploys compile the already-generated static assets only. The Cloudflare project build command remains `npm run build`.
+
+## 7. Recovery and release gates
 
 - [x] Retrieve the full 2026-12-07 player-shard Actions log and identify the exact failure: validator ran before question-bank generation.
 - [x] Correct the workflow ordering so the complete build generates all datasets before data/Career File/Grid validators run.
@@ -130,7 +139,7 @@ The committed game-pools manifest on the feature branch was still format v1 and 
 - [ ] Test Locker Room migration with existing local saves; do not overwrite or invalidate old save exports.
 - [ ] Production deployment only after all checks and manual acceptance.
 
-## 7. Large-archive hosting: next infrastructure priority
+## 8. Large-archive hosting: next infrastructure priority
 
 The latest raw player archive is approximately 359 MB uncompressed across 66 JSON shards. It currently lives in the Git repository and is included in Pages builds. That makes every code-only preview/deploy clone and process a large dataset, even though the new games now use separate compact pools.
 
@@ -146,7 +155,7 @@ Recommended next step after existing games are migrated to compact data:
 
 R2's current Standard free allowance is 10 GB-month storage, 1 million Class A operations, 10 million Class B operations and free egress. This is a strong fit for the current archive size, but usage should be monitored and no bucket should be created until the account configuration and public-access policy are agreed.
 
-## 8. Not included in this build
+## 9. Not included in this build
 
 - Site-wide visual redesign.
 - Watched-inspired styling or Earth/satellite/orbital visuals.
