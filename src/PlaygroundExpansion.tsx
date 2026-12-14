@@ -29,7 +29,7 @@ function useExpansionPool(poolName:MobileGamePoolName) {
   setLoading(true);setError("");
   getCompactGamePlayers(poolName).catch(async compactError=>{
    // Backward-compatible fallback while the first compact pool is being generated.
-   const fallback=await getStaticArchivePlayers(POOL_SEED,fallbackLimit);
+   const fallback=await getStaticArchivePlayers(POOL_SEED,1600);
    if(fallback?.length)return fallback;
    throw compactError;
   }).then(result=>{if(live)setPlayers(result);}).catch(problem=>{
