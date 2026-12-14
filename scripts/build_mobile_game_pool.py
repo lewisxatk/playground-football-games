@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build small, content-addressed, game-specific mobile player pools."""
 from __future__ import annotations
+import gzip
 import hashlib
 import json
 import re
@@ -174,6 +175,7 @@ def main() -> None:
             "file": filename,
             "sha256": sha,
             "bytes": len(raw),
+            "gzipBytes": len(gzip.compress(raw, compresslevel=9, mtime=0)),
             "count": len(compact),
             "eligibleCount": len(candidates),
             "identityConfidenceCounts": {
