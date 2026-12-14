@@ -40,8 +40,12 @@ jobs:
         run: |
           python scripts/build_player_shards.py --output public/data/player-shards --shard-size 1000
           npm install
-          npm run validate:data
+          # Build every generated dataset before running validators that consume it.
+          # validate:data expects question-bank.json, which is produced by build:questions.
           npm run build
+          npm run validate:data
+          npm run validate:career-file-pools
+          npm run audit:football-grid
 
       - name: Commit updated shard set
         run: |
