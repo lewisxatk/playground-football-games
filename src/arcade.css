@@ -1516,3 +1516,53 @@
     font-size:clamp(26px,7vw,34px);
   }
 }
+
+
+/* FOOTLE 2.0 — responsive five/six-letter board and larger Wordle-style controls */
+.footle-game{max-width:620px}
+.footle-board{width:100%;margin:18px auto 22px;gap:7px}
+.footle-row{display:grid;grid-template-columns:repeat(var(--footle-cols,5),minmax(0,1fr));gap:7px;width:min(100%,calc(var(--footle-cols,5)*58px + (var(--footle-cols,5) - 1)*7px));margin:0 auto}
+.footle-cell{width:100%;height:auto;aspect-ratio:1;min-width:0;font-size:clamp(22px,4vw,29px);border-width:2px}
+.footle-entry{display:flex;gap:9px;align-items:stretch;margin-top:15px}
+.footle-entry input{min-width:0;min-height:54px;flex:1;padding:14px 16px;font-size:19px;letter-spacing:.18em;line-height:1.2;border:2px solid #b9b7aa}
+.footle-entry input::placeholder{font-size:11px;letter-spacing:.1em}
+.footle-entry .arc-button{min-width:104px;font-size:10px}
+.footle-keyboard{max-width:560px;gap:8px;margin:16px auto 0}
+.footle-key-row{display:flex;justify-content:center;gap:6px;width:100%}
+.footle-keyboard .footle-letter-key{flex:1;min-width:0;height:52px;padding:0 2px;border:1px solid #b8b5a8;border-radius:7px;background:#e5e2d8;color:#252b24;font:900 18px 'Barlow Condensed',sans-serif;box-shadow:0 3px 0 #c9c5b8;cursor:pointer}
+.footle-keyboard .footle-letter-key.correct{background:#6c914c;color:white;border-color:#6c914c;box-shadow:0 3px 0 #456b36}
+.footle-keyboard .footle-letter-key.present{background:#d2a947;color:white;border-color:#d2a947;box-shadow:0 3px 0 #a78331}
+.footle-keyboard .footle-letter-key.absent{background:#70766c;color:white;border-color:#70766c;box-shadow:0 3px 0 #565b52}
+.footle-keyboard .footle-action-key{display:flex;align-items:center;justify-content:center;gap:5px;min-width:66px;height:52px;padding:0 9px;border:1px solid #263127;border-radius:7px;background:#263127;color:white;font-size:9px;font-weight:900;letter-spacing:.04em;box-shadow:0 3px 0 #111a13;cursor:pointer}
+.footle-keyboard .footle-delete-key{min-width:72px;background:#d8d5ca;color:#252b24;border-color:#b8b5a8;box-shadow:0 3px 0 #b8b5a8}
+.footle-delete-key span{font-size:21px;line-height:1}
+.footle-delete-key small{font-size:7px}
+.footle-keyboard button:disabled{opacity:.45;cursor:default}
+.footle-hint-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.footle-hint-actions>span{font-size:9px}
+.footle-clue p{font-size:13px;line-height:1.45}
+.footle-word-error{margin:9px 0 0;color:#a04430;font-size:11px;font-weight:800}
+.footle-note{font-size:8px;line-height:1.6}
+@media(max-width:620px){
+ .footle-game{max-width:100%}
+ .footle-board{margin:14px auto 18px;gap:6px}
+ .footle-row{width:min(100%,calc(var(--footle-cols,5)*52px + (var(--footle-cols,5) - 1)*5px));gap:5px}
+ .footle-cell{font-size:clamp(20px,6vw,26px)}
+ .footle-entry{gap:7px}
+ .footle-entry input{min-height:56px;padding:12px 10px;font-size:20px;letter-spacing:.16em}
+ .footle-entry .arc-button{min-width:82px;padding:10px 9px;font-size:9px}
+ .footle-keyboard{gap:8px;margin-top:15px}
+ .footle-key-row{gap:4px}
+ .footle-keyboard .footle-letter-key{height:48px;border-radius:6px;font-size:17px}
+ .footle-keyboard .footle-action-key{min-width:53px;height:48px;padding:0 5px;font-size:8px}
+ .footle-keyboard .footle-delete-key{min-width:59px}
+ .footle-delete-key small{display:none}
+ .footle-clue p{font-size:12px}
+ .footle-hint-actions{align-items:flex-start}
+ .footle-hint-actions>span{width:100%}
+}
+@media(max-width:380px){
+ .footle-keyboard .footle-letter-key{height:43px;font-size:15px}
+ .footle-keyboard .footle-action-key{height:43px;min-width:47px;font-size:7px}
+ .footle-keyboard .footle-delete-key{min-width:51px}
+}
