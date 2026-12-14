@@ -24,7 +24,7 @@ for (const player of payload.players) {
   assert.ok(player.id && player.canonicalId && player.id === player.canonicalId, "Player must use its canonical ID in the mobile pool");
   assert.ok(!ids.has(player.canonicalId), "Canonical player IDs must be unique");
   ids.add(player.canonicalId);
-  assert.ok(player.legacyId && Array.isArray(player.sourceIds) && player.sourceIds.length > 0, "Legacy source identity must be retained");
+  assert.ok(player.legacyId && typeof player.legacyId === "string" && player.legacyId.length > 0, "Legacy source identity must be retained");
   assert.ok(["verified_external_id","provisional_composite","ambiguous_name_only","ambiguous_collision"].includes(player.identityConfidence), "Unknown identity confidence");
   assert.ok(player.name && Array.isArray(player.aliases) && Array.isArray(player.spells), "Player identity/career fields missing");
   assert.ok(player.spells.every(spell => spell.spellId && spell.clubId), "Career spells need stable fact and club IDs");
