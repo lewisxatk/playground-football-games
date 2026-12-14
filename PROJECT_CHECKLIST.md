@@ -719,7 +719,7 @@ At the end of every implementation update:
 - [ ] Verify the Undercard can generate five unique-answer rounds without treating missing stats as zero.
 - [ ] Verify Mystery Player clue availability and answer matching across ambiguous names.
 - [ ] Confirm Locker Room 2.0 preserves and migrates existing local save exports.
-- [ ] Confirm Cloudflare preview deployment and perform desktop/iPhone Safari acceptance.
+- [ ] Confirm Cloudflare preview deployment now uses the fast frontend-only build and perform desktop/iPhone Safari acceptance.
 - [ ] Keep global leaderboards, accounts and cross-device sync disabled until a server-side authenticated score store and anti-cheat validation exist.
 - [ ] Do not deploy production until all release gates pass.
 
