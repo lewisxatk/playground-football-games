@@ -76,3 +76,13 @@ Footle uses the existing `motion` package (Motion for React); do not add another
 - Rive: https://rive.app/ — reserve for genuinely interactive character/illustration states; avoid adding runtime cost for simple feedback.
 
 The standing direction is polished, tactile football-themed motion with performance and accessibility taking priority over spectacle.
+
+
+### Footle keyboard interaction standard
+- [x] Rebuild the on-screen keyboard as three familiar QWERTY rows, with the middle row inset.
+- [x] Give every letter a larger touch target and retain green / amber / grey answer-state feedback.
+- [x] Put ENTER at the left and a dedicated DELETE / backspace key at the right of the bottom row.
+- [x] Keep physical keyboard and text-field entry available alongside the on-screen keys.
+- [x] Add touch press feedback, clear disabled states, accessible labels and visible keyboard focus.
+- [x] Scale key height and row widths for narrow iPhone screens without horizontal overflow.
+- [ ] Verify all keys, deletion, Enter, duplicate guesses and completed-game disabled states in browser QA.
