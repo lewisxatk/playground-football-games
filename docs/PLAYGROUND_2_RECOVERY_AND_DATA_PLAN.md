@@ -48,7 +48,7 @@ The feature branch adds a progression dashboard on the existing Locker Room rout
 - Seven-day personal form, per-game personal-best scores and a rolling 30-day daily archive.
 - Game-by-game mastery levels.
 - Personal most-played leaderboard.
-- Seven-day daily archive.
+- Rolling 30-day daily archive.
 
 Important boundary: the current account is still a browser-local save. The dashboard must not present local figures as a global leaderboard. Cross-device sync, private leagues, friend challenges and true shared leaderboards require an authenticated account and server-side score store (D1 plus appropriate API/anti-cheat rules); those are not silently simulated by this UI.
 
@@ -102,7 +102,7 @@ Initial acceptance targets:
 - Opening one game downloads only its game pool and small manifest.
 - Cold game data target: under 1 MB compressed where practical; larger game catalogues should be split by variant/page.
 - Warm repeat visit should normally be served from browser cache/IndexedDB.
-- No game downloads all 61 raw player shards as a prerequisite to playing.
+- No game downloads all 66 raw player shards as a prerequisite to playing.
 - A failed request has a visible retry and never leaves an indefinite loading state.
 
 ### Deployment integration correction (2026-12-14)
@@ -118,7 +118,7 @@ The committed game-pools manifest on the feature branch was still format v1 and 
 - [ ] Re-run the shard generator against the upstream release whose SHA-256 is recorded in its manifest; verify manifest, all checksums, player counts and legacy ID uniqueness.
 - [ ] Confirm all three per-game mobile pools are generated, committed and served by Cloudflare preview; record each compressed transfer size and cold-load time.
 - [ ] Decide whether the upstream release should remain pinned or be refreshed through an explicit reviewed update.
-- [ ] Audit PR #2's CC0 data branch against main's 60,711-player archive, existing game routes and source/licence policy. Reuse stable-ID and compact-pool work selectively.
+- [ ] Audit PR #2's CC0 data branch against main's 65,465-player archive, existing game routes and source/licence policy. Reuse stable-ID and compact-pool work selectively.
 - [ ] Audit open PR #1 and #4; close, merge or supersede only after preserving any unique fixes and recording the decision.
 - [ ] Run data validation, question-bank generation, Football Grid generation/audit, TypeScript and production Vite build on this feature branch.
 - [ ] Confirm Cloudflare preview build/deploy succeeds and test all three new routes.
