@@ -163,7 +163,7 @@ export function TeammateBridgePage({dailyDone,dailyScore,onDailyComplete}:Expans
   }else{setMistakes(v=>v+1);setFeedback("That player is not the next verified link. Check the club overlap and try again.");}
  };
  const reveal=()=>{
-  if(!puzzle||finished)return;setShowRoute(true);setFinished(true);if(mode==="daily"&&!dailyDone)onDailyComplete(Math.max(100,score-250));
+  if(!puzzle||finished)return;setHints(v=>v+2);setShowRoute(true);setFinished(true);if(mode==="daily"&&!dailyDone)onDailyComplete(Math.max(100,score-300));
  };
  const restart=(nextMode:Mode)=>{
   setMode(nextMode);setStep(0);setGuess("");setMistakes(0);setHints(0);setFeedback("");setFinished(false);setShowRoute(false);
