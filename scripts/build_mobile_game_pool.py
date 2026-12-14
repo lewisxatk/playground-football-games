@@ -13,7 +13,7 @@ ROOT = Path("public/data/player-shards")
 OUT = Path("public/data/game-pools")
 SOURCE = "OpenFootballBase-Data"
 POOL_SPECS = {
-    "offRadar": {"filename": "off-radar", "limit": 1800, "needs_spells": False},
+    "undercard": {"filename": "undercard", "limit": 1800, "needs_spells": False},
     "mysteryPlayer": {"filename": "mystery-player", "limit": 1800, "needs_spells": True},
     "teammateBridge": {"filename": "teammate-bridge", "limit": 2400, "needs_spells": True},
 }
@@ -136,7 +136,7 @@ def main() -> None:
 
     identities = build_identity_map(all_rows)
     eligible = {
-        "offRadar": [p for p in all_rows if int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None],
+        "undercard": [p for p in all_rows if int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None],
         "mysteryPlayer": [p for p in all_rows if p.get("name") and p.get("nationality") and p.get("position") and len(p.get("spells") or []) >= 2],
         "teammateBridge": [p for p in all_rows if p.get("name") and len(p.get("spells") or []) >= 2],
     }
