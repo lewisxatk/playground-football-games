@@ -1113,3 +1113,179 @@
 
 .locker2-pack-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px;background:var(--ai);color:var(--ap);margin:14px 0}.locker2-pack-banner>div{display:grid;gap:5px}.locker2-pack-banner b{font:900 18px 'Barlow Condensed',sans-serif;color:var(--ag)}.locker2-pack-banner span{font-size:10px;line-height:1.4;color:#d0d5cb}.locker2-pack-opening{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:26px;background:#202a22;color:#fff;margin:12px 0;min-height:160px}.locker2-pack-opening span{font-size:38px;animation:exp-ball 1s ease-in-out infinite}.locker2-pack-opening b{font:900 22px 'Barlow Condensed',sans-serif;color:var(--ag)}.locker2-pack-opening small{font-size:8px;letter-spacing:.14em}.locker2-pack-reveal,.locker2-album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.locker2-player-card{min-height:150px;padding:13px;border:1px solid var(--ai);background:#e9e7dd;display:flex;flex-direction:column;gap:8px;justify-content:space-between;overflow-wrap:anywhere}.locker2-player-card small{font-size:8px;font-weight:900;letter-spacing:.12em}.locker2-player-card strong{font:900 clamp(17px,2.5vw,24px) 'Barlow Condensed',sans-serif;line-height:1}.locker2-player-card span{font-size:9px;color:#596356}.locker2-player-card b{font-size:9px;letter-spacing:.06em}.locker2-player-card.uncommon{background:#e3edd3}.locker2-player-card.rare{background:#d8e8f2}.locker2-player-card.icon{background:#f2e3b7;border:1px solid #9a7934}.locker2-album-head{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-size:9px;letter-spacing:.1em}.locker2-album-head span{color:#687263}.locker2-album .locker2-player-card{min-height:125px}
 @media(max-width:620px){.locker2-pack-banner{align-items:stretch;flex-direction:column}.locker2-pack-banner .arc-button{width:100%}.locker2-pack-reveal,.locker2-album{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* PLAYGROUND 2.1 — restrained motion + cleaner interface system.
+   Native view transitions enhance same-origin page navigation where supported;
+   the entrance styles below remain as a graceful fallback. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: pg-route-out 150ms ease both;
+}
+::view-transition-new(root) {
+  animation: pg-route-in 260ms cubic-bezier(.2,.75,.25,1) both;
+}
+::view-transition-group(arcade-header) {
+  animation-duration: 260ms;
+}
+::view-transition-old(arcade-header),
+::view-transition-new(arcade-header) {
+  animation-duration: 220ms;
+}
+
+@keyframes pg-route-out {
+  to { opacity: 0; }
+}
+@keyframes pg-route-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pg-content-arrive {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pg-card-arrive {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes pg-success-pop {
+  0% { transform: scale(.72); }
+  65% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes pg-feedback-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.arc-top {
+  position: sticky;
+  top: 0;
+  view-transition-name: arcade-header;
+  background: rgba(248,248,242,.88);
+  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  backdrop-filter: blur(16px) saturate(1.12);
+  border-bottom-color: rgba(20,27,25,.1);
+}
+.arc-brand { view-transition-name: arcade-brand; }
+.arc-shell {
+  --ap: #f7f7f1;
+  --ai: #171d19;
+  --ag: #c8f36a;
+  --ao: #ff8a68;
+  --ab: #b9d9e9;
+  --av: #d2c5ee;
+  background: var(--ap);
+}
+.arc-main {
+  animation: pg-content-arrive 360ms cubic-bezier(.2,.75,.25,1) both;
+}
+.arc-home-hero {
+  background: linear-gradient(115deg,#f7f7f1 0%,#f1f3e9 62%,#e5edda 100%);
+}
+.arc-game-tile {
+  border-radius: 15px;
+  border-color: rgba(23,29,25,.13);
+  box-shadow: 0 2px 8px rgba(23,29,25,.035);
+  transition: transform 220ms cubic-bezier(.2,.75,.25,1), box-shadow 220ms ease, border-color 220ms ease, filter 220ms ease;
+  animation: pg-card-arrive 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+.arc-game-tile:nth-child(2) { animation-delay: 25ms; }
+.arc-game-tile:nth-child(3) { animation-delay: 50ms; }
+.arc-game-tile:nth-child(4) { animation-delay: 75ms; }
+.arc-game-tile:nth-child(5) { animation-delay: 100ms; }
+.arc-game-tile:nth-child(6) { animation-delay: 125ms; }
+.arc-game-tile:nth-child(7) { animation-delay: 150ms; }
+.arc-game-tile:nth-child(8) { animation-delay: 175ms; }
+.arc-game-tile:nth-child(n+9) { animation-delay: 195ms; }
+.arc-game-tile:hover {
+  border-color: rgba(23,29,25,.35);
+  box-shadow: 0 12px 28px rgba(23,29,25,.1);
+  filter: saturate(1.04);
+}
+.arc-tile-art {
+  border-radius: 22px;
+  box-shadow: 0 5px 16px rgba(23,29,25,.08);
+  transition: transform 260ms cubic-bezier(.2,.75,.25,1), box-shadow 260ms ease;
+}
+.arc-game-tile:hover .arc-tile-art {
+  transform: translateY(-3px) rotate(5deg) scale(1.04);
+  box-shadow: 0 10px 20px rgba(23,29,25,.12);
+}
+.arc-button {
+  border-radius: 999px;
+  min-height: 46px;
+  transition: transform 160ms cubic-bezier(.2,.75,.25,1), background-color 180ms ease, box-shadow 180ms ease;
+}
+.arc-button:active:not(:disabled) {
+  transform: translateY(1px) scale(.975);
+}
+.arc-quiet,
+.arc-mode-switch {
+  border-radius: 999px;
+}
+.arc-mode-switch { padding: 5px; }
+.arc-mode-switch button { border-radius: 999px; }
+.arc-card {
+  border-radius: 15px;
+  border-color: rgba(23,29,25,.12);
+  box-shadow: 0 7px 24px rgba(23,29,25,.055);
+}
+.arc-result {
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(23,29,25,.09);
+  animation: pg-content-arrive 360ms cubic-bezier(.2,.75,.25,1) both;
+}
+.arc-result-tick {
+  animation: pg-success-pop 360ms cubic-bezier(.2,.75,.25,1) both;
+}
+.arc-feedback {
+  border-radius: 0 12px 12px 0;
+  animation: pg-feedback-in 220ms ease both;
+}
+.arc-menu {
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(23,29,25,.16);
+}
+.arc-menu-links a { border-radius: 9px; }
+.arc-streak-pill { border-radius: 999px; }
+.arc-daily-strip > a { border-radius: 999px; transition: transform 180ms ease, filter 180ms ease; }
+.arc-daily-strip > a:hover { transform: translateY(-2px); filter: brightness(1.03); }
+.arc-game-tile:focus-visible,
+.arc-button:focus-visible,
+.arc-quiet:focus-visible,
+.arc-menu-button:focus-visible,
+.arc-menu a:focus-visible,
+.arc-top a:focus-visible {
+  outline: 3px solid #6d8f2d;
+  outline-offset: 4px;
+}
+.arc-top,
+.arc-top a,
+.arc-top button { -webkit-tap-highlight-color: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-old(arcade-header),
+  ::view-transition-new(arcade-header) {
+    animation: none !important;
+  }
+  .arc-main,
+  .arc-game-tile,
+  .arc-result,
+  .arc-result-tick,
+  .arc-feedback {
+    animation: none !important;
+  }
+  .arc-game-tile,
+  .arc-tile-art,
+  .arc-button,
+  .arc-daily-strip > a {
+    transition: none !important;
+  }
+  html { scroll-behavior: auto; }
+}
