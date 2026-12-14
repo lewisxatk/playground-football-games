@@ -715,6 +715,7 @@ At the end of every implementation update:
 - [ ] Re-run the corrected scheduled/manual shard workflow to publish the generated 65,317-player / 66-shard archive.
 - [ ] Verify the new Teammate Bridge route finds valid routes from the compact mobile pool; if coverage is too sparse, build prevalidated bridge packs during the data build.
 - [ ] Measure each per-game pool's compressed bytes and iPhone Safari cold/warm load performance.
+- [ ] After all existing games have compact pools, migrate the 359 MB raw archive from Git/Pages to Cloudflare R2 Standard; retain versioned manifest, CORS, immutable caching and rollback.
 - [ ] Verify the Undercard can generate five unique-answer rounds without treating missing stats as zero.
 - [ ] Verify Mystery Player clue availability and answer matching across ambiguous names.
 - [ ] Confirm Locker Room 2.0 preserves and migrates existing local save exports.
