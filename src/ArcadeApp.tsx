@@ -489,7 +489,7 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const {players:archivePlayers,loading,error}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED+":FOOTLE-500":ARCHIVE_POOL_SEED+":FOOTLE-500:"+practiceSeed,4200);
  const {answerPool,acceptedWords}=useMemo(()=>{
    const fromArchive=archivePlayers.map(footleAnswerFromArchive).filter((p):p is FootleAnswer=>Boolean(p));
-   const fromStarter=PLAYER_DATABASE.map(p=>{
+   const fromStarter:FootleAnswer[]=PLAYER_DATABASE.map(p=>{
      const surname=footleNormaliseName(p.surname);
      if(surname.length!==5&&surname.length!==6)return null;
      const clubs=p.clubs??[];
