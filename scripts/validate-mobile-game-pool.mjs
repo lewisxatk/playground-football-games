@@ -17,6 +17,50 @@ const specs = {
   mysteryPlayer: { count: 1800, minimumEligible: 500 },
   teammateBridge: { count: 2400, minimumEligible: 500 },
 };
+function countBridgeRoutes(players) {
+  const buckets = new Map();
+  for (const player of players) {
+    for (const spell of player.spells ?? []) {
+      if (!spell.clubId || !Number.isInteger(spell.startYear)) continue;
+      const start = Math.max(1880, spell.startYear);
+      const end = Math.min(2026, Number.isInteger(spell.endYear) ? spell.endYear : start, start + 12);
+      for (let year = start; year <= end; year++) {
+        const key = spell.clubId + "|" + year;
+        if (!buckets.has(key)) buckets.set(key, new Set());
+        buckets.get(key).add(player.id);
+      }
+    }
+  }
+  const graph = new Map();
+  for (const members of buckets.values()) {
+    if (members.size < 2 || members.size > 45) continue;
+    const ids = [...members];
+    for (let i = 0; i < ids.length; i++) {
+      if (!graph.has(ids[i])) graph.set(ids[i], new Set());
+      for (let j = i + 1; j < ids.length; j++) {
+        if (!graph.has(ids[j])) graph.set(ids[j], new Set());
+        graph.get(ids[i]).add(ids[j]);
+        graph.get(ids[j]).add(ids[i]);
+      }
+    }
+  }
+  let routes = 0;
+  for (const start of graph.keys()) {
+    const queue = [[start]];
+    const visited = new Set([start]);
+    while (queue.length) {
+      const path = queue.shift();
+      if (path.length >= 3) { routes++; break; }
+      if (path.length >= 4) continue;
+      for (const next of graph.get(path[path.length - 1]) ?? []) {
+        if (!visited.has(next)) { visited.add(next); queue.push([...path, next]); }
+      }
+    }
+    if (routes >= 100) break;
+  }
+  return routes;
+}
+
 const allowedConfidence = new Set([
   "verified_external_id",
   "provisional_composite",
@@ -66,6 +110,11 @@ for (const [poolName, spec] of Object.entries(specs)) {
     if (poolName === "teammateBridge" && player.spells.length >= 2) eligible++;
   }
   assert.equal(eligible, entry.count, poolName + " contains a player outside its eligibility rules");
+  if (poolName === "teammateBridge") {
+    const routeCount = countBridgeRoutes(payload.players);
+    assert.ok(routeCount >= 10, "Teammate Bridge pool must generate at least ten dated multi-hop routes");
+    console.log(" - Teammate Bridge route audit:", routeCount, "valid start-player routes found");
+  }
 }
 
 console.log("Mobile game pools validation passed:");
