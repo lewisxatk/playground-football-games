@@ -745,3 +745,13 @@ At the end of every implementation update:
 - [ ] Compare the refreshed site against both backup snapshots before release.
 
 **Release note:** this is a feature-branch design update only. It has not changed production `main`; do not merge until the build and manual acceptance checks pass. The 90% Premier League / 10% major-international content requirement remains tracked separately in GitHub issue #9 and must be implemented/audited before release.
+
+
+### 3.7 Footle — progressive clue upgrade (2026-12-14)
+- [x] Accept any five alphabetic letters as a guess; no longer require a surname from the answer pool.
+- [x] Preserve Wordle-style duplicate-letter evaluation, six attempts, keyboard feedback and mobile text entry.
+- [x] Add a free opening football clue based on the selected player's recorded career span or league.
+- [x] Add progressive nationality, position and club/career hints with a visible 75-point-per-hint scoring deduction.
+- [x] Keep target answers sourced from the archive where possible, with the existing curated starter player data as fallback.
+- [~] Implementation committed to the PLAYGROUND 2.0 feature branch; automated CI/build and deployed preview interaction checks are pending.
+- [ ] Verify daily target determinism, hint order/accuracy, scoring, practice resets and iPhone Safari keyboard behaviour before merge.
