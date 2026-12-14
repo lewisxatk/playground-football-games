@@ -14,7 +14,9 @@
     "build:football-grid": "node scripts/build-football-grid.mjs",
     "audit:football-grid": "node scripts/audit-football-grid.mjs",
     "validate:career-file-pools": "node scripts/validate-career-file-special-pools.mjs",
-    "build:competition-questions": "node scripts/build-competition-question-bank.mjs"
+    "build:competition-questions": "node scripts/build-competition-question-bank.mjs",
+    "build:mobile-game-pool": "python3 scripts/build_mobile_game_pool.py",
+    "validate:mobile-game-pool": "node scripts/validate-mobile-game-pool.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",
