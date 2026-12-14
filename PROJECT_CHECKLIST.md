@@ -724,3 +724,24 @@ At the end of every implementation update:
 - [ ] Do not deploy production until all release gates pass.
 
 **Recovery facts:** main was at `cfb1333` (2026-11-30); Pages production was successfully deployed from that commit. The 2026-12-07 scheduled player-shard workflow failed during its build/validation step; retrieve its full log before changing the generator. PR #2 contains a separate, unmerged CC0 knowledge-database implementation based on an unmerged branch; audit and selectively reuse it, do not merge wholesale.
+
+
+## PLAYGROUND 2.1 — design and motion refresh (2026-12-14)
+
+**Feature branch:** `feat/playground-2-expansion-and-locker-room`
+**Design/motion spec:** `docs/PLAYGROUND_2_1_DESIGN_AND_MOTION.md`
+
+- [x] Add progressive same-origin View Transitions for page navigation, with a graceful entrance fallback.
+- [x] Add subtle page entrances and staggered game-card arrivals.
+- [x] Refine arcade surfaces, card radii, borders, shadows, pill controls and sticky translucent navigation.
+- [x] Add responsive hover/press feedback, icon-card motion, success/reveal feedback and visible keyboard focus.
+- [x] Add Career File 1.0/2.0 page entrances, sticky header and answer/hint feedback motion.
+- [x] Respect `prefers-reduced-motion`; remove persistent pulsing from the Career File live indicator.
+- [x] Preserve both pre-design backup branches and keep production main untouched.
+- [ ] Confirm the latest CI workflow completes successfully (run 49326426245 was still in progress at the last check).
+- [ ] Confirm Cloudflare Pages preview completes for commit `62cc0b2` (deployment `90abf048` was queued at the last check).
+- [ ] Check Chrome and iPhone Safari page transitions and fallback behaviour.
+- [ ] Check iPhone 390px and desktop layouts, sticky navigation/menu, keyboard focus and reduced-motion settings.
+- [ ] Compare the refreshed site against both backup snapshots before release.
+
+**Release note:** this is a feature-branch design update only. It has not changed production `main`; do not merge until the build and manual acceptance checks pass. The 90% Premier League / 10% major-international content requirement remains tracked separately in GitHub issue #9 and must be implemented/audited before release.
