@@ -1,7 +1,7 @@
 {
   "format": "playground-phase3-content-distribution",
   "version": 1,
-  "generatedAt": "2026-12-15T23:08:34.926Z",
+  "generatedAt": "2026-12-15T23:11:55.747Z",
   "policy": {
     "playerKnowledge": "90% English/Premier League football; 10% recognisable major international club careers.",
     "note": "Competition-result questions are reported separately because they are match-result knowledge, not player-answer pools."
@@ -75,6 +75,47 @@
         "missingOrInvalidRecords": 0,
         "duplicateQuestionIds": 0,
         "duplicateAnchorPlayers": 0
+      }
+    }
+  },
+  "mobilePools": {
+    "undercard": {
+      "total": 1800,
+      "english": 1620,
+      "majorInternational": 180,
+      "englishPercent": 90,
+      "internationalPercent": 10,
+      "uniqueCanonicalPlayers": 1800,
+      "missingRegionRecords": 0,
+      "declaredRegionCounts": {
+        "ENGLISH": 1620,
+        "INTERNATIONAL": 180
+      }
+    },
+    "mysteryPlayer": {
+      "total": 1800,
+      "english": 1620,
+      "majorInternational": 180,
+      "englishPercent": 90,
+      "internationalPercent": 10,
+      "uniqueCanonicalPlayers": 1800,
+      "missingRegionRecords": 0,
+      "declaredRegionCounts": {
+        "ENGLISH": 1620,
+        "INTERNATIONAL": 180
+      }
+    },
+    "teammateBridge": {
+      "total": 2400,
+      "english": 2160,
+      "majorInternational": 240,
+      "englishPercent": 90,
+      "internationalPercent": 10,
+      "uniqueCanonicalPlayers": 2400,
+      "missingRegionRecords": 0,
+      "declaredRegionCounts": {
+        "ENGLISH": 2160,
+        "INTERNATIONAL": 240
       }
     }
   },
@@ -166,7 +207,7 @@
     "boardsWithAnySingleAnswerCell": 0,
     "catalogueBytes": 12096791,
     "catalogueSha256": "20952ad892d8ac97a6035385fe7eee68ce0857cc3947102df7bab320db09ada1",
-    "verifiedAt": "2026-12-15T23:08:34.730Z"
+    "verifiedAt": "2026-12-15T23:11:55.530Z"
   },
   "checks": {
     "passed": true,
