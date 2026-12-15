@@ -89,7 +89,7 @@ if (manifest.source !== "OpenFootballBase-Data" || !Array.isArray(manifest.shard
 }
 try {
   const existing = JSON.parse(await readFile(outputPath, "utf8"));
-  if (existing.version === 4 && existing.sourceRelease === manifest.sourceRelease &&
+  if (existing.version === 5 && existing.sourceRelease === manifest.sourceRelease &&
       existing.meta?.targetPerTier === TARGET &&
       ["EASY", "MEDIUM", "HARD", "EXTREME"].every(tier =>
         existing.tiers?.[tier]?.length === TARGET &&
@@ -114,6 +114,12 @@ for (const shard of manifest.shards) {
   players.push(...payload.players);
 }
 if (players.length !== manifest.playerCount) throw new Error("Player count does not match the static archive manifest.");
+const normalizedNameCounts = new Map();
+for (const player of players) {
+  const key = normalise(player.name);
+  if (key) normalizedNameCounts.set(key, (normalizedNameCounts.get(key) ?? 0) + 1);
+}
+
 
 const clubs = unique(players.flatMap(player => [...(player.clubs ?? []), player.currentClub]));
 const nationalities = unique(players.map(player => player.nationality));
@@ -189,7 +195,7 @@ const add = (tier, player, region, idSuffix, category, question, answer, options
     source: SOURCE + " (CC BY-SA 4.0) · " + DISCLAIMER
   });
 };
-const isUsablePlayer = player => player.id && player.name && player.name !== "Unknown player" && !/^name:/i.test(player.id) && player.identityCollision !== true;
+const isUsablePlayer = player => player.id && player.name && player.name !== "Unknown player" && !/^name:/i.test(player.id) && player.identityCollision !== true && player.identityConfidence !== "ambiguous_name_only" && player.identityConfidence !== "ambiguous_collision" && normalizedNameCounts.get(normalise(player.name)) === 1;
 const EASY_TOP_LEAGUES = new Set([
   "premierleague", "eflchampionship", "eflleagueone", "eflleaguetwo", "fussballbundesliga", "seriea", "primadivisiondeespana",
   "primeradivisiondeespana", "championnatdefrancedefootball", "primeiraliga",
@@ -411,7 +417,7 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
 }
 
 const bank = {
-  version: 4,
+  version: 5,
   source: manifest.source,
   sourceRelease: manifest.sourceRelease,
   sourceReleaseUrl: manifest.sourceReleaseUrl ?? manifest.releaseUrl,
@@ -423,6 +429,7 @@ const bank = {
     categoryCounts,
     formatCounts,
     regionalRule: "Questions are grouped by the country/league of the player's latest recorded club, not the player's nationality. United Kingdom records without English league metadata are classified as international because the source does not always distinguish the UK nations.",
+    identityRule: "Only source IDs with a unique normalized player name are eligible; name-only, duplicate-name and explicitly ambiguous identities are excluded.",
     note: "English share refers to clubs identified as English by their country or league metadata. International share includes other countries and leagues present in the source archive."
   },
   tiers

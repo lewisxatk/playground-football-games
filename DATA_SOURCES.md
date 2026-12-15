@@ -124,9 +124,11 @@ Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, 75%
 
 ## Quick Quiz 2.0 — mixed-format player question bank (2026-11-30)
 
-The v4 Quick Quiz bank retains the 60,711-player OpenFootballBase-Data release with 800 player-derived questions per tier, plus 300 pinned competition-result questions per tier (1,100 total per tier). Each tier contains 740 conventional multiple-choice questions and 60 Odd One Out questions. The Odd One Out sets use four distinct player records and compare the archive's recorded position or nationality; all four player IDs are retained as participants so round selection can avoid reusing any player within a round. Each tier reserves 980 distinct player participants across its 800 questions. The daily round deliberately includes one Odd One Out question at each difficulty, while practice mixes both formats.
+The v5 Quick Quiz bank is generated from the current checksum-pinned OpenFootballBase-Data player shards. It targets 800 player-derived questions in each tier (600 English-region and 200 international), plus 300 separately sourced CC0 competition-result questions per tier. Each tier keeps 740 conventional multiple-choice questions and 60 Odd One Out questions, with at least 980 distinct player participants across the tier's 800 player questions. The daily run includes one Odd One Out question at each difficulty; practice mixes the selected tier.
 
-The Odd One Out comparison is only as reliable as the source's latest squad-record nationality and position fields. It is a database-trait puzzle, not a claim about a player's preferred or historical role. The standard questions still use archive-derived career and squad fields, with the unverified-stat and incomplete-coverage caveats above.
+The v5 generator first counts normalized player names across the full source archive, then excludes name-only identities, explicit identity collisions and duplicate normalized names before selecting answers. It preserves all source IDs/participant IDs for repeat protection. It does not choose an arbitrary player where a surname or player name maps to more than one source record.
+
+Odd One Out compares the source archive's recorded position or nationality. It is a database-trait puzzle, not proof of a player's preferred or historical role. Career totals, caps and season statistics are source-reported, often partial and not independently audited; missing values remain unknown, not zero.
 
 ### Imported competition-results bank
 
@@ -141,3 +143,17 @@ Pinned sources:
 The compiled static pool is stored in `public/data/competition-quiz-bank.json`; the build step checks source metadata, unique match IDs, answer inclusion, five distinct options, 75/25 regional balance, competition-type counts and source notes before merging it into the runtime question bank. The build does not depend on live upstream requests, so a temporary source outage cannot break a deployment.
 
 These sources substantiate match fixtures/results, not a comprehensive player transfer history, club honours/medal eligibility, manager career archive, or individual player award record. Those categories remain excluded until fact-level sources and their reuse terms are verified; match results must not be used to infer them.
+
+### Footle surname dictionary — Phase 3 (15 December 2026)
+
+Footle's answer words are now built as a versioned static asset from the exact source-pinned player-shard release, rather than from the limited random player sample loaded into a mobile game. The builder checks the raw shard SHA-256 values and source release before reading any records.
+
+- Answer words are normalized five- or six-letter football surnames, each linked to one selected Wikidata QID record; one answer word is stored once even where multiple players share a surname.
+- The answer deck targets at least 500 entries, with a 75% English-football and 25% major European/international mix. The build stops with an explicit failure if the source release cannot meet that target; it does not invent answers or silently substitute a tiny starter list.
+- The accepted-guess dictionary is separate from the answer deck. It contains source-linked 5/6-letter surnames and aliases, so a valid guess need not be a daily target.
+- The runtime loads the daily/practice deck from /data/footle-dictionary.json; source release and archive checksum must match the published player-shard manifest.
+- Player career clues are descriptive source records; they are not claims of independently audited official statistics. Multiple players may share a surname, so the clue trail supplies the disambiguation.
+
+### Football Grid reverse orientation — Phase 3
+
+Nations × Premier League Clubs is compiled by transposing the verified Premier League × Nations board intersections. Each reverse board keeps the same candidate players and the same sixteen distinct assigned answer identities; only the row/column axis direction changes. Both axis types are represented explicitly in the catalogue and UI. The audit requires eight combinations (four orientations across Easy and Hard), sixteen non-empty cells, at least two candidates per cell, unique assigned identities and unique clue signatures.

@@ -837,3 +837,23 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [ ] Owner acceptance on iPhone Safari and desktop. Production main and production deployment must remain unchanged until acceptance.
 
 **Important:** All completed code changes above are scoped to the feature branch. Source statistics and honours remain unverified source records; a winning-squad entry is not proof of playing time or a medal, and estimated EUR fees are approximate only.
+
+## 2026-12-15 — PLAYGROUND 3.0 Phase 3 game and content upgrades
+
+- [x] Replace sampled Footle answers with a generated 5/6-letter QID-linked surname answer deck and separate accepted-guess dictionary (builder, validator, runtime loader, retry states and published-asset checks added).
+- [x] Preserve a 75/25 English-football/international answer distribution and fail the Footle build if the minimum 500 verified-answer target cannot be met.
+- [x] Add Nations × Premier League Clubs to the existing Football Grid catalogue by transposing already validated Premier League × Nations boards. Keep sixteen distinct player solutions and audit both row/column axis labels.
+- [x] Expand Connections group categories using source-backed club, nationality, position, latest league, career start decade and career club-count facts.
+- [x] Upgrade Question Bank to version 5 and remove ambiguous or non-unique player identities before calculating answer-participant coverage.
+- [x] Clarify Quick Quiz competition labels and remove duplicate Climb difficulty text.
+- [x] Improve Reveal source clues with award/top-scorer/winning-squad wording and correct the free-clue score; never claim a squad list proves an appearance.
+- [x] Use senior international-cap comparison bands in Scout Signal; null caps remain unavailable.
+- [x] Prevent 501 international-caps mode from falling back to Premier League goals.
+- [x] Preserve Strands' 6×8 connected-letter format, progressive hint flow and drag/pointer control; it is a different ruleset from a 4×4 letter-grid game.
+- [x] Filter ambiguous/duplicate-name identities from archive-driven game samples and version the local cache key.
+- [x] Keep Career File 1 styling and route intact; keep Career File 2.0 separately selectable.
+- [x] Wire Footle generation and validation into build, CI and source refresh.
+- [ ] Pass final generation, all validators, Vite/TypeScript build and Cloudflare preview for the Phase 3 commit.
+- [ ] Manual owner acceptance on iPhone Safari and desktop; compare Career File 1 and 2.0 before selecting a preferred version.
+
+**Scope note:** Code-level Phase 3 changes are prepared on the feature branch only. The generated question/Footle/Grid data and final build checks are acceptance gates, not assumed passes.

@@ -73,7 +73,8 @@ try {
 
 
 const questionBank = JSON.parse(await readFile(new URL("../public/data/question-bank.json", import.meta.url), "utf8"));
-assert.equal(questionBank.version, 4, "Question bank version mismatch");
+assert.equal(questionBank.version, 5, "Question bank version mismatch");
+assert.ok(questionBank.meta?.identityRule?.includes("unique normalized player name"), "Question bank must state its identity safety rule");
 assert.equal(questionBank.source, "OpenFootballBase-Data", "Question bank source metadata mismatch");
 assert.equal(questionBank.meta?.targetPerTier, 800, "Question bank target must be 800 per tier");
 assert.ok(questionBank.meta?.categoryCounts, "Question bank must include category coverage metadata");

@@ -1566,3 +1566,14 @@
  .footle-keyboard .footle-action-key{height:43px;min-width:47px;font-size:7px}
  .footle-keyboard .footle-delete-key{min-width:51px}
 }
+
+
+/* Phase 3 touch usability: preserve the current board styling while keeping
+   the expanded four-way Grid selector and Footle keys comfortably tappable. */
+.grid-mode-row button{min-height:44px}
+.footle-key-row button{height:48px;max-width:46px;min-width:0}
+.footle-key-row button.footle-action-key{max-width:68px;flex:1.5;font-size:9px;letter-spacing:.035em}
+@media(max-width:620px){
+ .grid-mode-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;border:0;overflow:visible}
+ .grid-mode-row button{border:1px solid var(--grid-ink);border-radius:10px;padding:10px 5px;font-size:10px}
+}

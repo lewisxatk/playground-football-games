@@ -93,9 +93,9 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
     selected.push(shard);count+=shard.count;
   }
   if(!selected.length||count<Math.min(limit,500))return null;
-  const cacheKey="static:"+index.sourceAssetSha256+":"+selected.map(shard=>shard.file).join(",")+":"+seed+":"+limit;
+  const cacheKey="static-identity-safe-v2:"+index.sourceAssetSha256+":+selected.map(shard=>shard.file).join(",")+":"+seed+":"+limit;
   const cached=await readCache(cacheKey);
-  if(cached)return cached.slice(0,limit);
+  if(cached)return identitySafePlayers(cached).slice(0,limit);
   const payloads=await Promise.all(selected.map(async shard=>{
     const response=await fetch("/data/player-shards/"+shard.file,{cache:"force-cache"});
     if(!response.ok)throw new Error("Static player shard could not be loaded ("+response.status+").");
@@ -191,7 +191,7 @@ function poolFor(key: string, limit: number): Promise<ArchiveGamePlayer[]> {
       // a new shard set is being deployed or an individual static asset fails.
     }
     const cached = await readCache(key);
-    if (cached) return cached.slice(0, limit);
+    if (cached) return identitySafePlayers(cached).slice(0, limit);
     const players = await getArchiveGamePlayers(limit, key);
     await writeCache(key, players);
     return players;

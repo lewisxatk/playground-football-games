@@ -1,0 +1,35 @@
+import { readFile } from "node:fs/promises";
+import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
+const file = new URL("../public/data/footle-dictionary.json", import.meta.url);
+const data = JSON.parse(await readFile(file, "utf8"));
+assert.equal(data.format, "playground-footle-dictionary");
+assert.equal(data.version, 1);
+assert.equal(data.source, "OpenFootballBase-Data");
+assert.ok(data.sourceRelease && /^[a-f0-9]{64}$/i.test(data.sourceAssetSha256));
+assert.ok(Array.isArray(data.answers) && data.answers.length >= 500);
+assert.ok(Array.isArray(data.acceptedWords) && data.acceptedWords.length >= data.answers.length);
+const words = new Set();
+const ids = new Set();
+for (const player of data.answers) {
+  assert.match(player.word, /^[A-Z]{5,6}$/);
+  assert.equal(player.word, player.word.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,""));
+  assert.ok(player.id && /^Q[1-9][0-9]*$/.test(player.id));
+  assert.ok(!words.has(player.word), "Duplicate Footle answer: " + player.word);
+  assert.ok(!ids.has(player.id), "Duplicate player identity: " + player.id);
+  words.add(player.word); ids.add(player.id);
+  assert.ok(player.name && player.nationality && player.position && player.league);
+  assert.ok(Array.isArray(player.clubs));
+}
+const accepted = new Set(data.acceptedWords);
+assert.equal(accepted.size, data.acceptedWords.length, "Accepted guess dictionary has duplicates");
+for (const word of words) assert.ok(accepted.has(word));
+const english = data.answers.filter(player => player.englishLeague).length;
+const international = data.answers.length - english;
+assert.ok(english / data.answers.length >= 0.74, "Footle answer deck must remain English-first");
+assert.ok(international >= 100, "Footle needs a meaningful international top-club share");
+assert.equal(data.meta.answerCount, data.answers.length);
+assert.equal(data.meta.englishAnswers, english);
+assert.equal(data.meta.internationalAnswers, international);
+assert.equal(data.meta.uniqueAcceptedGuesses, data.acceptedWords.length);
+console.log("Footle content validation passed:", data.answers.length, "unique QID-backed answers;", english, "English-football;", international, "international;", accepted.size, "accepted guesses;", data.sourceRelease);

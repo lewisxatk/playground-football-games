@@ -47,6 +47,18 @@ for (const shard of playerManifest.shards) {
 }
 assert.equal(shardPlayers, playerManifest.playerCount, "Raw shard counts do not add up to the player total");
 
+const footlePath = await fileInfo("footle-dictionary.json", undefined, "Footle surname dictionary");
+const footleBytes = await readFile(footlePath);
+const footle = JSON.parse(footleBytes.toString("utf8"));
+assert.equal(footle.format, "playground-footle-dictionary");
+assert.equal(footle.version, 1);
+assert.equal(footle.source, playerManifest.source);
+assert.equal(footle.sourceRelease, playerManifest.sourceRelease);
+assert.equal(footle.sourceAssetSha256, playerManifest.sourceAssetSha256);
+assert.ok(Array.isArray(footle.answers) && footle.answers.length >= 500);
+assert.ok(Array.isArray(footle.acceptedWords) && footle.acceptedWords.length >= footle.answers.length);
+
+
 const knowledgeManifestPath = join(dataRoot, "football-knowledge/manifest.json");
 const knowledgeInfo = await stat(knowledgeManifestPath).catch(() => null);
 if (knowledgeInfo?.isFile()) {
@@ -91,4 +103,5 @@ for (const [name, expectedCount] of Object.entries(expectedCounts)) {
 console.log("Published asset audit passed:");
 console.log(" -", playerManifest.playerCount.toLocaleString("en-GB"), "players across", playerManifest.shards.length, "published static shards");
 console.log(" - Mobile manifest v2, all three player pools and canonical club knowledge archive are checksum-valid in dist/");
+console.log(" - Footle dictionary has", footle.answers.length.toLocaleString("en-GB"), "verified answers and", footle.acceptedWords.length.toLocaleString("en-GB"), "accepted guesses");
 console.log(" - Every manifest-referenced raw shard exists in the deployable build output");

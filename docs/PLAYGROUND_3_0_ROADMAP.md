@@ -66,15 +66,37 @@ Phase 1 is considered code-integrated, not production-released. Do not mark the 
  
 ## Phase 3 — game and content upgrades
 
-- [ ] Footle: at least 500 verified, unique, football-relevant five- or six-letter answer surnames; separate accepted-guess dictionary; English-league emphasis; daily/practice modes; free clue and paid progressive hints.
-- [ ] Career File: improve readable career timelines, season facts, honours and transparent hint costs; keep Career File 1 as a safe baseline and 2.0 separate.
-- [ ] Football Grid: expand the generated board catalogue, Nations × Clubs and Clubs × Clubs, enforce unique valid answers and sparse/duplicate audits.
-- [ ] Strands and Connections: improve generated-puzzle validation, player-name aliases, difficulty and touch interaction.
-- [ ] Quick Quiz and The Climb: expand source-backed question pools, accepted answer variants, timing and difficulty QA.
-- [ ] The Reveal, Mystery Player and Scout Signal: improve clue quality, profile coverage and comparison facts.
-- [ ] Lowball, Link Up, Teammate Bridge, Missing XI, Tournament Nation, Draft XI and other existing games: expand only where source coverage and game mechanics support meaningful variety.
-- [ ] Add repeat protection, end-of-game explanations, scoring consistency and practice replay across games.
+**Content rule:** Keep the Premier League and English football as the primary answer mix, while retaining a meaningful selection of recognisable EFL, major European and international names. No quota is met by inventing a record, treating an unknown statistic as zero, or merging namesakes.
 
+### Implementation scope
+
+- [x] Footle uses a generated, release-pinned 5/6-letter football surname answer deck, with a separate accepted-guess dictionary, stable daily draw, unlimited seeded practice, an initial clue and progressive point-cost hints. The build fails rather than silently falling back to a small sampled list.
+- [x] Football Grid catalogue adds Nations × Premier League Clubs as a reverse orientation of verified Premier League × Nations boards. Candidate intersections and the 16 distinct assigned players are transposed from the original validated boards, not made up. The board audit now requires all eight difficulty/orientation combinations.
+- [x] Connections expands from four simple dimensions to a wider source-backed pool of nationality, position, latest recorded league, career-start decade, first/latest recorded club and career club-count groups. The solver still has to create four disjoint groups of four distinct players.
+- [x] Player-name guessing and archive sampling reject explicitly ambiguous identities and duplicate normalized names where the complete dataset is available. QID-linked aliases remain available as accepted variants; ambiguous surnames are not silently mapped to one player.
+- [x] Quick Quiz player bank advances to schema v5. It excludes name-only/ambiguous or non-unique normalized player names before participant counts are calculated, while retaining the English/EFL-first 75/25 structure, competition-result pool, Odd One Out and daily/practice rules.
+- [x] Quick Quiz category labels distinguish Premier League, Championship, League One, League Two, Champions League, Euros and World Cup question sources.
+- [x] The Climb removes duplicate difficulty messaging and retains the four tier progression, question explanations and source notes.
+- [x] The Reveal now scores its starting free clue consistently, shows a career span only when both boundary years exist, and can surface source-labelled individual award, top-scorer and national winning-squad evidence. Squad listing is explicitly not presented as proof of appearance or medal.
+- [x] Scout Signal comparisons use recorded senior-cap bands rather than an approximate age band. Missing caps stay “not recorded”; they are never treated as zero.
+- [x] Football 501 no longer substitutes Premier League goal totals into an international-caps game when the caps pool is insufficient. It reports insufficient source coverage instead.
+- [x] Strands retains its 6×8 connected-letter board (the current eight-theme-words-plus-spangram format), seeded practice, difficulty ordering and pointer-based drag selection. A 4×4 board would require a different Strands ruleset rather than a cosmetic resize.
+- [x] The shared archive sample filters explicitly ambiguous players and normalised-name collisions. Its IndexedDB cache key is versioned so older unsanitised samples are not reused.
+- [x] Footle generation, validation and published-asset checks are wired into local build, CI and the upstream data-refresh workflow.
+- [x] Career File 1 remains the existing style and route. Career File 2.0 remains a separate route and is not promoted over it; the two versions can be compared after owner testing.
+- [x] Existing Lowball, Link Up, Teammate Bridge, Missing XI, Tournament Nation, Draft XI, Undercard and Mystery Player remain separate game modes. Their answer inputs benefit from the shared safe player-sample/alias policy where they consume the shared archive.
+
+### Verification gates
+
+- [ ] Run the generated Footle deck against the latest verified player-shard release and confirm at least 500 unique answers, 75/25 English/international balance and accepted-word coverage.
+- [ ] Generate all eight Football Grid variants; pass the full uniqueness, identity, non-empty-intersection, candidate and clue-signature audit.
+- [ ] Regenerate Question Bank v5 and pass all source, participant, competition, answer-option and 75/25 validators.
+- [ ] Pass TypeScript, Vite, mobile-pool, Career File special-pool, data, published-asset and Cloudflare Pages preview checks on the final Phase 3 commit.
+- [ ] Owner tests every game on iPhone Safari and desktop. Career File 1 and 2.0 are compared side by side; no choice is made for the owner.
+- [ ] Keep main and production deployment unchanged until owner acceptance.
+
+**Data-quality limits:** The upstream career statistics, caps, awards, top-scorer tables and transfer records are source-reported and not independently audited. The source release, SHA-256 and licence notes are preserved. A winning-squad listing is not proof of playing time or an individual medal, and approximate transfer-fee conversions are not exact fees.
+ 
 ## Phase 4 — visual and interaction system
 
 - [ ] Preserve the warm chalk, ink black, pitch green and signal orange design language.

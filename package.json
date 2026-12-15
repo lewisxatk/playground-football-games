@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "predev": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid",
+    "predev": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:footle",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b",
@@ -17,11 +17,13 @@
     "build:competition-questions": "node scripts/build-competition-question-bank.mjs",
     "build:mobile-game-pool": "python3 scripts/build_mobile_game_pool.py",
     "validate:mobile-game-pool": "node scripts/validate-mobile-game-pool.mjs",
-    "build:full": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:mobile-game-pool && tsc -b && vite build && npm run validate:published-assets",
+    "build:full": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:mobile-game-pool && npm run build:footle && npm run validate:footle && tsc -b && vite build && npm run validate:published-assets",
     "validate:published-assets": "node scripts/validate-published-assets.mjs",
     "build:clubs": "python3 scripts/build_club_archive.py",
     "validate:football-knowledge": "node scripts/validate-football-knowledge.mjs",
-    "build:career-file-pools": "python3 scripts/build-career-file-special-pools.py"
+    "build:career-file-pools": "python3 scripts/build-career-file-special-pools.py",
+    "build:footle": "node scripts/build-footle-dictionary.mjs",
+    "validate:footle": "node scripts/validate-footle-dictionary.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",
