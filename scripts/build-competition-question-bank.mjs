@@ -8,7 +8,7 @@ const tiers = ["EASY", "MEDIUM", "HARD", "EXTREME"];
 const source = JSON.parse(await readFile(sourcePath, "utf8"));
 const bank = JSON.parse(await readFile(bankPath, "utf8"));
 
-if (bank.version !== 4 || !bank.tiers) throw new Error("Build the v4 player question bank before importing competition results.");
+if (bank.version !== 5 || !bank.tiers) throw new Error("Build the v5 player question bank before importing competition results.");
 if (source.version !== 3 || !source.tiers || source.meta?.uniqueMatchIdsAcrossAllTiers !== 1200 || !source.meta?.competitionTypes) {
   throw new Error("Pinned competition question source is missing or has an unexpected schema.");
 }
