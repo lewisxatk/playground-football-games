@@ -189,9 +189,9 @@ const add = (tier, player, region, idSuffix, category, question, answer, options
     source: SOURCE + " (CC BY-SA 4.0) · " + DISCLAIMER
   });
 };
-const isUsablePlayer = player => player.id && player.name && player.name !== "Unknown player" && !/^name:/i.test(player.id);
+const isUsablePlayer = player => player.id && player.name && player.name !== "Unknown player" && !/^name:/i.test(player.id) && player.identityCollision !== true;
 const EASY_TOP_LEAGUES = new Set([
-  "premierleague", "fussballbundesliga", "seriea", "primadivisiondeespana",
+  "premierleague", "eflchampionship", "eflleagueone", "eflleaguetwo", "fussballbundesliga", "seriea", "primadivisiondeespana",
   "primeradivisiondeespana", "championnatdefrancedefootball", "primeiraliga",
   "eredivisie", "superlig", "majorleaguesoccer", "saudiproleague",
   "campeonatobrasileiroseriea", "ligamx"
