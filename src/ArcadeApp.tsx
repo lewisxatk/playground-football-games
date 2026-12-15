@@ -566,13 +566,16 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
 type ConnectionsDifficulty="EASY"|"STANDARD"|"HARD"|"EXTREME";
 type DynamicGroup={name:string;color:string;members:GamePlayer[]};
 function buildConnectionsGroups(players:GamePlayer[],difficulty:ConnectionsDifficulty,seed:number):DynamicGroup[]{
+ const datedSpells=(p:GamePlayer)=>[...(p.careerSpells??[])].filter(spell=>spell.club&&spell.startYear!==null).sort((a,b)=>(a.startYear??9999)-(b.startYear??9999)||(a.seq??0)-(b.seq??0));
+ const firstRecordedClub=(p:GamePlayer)=>datedSpells(p)[0]?.club??"";
+ const latestRecordedClub=(p:GamePlayer)=>datedSpells(p).at(-1)?.club??"";
  const dimensions:{label:string;get:(p:GamePlayer)=>string}[]=[
    {label:"NATIONALITY",get:p=>p.nationality!=="Unlisted"?p.nationality:""},
    {label:"POSITION",get:p=>p.position},
    {label:"LATEST RECORDED LEAGUE",get:p=>p.league!=="Unlisted"?p.league:""},
    {label:"CAREER START DECADE",get:p=>p.firstYear===null?"":Math.floor(p.firstYear/10)*10+"s"},
-   {label:"FIRST RECORDED CLUB",get:p=>p.clubs[0]??""},
-   {label:"LATEST RECORDED CLUB",get:p=>p.club!=="Unknown club"?p.club:""},
+   {label:"FIRST RECORDED CLUB",get:firstRecordedClub},
+   {label:"LATEST RECORDED CLUB",get:latestRecordedClub},
    {label:"CAREER CLUB COUNT",get:p=>p.clubs.length===1?"ONE CLUB":p.clubs.length<=3&&p.clubs.length>1?"2–3 CLUBS":p.clubs.length>=4?"4+ CLUBS":""}
  ];
  const limits:{min:number;max:number}={
@@ -1049,7 +1052,7 @@ function FiveOhOnePage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
    </div>
    <div className="checkout-turn"><div><small>THIS VISIT</small><b>{turnPicks.length} / 3 DARTS</b></div><div className="checkout-dart-slots">{[0,1,2].map(i=><div className={turnPicks[i]?"hit":""} key={i}><small>DART {i+1}</small><b>{turnPicks[i]?turnPicks[i].value:"—"}</b></div>)}</div><div className="checkout-turn-total"><small>VISIT TOTAL</small><strong>{currentVisitTotal}</strong></div></div>
    {loading&&pool.length===0?<div className="grid-loading"><motion.div animate={{rotate:360}} transition={{duration:1.4,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>SCOUTING THE DARTS POOL</b><span>Collecting players with recorded statistics.</span></div>:
-    <><div className="arc-game-meta"><span>CHOOSE A PLAYER AS YOUR NEXT DART</span><b>{options.length} OPTIONS</b></div><>{options.length===0?<div className="arc-feedback"><b>NOT ENOUGH RECORDED CAPS</b><p>The archive does not currently contain enough distinct, source-recorded senior cap totals for this darts pool. No Premier League goals have been substituted for international caps.</p><button className="arc-quiet" onClick={retry}>RETRY PLAYER DATA</button></div>:<div className="checkout-cards">{options.map(p=><button key={p.id} disabled={turnPicks.length===3||finish||runBanked||bust} onClick={()=>pick(p)}><small>{p.name}</small><b>{p.value.toLocaleString("en-GB")}</b><i>{p.label}</i></button>)}</div>}</>}
+    <><div className="arc-game-meta"><span>CHOOSE A PLAYER AS YOUR NEXT DART</span><b>{options.length} OPTIONS</b></div>{options.length===0?<div className="arc-feedback"><b>NOT ENOUGH RECORDED CAPS</b><p>The archive does not currently contain enough distinct, source-recorded senior cap totals for this darts pool. No Premier League goals have been substituted for international caps.</p><button className="arc-quiet" onClick={retry}>RETRY PLAYER DATA</button></div>:<div className="checkout-cards">{options.map(p=><button key={p.id} disabled={turnPicks.length===3||finish||runBanked||bust} onClick={()=>pick(p)}><small>{p.name}</small><b>{p.value.toLocaleString("en-GB")}</b><i>{p.label}</i></button>)}</div>}</>}
    {bust&&<div className="arc-feedback"><b>BUST — VISIT WIPED.</b><p>Your total stays at {turnStart}. The three darts in that visit score zero.</p><button className="arc-button" onClick={()=>setBust(false)}>RESET DARTS ↗</button></div>}
    {visitEnded&&!finish&&<div className="arc-feedback"><b>VISIT COMPLETE · {currentVisitTotal} POINTS</b><p>You are now on {remaining}. Start the next visit when you're ready.</p><button className="arc-button" onClick={nextVisit}>NEXT VISIT ↗</button></div>}
    {(finish||runBanked)&&<div className="arc-feedback"><b>{remaining===0?"CHECKOUT!":"RUN BANKED."} · {score}/1000</b><p>{remaining===0?"Exactly zero — perfect finish.":"You finished "+remaining+" away from zero after "+busts+" busts."}</p><button className="arc-button" onClick={()=>reset(mode)}>ANOTHER RUN ↗</button></div>}
