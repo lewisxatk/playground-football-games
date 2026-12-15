@@ -609,20 +609,6 @@ function buildConnectionsGroups(players:GamePlayer[],difficulty:ConnectionsDiffi
      options.push({dimension:dimension.label,value,members:selected,key:dimension.label+":"+value});
    }
  }
- if(options.length<4){
-   // Ease the member-count limits only when the strict difficulty filter has too few candidates.
-   for(const dimension of dimensions){
-     const buckets=new Map<string,GamePlayer[]>();
-     for(const player of players){const value=dimension.get(player);if(!value)continue;const list=buckets.get(value)??[];if(!list.some(p=>p.archiveId===player.archiveId))list.push(player);buckets.set(value,list);}
-     for(const [value,members] of buckets){
-       if(members.length<4)continue;
-       const key=dimension.label+":"+value;
-       if(options.some(option=>option.key===key))continue;
-       const selected=shuffle(members,seed+dimension.label.length*43+value.length*19).slice(0,4);
-       options.push({dimension:dimension.label,value,members:selected,key});
-     }
-   }
- }
  if(options.length<4)return [];
  const ordered=shuffle(options,seed);
  const selected:GroupOption[]=[];
