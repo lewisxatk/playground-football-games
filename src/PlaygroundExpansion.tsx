@@ -12,7 +12,7 @@ function readPracticeHistory(key:string):string[]{
  catch{return [];}
 }
 function savePracticeHistory(key:string,value:string){
- try{const history=readPracticeHistory(key);localStorage.setItem(key,JSON.stringify([...history.filter(item=>item!==value),value].slice(-PRACTICE_HISTORY_LIMIT)));}
+ try{const history=readPracticeHistory(key);localStorage.setItem(key,JSON.stringify([...history.filter(item=>item!==value),value].slice(-PRACTICE_HISTORY_LIMIT))));}
  catch{/* repeat protection is best-effort when storage is unavailable */}
 }
 function freshPracticeChoice<T>(items:T[],seed:string,key:(item:T)=>string,historyKey:string,mode:Mode):T|null{
