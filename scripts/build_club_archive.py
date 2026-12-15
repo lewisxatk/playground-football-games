@@ -76,7 +76,8 @@ def main():
           JOIN competition co ON co.code=cc.competition
           WHERE (
             (co.country_code='ENG' AND co.level BETWEEN 1 AND 4)
-            OR co.code IN ('ESP-LL','ITA-SA','DEU-BL','FRA-L1','NLD-ED','PRT-PL','UEFA-CL')
+            OR (co.country_code IN ('ESP','ITA','DEU','FRA') AND co.level=1)
+            OR co.code='UEFA-CL'
           )
           GROUP BY c.wikidata_qid, c.wikipedia_title, c.name_en, c.name_fr, c.name_local, c.nickname,
             c.country_code, c.country_iso, c.country, c.city, c.stadium, c.stadium_capacity,
@@ -137,8 +138,8 @@ def main():
             })
         con.close()
 
-    if len(records) < 500:
-        raise RuntimeError("Club archive unexpectedly small; refusing to publish.")
+    if len(records) < 200:
+        raise RuntimeError(f"Club archive unexpectedly small ({len(records)}); refusing to publish.")
     OUT.mkdir(parents=True, exist_ok=True)
     payload = {
         "format":"playground-club-archive",
@@ -156,7 +157,7 @@ def main():
             "competitionHistory":"CC BY-SA 4.0 for Wikipedia-derived participation; CC0 for Wikidata-derived competition metadata",
             "clubHonours":"Club-level competition winner records; do not translate these into individual player medals"
         },
-        "scope":"English competitions levels 1-4, selected major European first divisions, UEFA Champions League participation and club competition winners",
+        "scope":"English competitions levels 1-4, Spanish/Italian/German/French first divisions, UEFA Champions League participation and club competition winners",
         "warnings":[
             "Club participation records are season/competition facts; current league metadata is not historical league membership.",
             "Name aliases are attached to a QID-backed club identity where available; provisional records are not asserted to be the same legal or sporting entity.",
@@ -183,7 +184,7 @@ def main():
         },
         "coverage":{
             "englishPyramidLevels":[1,2,3,4],
-            "europeanFirstDivisions":["ESP-LL","ITA-SA","DEU-BL","FRA-L1","NLD-ED","PRT-PL"],
+            "europeanFirstDivisions":["ESP","ITA","DEU","FRA"],
             "continentalCompetitions":["UEFA-CL"]
         }
     }

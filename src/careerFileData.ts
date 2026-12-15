@@ -155,6 +155,7 @@ export type ArchiveGamePlayer = {
   canonicalId?: string;
   legacyId?: string;
   identityConfidence?: "verified_external_id" | "provisional_composite" | "ambiguous_name_only" | "ambiguous_collision";
+  identityCollision?: boolean;
   sourceIds?: { source: string; id: string; release?: string }[];
   aliases?: (string | { title?: string; lang?: string })[];
   name: string;

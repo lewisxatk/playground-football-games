@@ -201,11 +201,13 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: 
     WITH career_base AS (
       SELECT
         CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-             ELSE 'name:' || lower(trim(player)) END AS player_id,
+             ELSE 'name:' || lower(trim(player)) || ':' ||
+               coalesce(nullif(lower(trim(source_title)),''), 'revision:' || coalesce(cast(source_revid AS VARCHAR),'') || ':seq:' || cast(seq AS VARCHAR))
+        END AS player_id,
         player, seq, years_raw, start_year, end_year, club_name, club_link, club_qid,
         loan, apps, goals, source_title, source_revid
       FROM career
-      WHERE coalesce(trim(player),'') <> '' AND hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player),'') <> '' AND hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) || ':' || coalesce(nullif(lower(trim(source_title)),''), 'revision:' || coalesce(cast(source_revid AS VARCHAR),'') || ':seq:' || cast(seq AS VARCHAR)) END) % 16 = __BUCKET__
     ),
     career_rollup AS (
       SELECT
@@ -231,12 +233,15 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: 
       FROM career_base
       GROUP BY player_id
     ),
+    identity_collision_rollup AS (
+      SELECT lower(trim(name)) AS normalized_name, count(DISTINCT player_id) AS identity_count
+      FROM career_rollup GROUP BY lower(trim(name))
+    ),
     stat_base AS (
-      SELECT CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-                  ELSE 'name:' || lower(trim(player)) END AS player_id,
+      SELECT player_qid AS player_id,
         club, club_link, club_qid, seq, season, competition_group, apps, goals, assists
       FROM stat_club
-      WHERE hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
     ),
     stat_rollup AS (
       SELECT
@@ -259,11 +264,9 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: 
       GROUP BY player_id
     ),
     profile_base AS (
-      SELECT CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-                  ELSE 'name:' || lower(trim(player)) END AS player_id,
-        full_name, birth_place, height_cm
+      SELECT player_qid AS player_id, full_name, birth_place, height_cm
       FROM player_profile
-      WHERE hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
     ),
     profile_rollup AS (
       SELECT player_id, any_value(full_name) AS full_name,
@@ -271,11 +274,9 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: 
       FROM profile_base GROUP BY player_id
     ),
     squad_base AS (
-      SELECT CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-                  ELSE 'name:' || lower(trim(player)) END AS player_id,
-        season, nationality, position
+      SELECT player_qid AS player_id, season, nationality, position
       FROM squad
-      WHERE hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
     ),
     squad_rollup AS (
       SELECT player_id,
@@ -288,11 +289,9 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: 
       FROM birth WHERE hash(player_qid) % 16 = __BUCKET__
     ),
     national_base AS (
-      SELECT CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-                  ELSE 'name:' || lower(trim(player)) END AS player_id,
-        team_name, caps, goals
+      SELECT player_qid AS player_id, team_name, caps, goals
       FROM national
-      WHERE hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
     ),
     national_rollup AS (
       SELECT player_id,
@@ -349,7 +348,7 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: 
       FROM transfer WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
     )
     SELECT
-      c.player_id, c.name, c.spells_json, c.clubs_json,
+      c.player_id, c.name, c.spells_json, c.clubs_json, coalesce(ic.identity_count,1)>1 AS identity_collision,
       c.appearances, c.goals, c.appearance_rows, c.goal_rows,
       c.current_club, c.first_year, c.last_year,
       coalesce(st.seasons,0) AS seasons,
@@ -372,6 +371,7 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: 
       c.career_source_title, c.career_source_revision, ss.source_title AS stat_source_title,
       ss.source_revid AS stat_source_revision
     FROM career_rollup c
+    LEFT JOIN identity_collision_rollup ic ON ic.normalized_name=lower(trim(c.name))
     LEFT JOIN stat_rollup st ON st.player_id=c.player_id
     LEFT JOIN profile_rollup pp ON pp.player_id=c.player_id
     LEFT JOIN squad_rollup sq ON sq.player_id=c.player_id
@@ -423,6 +423,7 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: 
                     "canonicalId": canonical_id,
                     "legacyId": legacy_id,
                     "identityConfidence": "verified_external_id" if player_qid else "ambiguous_name_only",
+                    "identityCollision": bool(row.get("identity_collision")),
                     "sourceIds": ([{"source": "Wikidata", "id": player_qid}] if player_qid else []) + [{"source": "OpenFootballBase-Data", "id": legacy_id, "release": source_release}],
                     "name": str(row.get("name") or "Unknown player"),
                     "fullName": str(row.get("full_name") or row.get("name") or "Unknown player"),

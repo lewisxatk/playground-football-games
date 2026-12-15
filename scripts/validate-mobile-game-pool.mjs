@@ -99,6 +99,8 @@ for (const [poolName, spec] of Object.entries(specs)) {
     ids.add(player.canonicalId);
     assert.ok(player.legacyId && Array.isArray(player.sourceIds) && player.sourceIds.length > 0, "Legacy source identity missing");
     assert.ok(allowedConfidence.has(player.identityConfidence), "Unknown identity confidence");
+    assert.equal(typeof player.identityCollision, "boolean", "collision state must be explicit");
+    assert.equal(player.identityCollision, false, "ambiguous same-name identities must not enter a guess pool");
     assert.ok(player.name && Array.isArray(player.aliases) && Array.isArray(player.clubs) && Array.isArray(player.spells));
     assert.ok(player.sourceIds.some(source => source.source === "OpenFootballBase-Data" && source.id === player.legacyId));
     if (poolName !== "undercard") {

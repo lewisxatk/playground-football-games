@@ -74,6 +74,7 @@ for (const shard of playerIndex.shards) {
     const hasQid = /^Q[1-9][0-9]*$/.test(player.id);
     assert.ok(hasQid || player.id.startsWith("name:"), "legacy player ID must be QID or explicit source name key");
     assert.ok(typeof player.canonicalId === "string" && player.canonicalId.length > 8);
+    assert.equal(typeof player.identityCollision, "boolean", "name collision state must be explicit");
     assert.equal(player.legacyId, player.id);
     assert.ok(Array.isArray(player.sourceIds) && player.sourceIds.length > 0);
     if (hasQid) {

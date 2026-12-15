@@ -107,6 +107,7 @@ def compact_player(player: dict[str, Any], release: str, identity: tuple[str, st
         "canonicalId": canonical_id,
         "legacyId": legacy_id,
         "identityConfidence": confidence,
+        "identityCollision": bool(player.get("identityCollision")),
         "sourceIds": [{"source": SOURCE, "id": legacy_id, "release": release}],
         "aliases": aliases,
         "name": str(player.get("name") or ""),
@@ -148,7 +149,7 @@ def main() -> None:
 
     identities = build_identity_map(all_rows)
     eligible = {
-        "undercard": [p for p in all_rows if int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None],
+        "undercard": [p for p in all_rows if not p.get("identityCollision") and int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None],
         "mysteryPlayer": [p for p in all_rows if p.get("name") and p.get("nationality") and p.get("position") and len(p.get("spells") or []) >= 2],
         "teammateBridge": [p for p in all_rows if p.get("name") and len(p.get("spells") or []) >= 2],
     }
