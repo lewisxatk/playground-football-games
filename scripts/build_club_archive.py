@@ -75,7 +75,7 @@ def main():
           JOIN competition_club cc ON cc.club=c.wikipedia_title
           JOIN competition co ON co.code=cc.competition
           WHERE (
-            (co.country_code='ENG' AND co.level BETWEEN 1 AND 4)
+            ((co.country_code='ENG' OR co.code LIKE 'ENG-%') AND co.level BETWEEN 1 AND 4)
             OR (co.country_code IN ('ESP','ITA','DEU','FRA') AND co.level=1)
             OR co.code='UEFA-CL'
           )

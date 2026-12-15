@@ -44,7 +44,7 @@ for (const club of payload.clubs) {
   }
   assert.ok(!("logoUrl" in club) && !("photoUrl" in club), "image rights metadata must not be bypassed");
 }
-const english = payload.clubs.filter(club => club.competitionHistory.some(row => row.countryCode === "ENG" && row.level >= 1 && row.level <= 4));
+const english = payload.clubs.filter(club => club.competitionHistory.some(row => (row.countryCode === "ENG" || String(row.code ?? "").startsWith("ENG-")) && row.level >= 1 && row.level <= 4));
 assert.ok(english.length > 100, "English pyramid coverage is unexpectedly small");
 for (const countryCode of ["ESP", "ITA", "DEU", "FRA"]) {
   const count = payload.clubs.filter(club => club.competitionHistory.some(row => row.countryCode === countryCode && row.level === 1)).length;
