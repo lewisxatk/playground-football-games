@@ -150,8 +150,8 @@ def main() -> None:
     identities = build_identity_map(all_rows)
     eligible = {
         "undercard": [p for p in all_rows if not p.get("identityCollision") and int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None],
-        "mysteryPlayer": [p for p in all_rows if p.get("name") and p.get("nationality") and p.get("position") and len(p.get("spells") or []) >= 2],
-        "teammateBridge": [p for p in all_rows if p.get("name") and len(p.get("spells") or []) >= 2],
+        "mysteryPlayer": [p for p in all_rows if not p.get("identityCollision") and p.get("name") and p.get("nationality") and p.get("position") and len(p.get("spells") or []) >= 2],
+        "teammateBridge": [p for p in all_rows if not p.get("identityCollision") and p.get("name") and len(p.get("spells") or []) >= 2],
     }
 
     OUT.mkdir(parents=True, exist_ok=True)
