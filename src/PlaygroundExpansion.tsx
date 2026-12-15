@@ -56,7 +56,7 @@ function CompletePanel({title,detail,score,onAgain}:{title:string;detail:string;
 
 type UndercardOption={player:ArchiveGamePlayer;appearances:number};
 function buildUndercardRounds(players:ArchiveGamePlayer[],seed:string,count:number):UndercardOption[][] {
- const pool=players.filter(p=>p.name&&Number(p.leagueAppearanceRows??0)>0&&p.leagueAppearances!==null&&p.leagueAppearances!==undefined&&Number.isFinite(p.leagueAppearances)&&p.leagueAppearances>=0);
+ const pool=players.filter((p):p is ArchiveGamePlayer & {leagueAppearances:number}=>Boolean(p.name)&&Number(p.leagueAppearanceRows??0)>0&&p.leagueAppearances!==null&&p.leagueAppearances!==undefined&&Number.isFinite(p.leagueAppearances)&&p.leagueAppearances>=0);
  const rounds:UndercardOption[][]=[];const used=new Set<string>();
  for(let round=0;round<count;round++){
   let found:UndercardOption[]|null=null;
@@ -197,7 +197,7 @@ export function MysteryPlayerPage({dailyDone,dailyScore,onDailyComplete}:Expansi
    {label:"FIRST RECORDED CLUB",value:first?.club??"Not recorded"},
    {label:"LATEST RECORDED CLUB",value:last?.club??"Not recorded"},
    {label:"CAREER SPAN",value:first?.startYear&&last?.endYear?first.startYear+"–"+last.endYear:"Dates incomplete"},
-   {label:"RECORDED LEAGUE APPEARANCES",value:target.leagueAppearanceRows&&Number.isFinite(target.leagueAppearances)?target.leagueAppearances.toLocaleString("en-GB"):"Not available"}
+   {label:"RECORDED LEAGUE APPEARANCES",value:target.leagueAppearanceRows&&target.leagueAppearances!==null&&Number.isFinite(target.leagueAppearances)?target.leagueAppearances.toLocaleString("en-GB"):"Not available"}
   ];
  },[target]);
  const score=Math.max(100,1000-revealed*120-attempts*80);

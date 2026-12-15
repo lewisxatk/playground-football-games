@@ -257,7 +257,7 @@ function LowballPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
  type DuelStatPlayer={name:string;value:number;club:string;seasons:number;id:string};
  const fallbackPool:DuelStatPlayer[]=LEAGUE_GOALS.map(p=>({name:p.name,value:p.value,club:"Premier League archive",seasons:1,id:p.name}));
  const sourcePool:DuelStatPlayer[]=archivePool.length>=2
-   ?archivePool.map(p=>({name:p.name,value:p.leagueGoals,club:p.club,seasons:p.leagueGoalSeasons,id:p.archiveId}))
+   ?archivePool.map(p=>({name:p.name,value:p.leagueGoals??-1,club:p.club,seasons:p.leagueGoalSeasons,id:p.archiveId}))
    :fallbackPool;
  const level=Math.min(3,Math.floor(step/5));
  const levelNames=["EASY","MEDIUM / STANDARD","HARD","EXTREME"];
@@ -393,7 +393,7 @@ function DraftPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:n
  const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const archivePool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer)
    .filter(p=>["GK","DEF","MID","FWD"].includes(p.position)&&p.name.trim()&&p.club!=="Unknown club")
-   .map(p=>({...p,cost:draftCost(p),rating:Math.min(99,Math.round(35+Math.sqrt(Math.max(0,p.careerApps))*2+Math.sqrt(Math.max(0,p.careerGoals))*1.5))} as DraftCandidate)),[archivePlayers]);
+   .map(p=>({...p,cost:draftCost(p),rating:Math.min(99,Math.round(35+Math.sqrt(Math.max(0,p.careerApps??0))*2+Math.sqrt(Math.max(0,p.careerGoals??0))*1.5))} as DraftCandidate)),[archivePlayers]);
  const fallbackPool=useMemo(()=>FALLBACK_DRAFT.map((p,i)=>({
    ...PLAYER_DATABASE.find(x=>normalise(x.name)===normalise(p.name))!,
    name:p.name,surname:p.name.split(" ").slice(-1)[0],position:p.pos as Player["position"],
@@ -961,8 +961,8 @@ function RevealPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
    {label:"Position",value:target.position||"Position not recorded"},
    {label:"Career path",value:target.clubs.join(" → ")},
    {label:"Career record",value:target.lastYear!==null?target.firstYear+"–"+target.lastYear:"Career dates incomplete"},
-   {label:"Recorded appearances",value:target.careerApps===null?"Not recorded":target.careerApps.toLocaleString("en-GB")},
-   {label:"Recorded goals",value:target.careerGoals===null?"Not recorded":target.careerGoals.toLocaleString("en-GB")}
+   {label:"Recorded appearances",value:target.careerApps===null?"Not recorded":target.careerApps===null?"Not recorded":target.careerApps.toLocaleString("en-GB")},
+   {label:"Recorded goals",value:target.careerGoals===null?"Not recorded":target.careerGoals===null?"Not recorded":target.careerGoals.toLocaleString("en-GB")}
  ].filter(c=>Boolean(c.value)): [];
  const score=Math.max(0,1000-(Math.max(0,reveal-1)*100)-tries*45);
  const restart=(newMode:Mode=mode)=>{
