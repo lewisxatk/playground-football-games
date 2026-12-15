@@ -153,7 +153,7 @@ function archiveGuess(input:string,players:GamePlayer[]):GamePlayer|undefined{
   if(!key)return undefined;
   // Never resolve a surname or alias by whichever record happens to appear first.
   // Exact full-name/alias matches must identify one player in the active answer pool.
-  const matches=players.filter(player=>[player.name,player.fullName??"",player.surname??"",...(player.aliases??[])].some(alias=>normalise(alias)===key));
+  const matches=players.filter(player=>[player.name,player.surname??"",...(player.aliases??[])].some(alias=>normalise(alias)===key));
   return matches.length===1?matches[0]:undefined;
 }
 function answerMatches(input:string,player:GamePlayer,pool:GamePlayer[]):boolean{
