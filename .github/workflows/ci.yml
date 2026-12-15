@@ -34,6 +34,6 @@ jobs:
       - run: npm run validate:data
       - run: npm run validate:career-file-pools
       - run: npm run build:football-grid
-      - run: npx vite build
+      - run: npm run build:pages
       - run: npm run audit:football-grid
       - run: npm run validate:published-assets

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "predev": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:footle",
-    "build": "tsc -b && vite build",
+    "build": "npm run build:pages",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b",
     "validate:data": "node scripts/validate-data.mjs",
@@ -23,7 +23,8 @@
     "validate:football-knowledge": "node scripts/validate-football-knowledge.mjs",
     "build:career-file-pools": "python3 scripts/build-career-file-special-pools.py",
     "build:footle": "node scripts/build-footle-dictionary.mjs",
-    "validate:footle": "node scripts/validate-footle-dictionary.mjs"
+    "validate:footle": "node scripts/validate-footle-dictionary.mjs",
+    "build:pages": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:footle && npm run validate:footle && tsc -b && vite build && npm run audit:football-grid && npm run validate:published-assets"
   },
   "dependencies": {
     "react": "^19.1.0",
