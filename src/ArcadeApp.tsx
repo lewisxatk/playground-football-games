@@ -1133,7 +1133,7 @@ function LinkUpPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const submit=(name:string)=>{
    if(end||!q)return;
    setGuess(name);
-   const key=normalise(name);const correct=[q.answer.name,q.answer.surname,...q.answer.aliases].some(alias=>normalise(alias)===key);
+   const correct=answerMatches(name,q.answer,pool);
    const next=tries+1;setTries(next);
    if(correct||next>= (difficulty==="EXTREME"?3:5)){
      setWon(correct);setEnd(true);
