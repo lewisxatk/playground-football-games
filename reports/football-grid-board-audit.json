@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "source": "OpenFootballBase-Data",
+  "sourceRelease": "data-1.47.3",
+  "dataLicence": "CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0",
+  "archivePlayers": 66376,
+  "playerDirectoryEntries": 66376,
+  "boards": 2080,
+  "uniqueClueBoards": 2080,
+  "uniqueBoardAnswerSets": 2080,
+  "variantCounts": {
+    "EASY:PREM_PREM": 260,
+    "EASY:PREM_EUROPE": 260,
+    "EASY:PREM_NATION": 260,
+    "EASY:NATION_PREM": 260,
+    "HARD:PREM_PREM": 260,
+    "HARD:PREM_EUROPE": 260,
+    "HARD:PREM_NATION": 260,
+    "HARD:NATION_PREM": 260
+  },
+  "candidateReferences": 249574,
+  "minimumCandidatesPerCell": 2,
+  "maximumCandidatesPerCell": 38,
+  "boardsWithAnySingleAnswerCell": 0,
+  "catalogueBytes": 12096791,
+  "catalogueSha256": "20952ad892d8ac97a6035385fe7eee68ce0857cc3947102df7bab320db09ada1",
+  "verifiedAt": "2026-12-15T22:56:20.499Z"
+}

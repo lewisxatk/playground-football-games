@@ -1,0 +1,176 @@
+{
+  "format": "playground-phase3-content-distribution",
+  "version": 1,
+  "generatedAt": "2026-12-15T22:56:20.693Z",
+  "policy": {
+    "playerKnowledge": "90% English/Premier League football; 10% recognisable major international club careers.",
+    "note": "Competition-result questions are reported separately because they are match-result knowledge, not player-answer pools."
+  },
+  "source": {
+    "playerArchiveRelease": "data-1.47.3",
+    "playerArchiveSha256": "9f46b5aca328f69802c96fddf3d716d12dcdee829e3735b388eafd8c36253f6a",
+    "questionBankRelease": "data-1.47.3"
+  },
+  "playerKnowledgePools": {
+    "Footle": {
+      "total": 800,
+      "english": 720,
+      "majorInternational": 80,
+      "englishPercent": 90,
+      "internationalPercent": 10,
+      "uniqueAnswerWords": 800,
+      "uniqueCanonicalPlayers": 800,
+      "acceptedGuessWords": 4637,
+      "missingClueRecords": 0
+    },
+    "QuickQuiz": {
+      "EASY": {
+        "total": 800,
+        "english": 720,
+        "majorInternational": 80,
+        "englishPercent": 90,
+        "internationalPercent": 10,
+        "uniqueQuestionIds": 800,
+        "uniqueAnchorPlayers": 800,
+        "uniqueParticipants": 980,
+        "missingOrInvalidRecords": 0,
+        "duplicateQuestionIds": 0,
+        "duplicateAnchorPlayers": 0
+      },
+      "MEDIUM": {
+        "total": 800,
+        "english": 720,
+        "majorInternational": 80,
+        "englishPercent": 90,
+        "internationalPercent": 10,
+        "uniqueQuestionIds": 800,
+        "uniqueAnchorPlayers": 800,
+        "uniqueParticipants": 980,
+        "missingOrInvalidRecords": 0,
+        "duplicateQuestionIds": 0,
+        "duplicateAnchorPlayers": 0
+      },
+      "HARD": {
+        "total": 800,
+        "english": 720,
+        "majorInternational": 80,
+        "englishPercent": 90,
+        "internationalPercent": 10,
+        "uniqueQuestionIds": 800,
+        "uniqueAnchorPlayers": 800,
+        "uniqueParticipants": 980,
+        "missingOrInvalidRecords": 0,
+        "duplicateQuestionIds": 0,
+        "duplicateAnchorPlayers": 0
+      },
+      "EXTREME": {
+        "total": 800,
+        "english": 720,
+        "majorInternational": 80,
+        "englishPercent": 90,
+        "internationalPercent": 10,
+        "uniqueQuestionIds": 800,
+        "uniqueAnchorPlayers": 800,
+        "uniqueParticipants": 980,
+        "missingOrInvalidRecords": 0,
+        "duplicateQuestionIds": 0,
+        "duplicateAnchorPlayers": 0
+      }
+    }
+  },
+  "competitionResults": {
+    "EASY": {
+      "total": 300,
+      "english": 225,
+      "international": 75,
+      "uniqueMatches": 300,
+      "byCompetition": {
+        "premierLeague": 125,
+        "championship": 50,
+        "leagueOne": 25,
+        "leagueTwo": 25,
+        "championsLeague": 25,
+        "europeanChampionship": 25,
+        "worldCup": 25
+      }
+    },
+    "MEDIUM": {
+      "total": 300,
+      "english": 225,
+      "international": 75,
+      "uniqueMatches": 300,
+      "byCompetition": {
+        "premierLeague": 125,
+        "championship": 50,
+        "leagueOne": 25,
+        "leagueTwo": 25,
+        "championsLeague": 25,
+        "europeanChampionship": 25,
+        "worldCup": 25
+      }
+    },
+    "HARD": {
+      "total": 300,
+      "english": 225,
+      "international": 75,
+      "uniqueMatches": 300,
+      "byCompetition": {
+        "premierLeague": 125,
+        "championship": 50,
+        "leagueOne": 25,
+        "leagueTwo": 25,
+        "championsLeague": 25,
+        "europeanChampionship": 25,
+        "worldCup": 25
+      }
+    },
+    "EXTREME": {
+      "total": 300,
+      "english": 225,
+      "international": 75,
+      "uniqueMatches": 300,
+      "byCompetition": {
+        "premierLeague": 125,
+        "championship": 50,
+        "leagueOne": 25,
+        "leagueTwo": 25,
+        "championsLeague": 25,
+        "europeanChampionship": 25,
+        "worldCup": 25
+      }
+    }
+  },
+  "footballGrid": {
+    "status": "PASS",
+    "source": "OpenFootballBase-Data",
+    "sourceRelease": "data-1.47.3",
+    "dataLicence": "CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0",
+    "archivePlayers": 66376,
+    "playerDirectoryEntries": 66376,
+    "boards": 2080,
+    "uniqueClueBoards": 2080,
+    "uniqueBoardAnswerSets": 2080,
+    "variantCounts": {
+      "EASY:PREM_PREM": 260,
+      "EASY:PREM_EUROPE": 260,
+      "EASY:PREM_NATION": 260,
+      "EASY:NATION_PREM": 260,
+      "HARD:PREM_PREM": 260,
+      "HARD:PREM_EUROPE": 260,
+      "HARD:PREM_NATION": 260,
+      "HARD:NATION_PREM": 260
+    },
+    "candidateReferences": 249574,
+    "minimumCandidatesPerCell": 2,
+    "maximumCandidatesPerCell": 38,
+    "boardsWithAnySingleAnswerCell": 0,
+    "catalogueBytes": 12096791,
+    "catalogueSha256": "20952ad892d8ac97a6035385fe7eee68ce0857cc3947102df7bab320db09ada1",
+    "verifiedAt": "2026-12-15T22:56:20.499Z"
+  },
+  "checks": {
+    "passed": true,
+    "failures": []
+  },
+  "status": "PASS"
+}
