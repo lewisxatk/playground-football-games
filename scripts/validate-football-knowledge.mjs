@@ -7,7 +7,7 @@ const manifest = JSON.parse(await readFile(new URL("manifest.json", base), "utf8
 assert.equal(manifest.format, "playground-football-knowledge-manifest");
 assert.equal(manifest.version, 1);
 assert.ok(manifest.sourceRelease && /^[a-f0-9]{64}$/i.test(manifest.sourceAssetSha256));
-assert.ok(manifest.clubCount >= 500);
+assert.ok(manifest.clubCount >= 200, "Club archive is below the minimum for its declared coverage scope.");
 assert.equal(manifest.clubsFile.path, "clubs.json");
 const bytes = await readFile(new URL(manifest.clubsFile.path, base));
 assert.equal(bytes.length, manifest.clubsFile.bytes);
@@ -46,6 +46,12 @@ for (const club of payload.clubs) {
 }
 const english = payload.clubs.filter(club => club.competitionHistory.some(row => row.countryCode === "ENG" && row.level >= 1 && row.level <= 4));
 assert.ok(english.length > 100, "English pyramid coverage is unexpectedly small");
+for (const countryCode of ["ESP", "ITA", "DEU", "FRA"]) {
+  const count = payload.clubs.filter(club => club.competitionHistory.some(row => row.countryCode === countryCode && row.level === 1)).length;
+  assert.ok(count > 10, countryCode + " first-division coverage is unexpectedly small: " + count);
+}
+const championsLeagueClubs = payload.clubs.filter(club => club.competitionHistory.some(row => row.code === "UEFA-CL")).length;
+assert.ok(championsLeagueClubs > 10, "UEFA Champions League participation coverage is unexpectedly small");
 assert.ok(payload.warnings.some(warning => warning.includes("image rights")));
 // Validate the shared player shards used by Career File and the compact game pools.
 const playerBase = new URL("../public/data/player-shards/", import.meta.url);

@@ -822,7 +822,7 @@ The code integration, branch dependency cleanup, build-order correction and depl
 
 ## 2026-12-15 — PLAYGROUND 3.0 Phase 2 shared football knowledge
 
-- [x] Verify the latest OpenFootballBase-Data release (data-1.46.6, 15 December 2026), its actual table schema, SHA-256 publication and licence boundaries before implementing enrichment.
+- [x] Verify the latest OpenFootballBase-Data release (data-1.47.0, 15 December 2026), its actual table schema, SHA-256 publication and licence boundaries before implementing enrichment.
 - [x] Extend raw player shards with QID-based canonical identities, explicit unresolved name-only identities, QID-only aliases, player source IDs, source revision coverage and separate club IDs on career spells.
 - [x] Add separate senior/youth national caps and goals. Youth teams are excluded from senior totals.
 - [x] Import source-backed national season stats, individual awards/ranks, national tournament winning-squad listings, top-scorer rankings and transfer/loan records. Preserve source fee types and approximate EUR conversion caveats.
