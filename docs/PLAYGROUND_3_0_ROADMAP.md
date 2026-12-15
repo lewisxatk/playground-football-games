@@ -117,7 +117,7 @@ Phase 3 code changes:
 
 Data accuracy rule: appearances, goals, caps, awards, transfers and career spells are source-reported records with uneven coverage, not independently audited official statistics. Unknown values remain unknown; a missing statistic must not be presented as zero. Teammate Bridge establishes a shared recorded club-year, not proof of a specific matchday.
 
-Phase 3 implementation and automated release gates are complete on the feature branch: CI passed (run 49666654818), the data-1.47.3 archive and all generated game datasets passed the full refresh workflow (run 49666654815), and the matching Cloudflare preview deployed successfully at https://65d29e58.playground-football-games.pages.dev. The only remaining acceptance gate is owner testing on iPhone Safari and desktop; production main remains unchanged.
+Phase 3 implementation and automated release gates are complete on the feature branch: CI passed (run 49669791252), the data-1.47.3 archive and all generated game datasets passed the full refresh workflow (run 49669791380), and the matching Cloudflare preview deployed successfully at https://dfc1778d.playground-football-games.pages.dev. The 90/10 mix is enforced in Footle, every Quick Quiz player tier and all three shared mobile player pools. The only remaining acceptance gate is owner testing on iPhone Safari and desktop; production main remains unchanged.
 
 ## Phase 4 — visual and interaction system
 
