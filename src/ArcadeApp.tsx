@@ -34,6 +34,8 @@ type Account = {
 };
 const STORAGE_KEY = "playground.local-account.v1";
 const STRANDS_COLLECTION_KEY = "playground.strands-collection.v1";
+const FOOTLE_PRACTICE_HISTORY_KEY = "playground.footle.practice-history.v1";
+const CONNECTIONS_PRACTICE_HISTORY_KEY = "playground.connections.practice-history.v1";
 const difficultyLabel=(level:string)=>level==="STANDARD"?"MEDIUM / STANDARD":level;
 const difficultyDescription=(level:string)=>({
  EASY:"Well-known players, major clubs and straightforward football facts.",
@@ -483,6 +485,10 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const [dictionaryLoading,setDictionaryLoading]=useState(true);
  const [dictionaryError,setDictionaryError]=useState("");
  const [dictionaryAttempt,setDictionaryAttempt]=useState(0);
+ const [recentPracticeWords,setRecentPracticeWords]=useState<string[]>(()=>{
+   try{const value=JSON.parse(localStorage.getItem(FOOTLE_PRACTICE_HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter((word):word is string=>typeof word==="string"):[];}
+   catch{return [];}
+ });
  useEffect(()=>{
    let live=true;
    setDictionaryLoading(true);setDictionaryError("");
@@ -493,7 +499,25 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  },[dictionaryAttempt]);
  const answerPool=dictionary?.answers??[];
  const acceptedWords=useMemo(()=>new Set(dictionary?.acceptedWords??[]),[dictionary]);
- const targetAnswer=answerPool.length?answerPool[hashSeed(seed+":answer")%answerPool.length]:null;
+ const targetAnswer=useMemo(()=>{
+   if(!answerPool.length)return null;
+   const start=hashSeed(seed+":answer")%answerPool.length;
+   if(mode==="daily")return answerPool[start];
+   const recent=new Set(recentPracticeWords);
+   for(let offset=0;offset<answerPool.length;offset++){
+     const candidate=answerPool[(start+offset)%answerPool.length];
+     if(!recent.has(candidate.word))return candidate;
+   }
+   return answerPool[start];
+ },[answerPool,seed,mode,recentPracticeWords]);
+ useEffect(()=>{
+   if(mode!=="practice"||!end||!targetAnswer)return;
+   setRecentPracticeWords(previous=>{
+     const next=[...previous.filter(word=>word!==targetAnswer.word),targetAnswer.word].slice(-100);
+     try{localStorage.setItem(FOOTLE_PRACTICE_HISTORY_KEY,JSON.stringify(next));}catch{/* practice remains playable without storage */}
+     return next;
+   });
+ },[mode,end,targetAnswer]);
  const target=targetAnswer?.word??"";
  const wordLength=target.length||5;
  const win=Boolean(target&&guesses.includes(target));
@@ -652,7 +676,30 @@ function ConnectionsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
  const seed=mode==="daily"?"CONNECTIONS:"+utcDay():"CONNECTIONS:PRACTICE:"+practiceSeed;
  const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const pool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer),[archivePlayers]);
- const groups=useMemo(()=>pool.length>=32?buildConnectionsGroups(pool,difficulty,hashSeed(seed+":"+difficulty)):[],[pool,difficulty,seed]);
+ const groups=useMemo(()=>{
+   if(pool.length<32)return [];
+   let recent=new Set<string>();
+   if(mode==="practice"){
+     try{const saved=JSON.parse(localStorage.getItem(CONNECTIONS_PRACTICE_HISTORY_KEY)||"[]");if(Array.isArray(saved))recent=new Set(saved.filter((value):value is string=>typeof value==="string"));}
+     catch{/* repeat protection is best-effort when browser storage is unavailable */}
+   }
+   const build=(attempt:number)=>buildConnectionsGroups(pool,difficulty,hashSeed(seed+":"+difficulty+":"+attempt));
+   const signature=(candidate:DynamicGroup[])=>candidate.map(group=>group.members.map(player=>player.archiveId).sort().join(",")).sort().join("|");
+   for(let attempt=0;attempt<24;attempt++){
+     const candidate=build(attempt);
+     if(candidate.length===4&&(mode!=="practice"||!recent.has(signature(candidate))))return candidate;
+   }
+   return build(0);
+ },[pool,difficulty,seed,mode]);
+ const connectionsSignature=useMemo(()=>groups.length===4?groups.map(group=>group.members.map(player=>player.archiveId).sort().join(",")).sort().join("|"):"",[groups]);
+ useEffect(()=>{
+   if(mode!=="practice"||!connectionsSignature)return;
+   try{
+     const saved=JSON.parse(localStorage.getItem(CONNECTIONS_PRACTICE_HISTORY_KEY)||"[]");
+     const history=Array.isArray(saved)?saved.filter((value):value is string=>typeof value==="string"):[];
+     localStorage.setItem(CONNECTIONS_PRACTICE_HISTORY_KEY,JSON.stringify([...history.filter(value=>value!==connectionsSignature),connectionsSignature].slice(-60)));
+   }catch{/* practice remains playable without storage */}
+ },[mode,connectionsSignature]);
  const tilePlayers=useMemo(()=>shuffle(groups.flatMap(g=>g.members),hashSeed(seed+":TILES:"+difficulty)),[groups,seed,difficulty]);
  const selectedGroup=()=>groups.findIndex(g=>selected.length===4&&selected.every(id=>g.members.some(p=>p.archiveId===id)));
  const submit=()=>{
@@ -662,7 +709,9 @@ function ConnectionsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
      const next=[...found,group];setFound(next);setSelected([]);setNotice("");
      if(next.length===4){setFinished(true);if(mode==="daily")onDaily("connections",1000-mistakes*150);}
    }else{
-     const nextMistakes=mistakes+1;setMistakes(nextMistakes);setSelected([]);setNotice("Not quite — those four names do not share one football connection.");
+     const oneAway=groups.some(group=>selected.filter(id=>group.members.some(player=>player.archiveId===id)).length===3);
+     const nextMistakes=mistakes+1;setMistakes(nextMistakes);setSelected([]);
+     setNotice(oneAway?"ONE AWAY — three of those four names belong together.":"Not quite — those four names do not share one football connection.");
      if(nextMistakes>=4){setFinished(true);if(mode==="daily")onDaily("connections",0);}
    }
  };
@@ -960,7 +1009,7 @@ function RevealPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const submit=(e:FormEvent)=>{
    e.preventDefault();if(end||!guess.trim()||!target)return;
    const next=tries+1;setTries(next);
-   if(acceptedName(guess,[target.name,target.surname,...target.aliases])){setWon(true);setEnd(true);if(mode==="daily")onDaily("the-reveal",score);}
+   if(acceptedName(guess,[target.name,target.surname,...target.aliases])){setWon(true);setEnd(true);if(mode==="daily")onDaily("the-reveal",Math.max(0,1000-reveal*100-next*45));}
    else if(next>=8){setEnd(true);if(mode==="daily")onDaily("the-reveal",0);}
    setGuess("");
  };
