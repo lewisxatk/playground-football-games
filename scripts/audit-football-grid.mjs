@@ -102,5 +102,5 @@ const report={
   verifiedAt:new Date().toISOString()
 };
 fs.mkdirSync("reports",{recursive:true});
-fs.writeFileSync("reports/football-grid-board-audit.json",JSON.stringify(report,null,2)+"\\n");
+fs.writeFileSync("reports/football-grid-board-audit.json",JSON.stringify(report,null,2)+"\n");
 console.log(JSON.stringify(report,null,2));
