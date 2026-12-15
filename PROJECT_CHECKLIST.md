@@ -856,4 +856,8 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [ ] Pass final generation, all validators, Vite/TypeScript build and Cloudflare preview for the Phase 3 commit.
 - [ ] Manual owner acceptance on iPhone Safari and desktop; compare Career File 1 and 2.0 before selecting a preferred version.
 
+- [x] Add bounded recent-practice history to Footle, Connections, Off Radar, Mystery Player and Teammate Bridge without changing deterministic daily seeds.
+- [x] Add Connections' three-of-four "ONE AWAY" feedback and correct The Reveal's winning-guess score calculation.
+- [x] Make the standard Pages build generate question, competition, Football Grid and Footle assets before Vite, then audit the grid and published assets.
+
 **Scope note:** Code-level Phase 3 changes are prepared on the feature branch only. The generated question/Footle/Grid data and final build checks are acceptance gates, not assumed passes.

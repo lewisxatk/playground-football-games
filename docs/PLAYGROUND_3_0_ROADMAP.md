@@ -97,6 +97,28 @@ Phase 1 is considered code-integrated, not production-released. Do not mark the 
 
 **Data-quality limits:** The upstream career statistics, caps, awards, top-scorer tables and transfer records are source-reported and not independently audited. The source release, SHA-256 and licence notes are preserved. A winning-squad listing is not proof of playing time or an individual medal, and approximate transfer-fee conversions are not exact fees.
  
+### Phase 3 implementation notes — feature branch
+
+The game/content upgrades are being kept separate from the visual overhaul. Career File 1 remains the original baseline and Career File 2.0 remains a separate route; the original Career File styling has not been replaced.
+
+The source-backed content systems retained and integrated in this phase are:
+- Footle: 800 QID-backed unique answer surnames (600 English-football, 200 international) plus a separate accepted-guess dictionary. Missing identity matches are not silently merged.
+- Quick Quiz: four tiers of player questions, an English/international split, Odd One Out format, and separate competition questions for Premier League, EFL, Champions League, Euros and World Cup. Daily structure remains 5 Easy, 5 Medium, 5 Hard and 2 Extreme.
+- Football Grid: generated Nations × Clubs and Clubs × Clubs combinations, unique player answers, sparse-board checks and difficulty tiers. The latest source refresh generated 2,080 boards (260 per combination).
+- Strands: ten-board daily run, archive-derived name themes and a 6 × 8 letter board with touch-capable selection.
+- Career File, The Reveal, Scout Signal, Ladder, The Climb, Connections, Off Radar, Mystery Player, Teammate Bridge, Tournament Nation and the other existing routes remain in the shared arcade.
+
+Phase 3 code changes:
+- Footle practice avoids recently completed answers while daily answers remain date-deterministic. The answer stays fixed on the completed result screen.
+- Connections practice cycles through alternate seeded boards to avoid recent repeats and now gives a three-of-four "ONE AWAY" clue on a near miss.
+- Off Radar, Mystery Player and Teammate Bridge practice draws avoid recent rounds, targets and routes using bounded device-local history. Daily challenges remain deterministic.
+- The Reveal now includes the winning guess in its score calculation.
+- The normal Pages build now generates the question bank, competition bank, Football Grid catalogue and Footle dictionary before building the site, then runs the published-asset checks. CI uses this same Pages build path.
+
+Data accuracy rule: appearances, goals, caps, awards, transfers and career spells are source-reported records with uneven coverage, not independently audited official statistics. Unknown values remain unknown; a missing statistic must not be presented as zero. Teammate Bridge establishes a shared recorded club-year, not proof of a specific matchday.
+
+Phase 3 acceptance remains conditional on the current full CI run, the regenerated V2 player/club archive, the Cloudflare preview build, and owner testing on iPhone and desktop.
+
 ## Phase 4 — visual and interaction system
 
 - [ ] Preserve the warm chalk, ink black, pitch green and signal orange design language.
@@ -105,6 +127,19 @@ Phase 1 is considered code-integrated, not production-released. Do not mark the 
 - [ ] Add purposeful motion: board feedback, transitions, reveals, celebrations and card animations.
 - [ ] Improve loading, empty, offline, retry and error states.
 - [ ] Keep keyboard targets, text and controls comfortable on iPhone.
+
+### Phase 4 research direction — proposed art direction
+
+**PLAYGROUND: Football zine × stadium tunnel × arcade cabinet.** Keep the existing warm chalk, ink black, pitch green and signal orange identity, but make the experience more theatrical and tactile rather than turning every screen into a generic gradient dashboard.
+
+- Build the home screen like a matchday front cover: one dominant featured game, oversized editorial type, live-looking score strips, small fixture/ticket details and a visible daily challenge.
+- Give each game its own art direction (for example: Footle as a tactile letter-board, Grid as an editorial tactics sheet, Career File as a player dossier, Cult Hero as collectible card packs) while sharing navigation, typography rules and motion tokens.
+- Use stadium atmosphere as framing, not a constant background: floodlight sweeps, tunnel silhouettes, pitch markings, paper grain, crowd texture and scoreboard geometry. Reserve true 3D for hero moments, card/pack reveals and trophy/achievement scenes; lazy-load it and retain a fast 2D fallback.
+- Make gameplay motion short and informative: tile flips, letter feedback, badge snaps, progress fills, reveal wipes, goal flashes and compact celebrations. Avoid endless parallax, constant floating objects or animation that delays the next action.
+- Prefer transform/opacity for animation performance; respect reduced-motion settings and offer an explicit motion control. Keep drag interactions optional where a tap alternative works. Aim beyond WCAG's 24 × 24 CSS-pixel minimum with generous mobile controls and spacing.
+- Design the iPhone layout first: large readable answer areas, thumb-reachable actions, stable board geometry, safe-area padding and no horizontal overflow. Desktop can add richer side panels and hover details without hiding core information.
+
+Research references: Apple Human Interface Guidelines on purposeful, brief, optional motion; web.dev guidance on reduced motion and compositor-friendly animation; WCAG 2.2 target-size and dragging alternatives; football digital concepts from PSG, Bayer 04 and Newcastle United; 2026 games/entertainment design trends showing strong use of colour, 3D, animation and micro-interactions. These are references for principles, not templates to copy.
 
 ## Phase 5 — Locker Room and retention
 

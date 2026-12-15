@@ -1,1 +1,1 @@
-One-time refresh trigger for the Phase 2/3 source-backed football archive.
+Retry full upstream player/club archive refresh after correcting the shared player matcher and verifying the Pages build pipeline. 15 December 2026.
