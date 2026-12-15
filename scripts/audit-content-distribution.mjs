@@ -57,6 +57,28 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
   check(missing === 0, tier + " Quick Quiz contains a missing answer, option, explanation or source.");
 }
 
+const mobileManifest = await readJson("public/data/game-pools/manifest.json");
+const mobilePools = {};
+for (const [poolName, entry] of Object.entries(mobileManifest.pools ?? {})) {
+  const payload = await readJson("public/data/game-pools/" + entry.file);
+  const rows = payload.players ?? [];
+  const mix = summarize(rows);
+  const ids = new Set(rows.map(row => row.canonicalId ?? row.id));
+  const missingRegion = rows.filter(row => !["ENGLISH", "INTERNATIONAL"].includes(row.region)).length;
+  mobilePools[poolName] = {
+    ...mix,
+    uniqueCanonicalPlayers: ids.size,
+    missingRegionRecords: missingRegion,
+    declaredRegionCounts: entry.regionCounts ?? payload.distribution ?? {}
+  };
+  check(rows.length === entry.count, poolName + " mobile player pool count does not match its manifest.");
+  check(ids.size === rows.length, poolName + " mobile player pool contains duplicate canonical identities.");
+  check(missingRegion === 0, poolName + " mobile player pool contains unclassified records.");
+  check(mix.english === Math.round(mix.total * 0.9), poolName + " mobile player pool does not meet the 90/10 target.");
+  check(mix.majorInternational === mix.total - Math.round(mix.total * 0.9),
+    poolName + " mobile player pool does not contain the exact 10% major-international slice.");
+}
+
 const competitionResults = Object.fromEntries(["EASY", "MEDIUM", "HARD", "EXTREME"].map(tier => {
   const rows = competition.tiers?.[tier] ?? [];
   const english = rows.filter(row => row.region === "ENGLISH").length;
@@ -91,6 +113,7 @@ const report = {
     },
     QuickQuiz: quickQuiz
   },
+  mobilePools,
   competitionResults,
   footballGrid: grid,
   checks: { passed: failures.length === 0, failures },
