@@ -16,6 +16,7 @@ on:
       - "scripts/build_mobile_game_pool.py"
       - "scripts/validate-mobile-game-pool.mjs"
       - "scripts/refresh-player-data.trigger"
+      - "scripts/audit-content-distribution.mjs"
       - ".github/workflows/generate-player-shards.yml"
   schedule:
     - cron: "17 4 * * 1"
@@ -64,12 +65,13 @@ jobs:
           npm run validate:mobile-game-pool
           npm run validate:football-knowledge
           npm run audit:football-grid
+          npm run audit:content-distribution
 
       - name: Commit updated shard set
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/player-shards public/data/game-pools public/data/football-knowledge public/data/career-file-special-pools.json public/data/football-grid reports/football-grid-board-audit.json
+          git add public/data/player-shards public/data/game-pools public/data/football-knowledge public/data/career-file-special-pools.json public/data/football-grid reports/football-grid-board-audit.json reports/phase3-content-distribution.json
           git add -f public/data/question-bank.json public/data/footle-dictionary.json
           if git diff --cached --quiet; then
             echo "The latest upstream release produces no player shard changes."
