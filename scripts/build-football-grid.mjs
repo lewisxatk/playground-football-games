@@ -6,7 +6,7 @@ import {buildGridPuzzle,archiveSeedHash,gridGenerationDiagnostics,displayNationL
 const root=path.resolve("public/data/player-shards");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
 const sha256=value=>createHash("sha256").update(value).digest("hex");
-if(manifest.source!=="OpenFootballBase-Data"||manifest.dataLicence!=="CC BY-SA 4.0"||!manifest.sourceRelease||!manifest.sourceAssetSha256) {
+if(manifest.source!=="OpenFootballBase-Data"||!String(manifest.dataLicence??"").startsWith("Mixed: CC BY-SA 4.0")||!manifest.sourceRelease||!manifest.sourceAssetSha256) {
   throw new Error("Player archive manifest is missing its source, release, licence or immutable asset hash.");
 }
 const shards=manifest.shards.map(shard=>{
