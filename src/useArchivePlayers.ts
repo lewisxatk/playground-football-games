@@ -122,7 +122,7 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
     return rows;
   }));
   const all=payloads.flat();
-  const distinct=Array.from(new Map(all.filter(player=>player?.id&&player.name).map(player=>[player.id,player])).values());
+  const distinct=identitySafePlayers(Array.from(new Map(all.filter(player=>player?.id&&player.name).map(player=>[player.id,player])).values()));
   const sampled=distinct.sort((a,b)=>seededHash(seed+":"+a.id)-seededHash(seed+":"+b.id)).slice(0,limit);
   if(sampled.length<Math.min(limit,500))throw new Error("Static player sample is too small to start a game.");
   await writeCache(cacheKey,sampled);
