@@ -150,7 +150,15 @@ function archivePlayerToGamePlayer(p:ArchiveGamePlayer):GamePlayer{
 }
 function archiveGuess(input:string,players:GamePlayer[]):GamePlayer|undefined{
   const key=normalise(input);
-  return players.find(p=>[p.name,p.surname,...p.aliases].some(alias=>normalise(alias)===key));
+  if(!key)return undefined;
+  // Never resolve a surname or alias by whichever record happens to appear first.
+  // Exact full-name/alias matches must identify one player in the active answer pool.
+  const matches=players.filter(player=>[player.name,player.fullName??"",...(player.aliases??[])].some(alias=>normalise(alias)===key));
+  return matches.length===1?matches[0]:undefined;
+}
+function answerMatches(input:string,player:GamePlayer,pool:GamePlayer[]):boolean{
+  const match=archiveGuess(input,pool);
+  return Boolean(match&&match.archiveId===player.archiveId);
 }
 function acceptedName(input:string,accepted:string[]){const value=normalise(input);return accepted.some(x=>normalise(x)===value);}
 function pageFromPath(path:string){return path.replace(/^\/|\/$/g,"").split("/")[0]||"home";}
