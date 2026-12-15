@@ -24,6 +24,46 @@ def norm(value: Any) -> str:
     text = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
+ENGLISH_CLUB_MARKERS = tuple(norm(value) for value in [
+    "Arsenal", "Aston Villa", "Barnsley", "Birmingham City", "Blackburn Rovers", "Blackpool",
+    "Bolton Wanderers", "Bournemouth", "Brighton", "Brentford", "Burnley", "Cardiff City",
+    "Charlton Athletic", "Chelsea", "Coventry City", "Crystal Palace", "Derby County", "Everton",
+    "Fulham", "Huddersfield Town", "Hull City", "Ipswich Town", "Leeds United", "Leicester City",
+    "Liverpool", "Luton Town", "Manchester City", "Manchester United", "Middlesbrough",
+    "Newcastle United", "Norwich City", "Nottingham Forest", "Portsmouth", "QPR", "Reading",
+    "Sheffield United", "Sheffield Wednesday", "Southampton", "Stoke City", "Sunderland",
+    "Swansea City", "Tottenham", "Watford", "West Bromwich", "West Ham", "Wigan Athletic",
+    "Wolves", "Bristol City", "Bristol Rovers", "Doncaster Rovers", "Exeter City", "Grimsby Town",
+    "Lincoln City", "Mansfield Town", "Millwall", "Northampton Town", "Notts County", "Oxford United",
+    "Peterborough United", "Plymouth Argyle", "Port Vale", "Rotherham United", "Stockport County",
+    "Walsall", "Wycombe Wanderers",
+])
+MAJOR_INTERNATIONAL_CLUB_MARKERS = tuple(norm(value) for value in [
+    "Real Madrid", "Barcelona", "Bayern Munich", "Paris Saint-Germain", "Juventus", "Inter Milan",
+    "AC Milan", "Atletico Madrid", "Borussia Dortmund", "Ajax", "Benfica", "Porto", "Sporting CP",
+    "Napoli", "Roma", "PSV", "Feyenoord",
+])
+
+
+def player_region(player: dict[str, Any]) -> str | None:
+    clubs = [player.get("currentClub")]
+    clubs.extend(player.get("clubs") if isinstance(player.get("clubs"), list) else [])
+    spells = player.get("spells") if isinstance(player.get("spells"), list) else []
+    clubs.extend(spell.get("club") for spell in spells if isinstance(spell, dict))
+    keys = [norm(club) for club in clubs if club]
+    country = norm(player.get("currentCountry"))
+    league = norm(player.get("currentLeague"))
+    english_league = league.startswith("efl") or league.startswith("english") or league in {
+        "premierleague", "championship", "leagueone", "leaguetwo", "nationalleague"
+    }
+    if country in {"england", "angleterre"} or english_league or any(
+        marker in club for club in keys for marker in ENGLISH_CLUB_MARKERS
+    ):
+        return "ENGLISH"
+    if any(marker in club for club in keys for marker in MAJOR_INTERNATIONAL_CLUB_MARKERS):
+        return "INTERNATIONAL"
+    return None
+
 
 def digest(value: str, length: int = 24) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()[:length]
@@ -70,7 +110,7 @@ def build_identity_map(players: list[dict[str, Any]]) -> dict[str, tuple[str, st
     return result
 
 
-def compact_player(player: dict[str, Any], release: str, identity: tuple[str, str], include_spells: bool) -> dict[str, Any]:
+def compact_player(player: dict[str, Any], release: str, identity: tuple[str, str], include_spells: bool, region: str) -> dict[str, Any]:
     canonical_id, confidence = identity
     legacy_id = str(player.get("id") or "")
     alias_values = {str(v).strip() for v in (player.get("name"), player.get("fullName")) if str(v or "").strip()}
@@ -114,6 +154,7 @@ def compact_player(player: dict[str, Any], release: str, identity: tuple[str, st
         "fullName": str(player.get("fullName") or player.get("name") or ""),
         "nationality": str(player.get("nationality") or ""),
         "position": str(player.get("position") or ""),
+        "region": region,
         "clubs": list(dict.fromkeys(str(v) for v in player.get("clubs", []) if v)),
         "spells": spells,
         "currentClub": str(player.get("currentClub") or ""),
@@ -149,9 +190,9 @@ def main() -> None:
 
     identities = build_identity_map(all_rows)
     eligible = {
-        "undercard": [p for p in all_rows if not p.get("identityCollision") and int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None],
-        "mysteryPlayer": [p for p in all_rows if not p.get("identityCollision") and p.get("name") and p.get("nationality") and p.get("position") and len(p.get("spells") or []) >= 2],
-        "teammateBridge": [p for p in all_rows if not p.get("identityCollision") and p.get("name") and len(p.get("spells") or []) >= 2],
+        "undercard": [p for p in all_rows if not p.get("identityCollision") and int(p.get("leagueAppearanceRows") or 0) > 0 and p.get("leagueAppearances") is not None and player_region(p)],
+        "mysteryPlayer": [p for p in all_rows if not p.get("identityCollision") and p.get("name") and p.get("nationality") and p.get("position") and len(p.get("spells") or []) >= 2 and player_region(p)],
+        "teammateBridge": [p for p in all_rows if not p.get("identityCollision") and p.get("name") and len(p.get("spells") or []) >= 2 and player_region(p)],
     }
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -160,11 +201,21 @@ def main() -> None:
     pools: dict[str, dict[str, Any]] = {}
     for pool_name, spec in POOL_SPECS.items():
         candidates = eligible[pool_name]
-        if len(candidates) < spec["limit"]:
-            raise SystemExit(f"Not enough eligible {pool_name} players: {len(candidates)}")
-        ranked = sorted(candidates, key=lambda p: digest(pool_name + "|" + str(p.get("id") or ""), 64))
-        selected = ranked[:spec["limit"]]
-        compact = [compact_player(p, release, identities[str(p.get("id") or "")], spec["needs_spells"]) for p in selected]
+        english_candidates = [p for p in candidates if player_region(p) == "ENGLISH"]
+        international_candidates = [p for p in candidates if player_region(p) == "INTERNATIONAL"]
+        english_limit = round(spec["limit"] * 0.9)
+        international_limit = spec["limit"] - english_limit
+        if len(english_candidates) < english_limit or len(international_candidates) < international_limit:
+            raise SystemExit(
+                f"Not enough eligible 90/10 {pool_name} players: "
+                f"English {len(english_candidates)}/{english_limit}; "
+                f"major international {len(international_candidates)}/{international_limit}"
+            )
+        ranked_english = sorted(english_candidates, key=lambda p: digest(pool_name + "|ENGLISH|" + str(p.get("id") or ""), 64))
+        ranked_international = sorted(international_candidates, key=lambda p: digest(pool_name + "|INTERNATIONAL|" + str(p.get("id") or ""), 64))
+        selected = [(p, "ENGLISH") for p in ranked_english[:english_limit]]
+        selected.extend((p, "INTERNATIONAL") for p in ranked_international[:international_limit])
+        compact = [compact_player(p, release, identities[str(p.get("id") or "")], spec["needs_spells"], region) for p, region in selected]
         compact.sort(key=lambda p: p["canonicalId"])
         ids = [p["canonicalId"] for p in compact]
         if len(ids) != len(set(ids)):
@@ -177,6 +228,7 @@ def main() -> None:
             "sourceRelease": release,
             "sourceAssetSha256": source_manifest.get("sourceAssetSha256"),
             "licence": source_manifest.get("licence"),
+            "distribution": {"ENGLISH": english_limit, "INTERNATIONAL": international_limit},
             "players": compact,
         }
         raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -190,6 +242,8 @@ def main() -> None:
             "gzipBytes": len(gzip.compress(raw, compresslevel=9, mtime=0)),
             "count": len(compact),
             "eligibleCount": len(candidates),
+            "regionEligibleCounts": {"ENGLISH": len(english_candidates), "INTERNATIONAL": len(international_candidates)},
+            "regionCounts": {"ENGLISH": english_limit, "INTERNATIONAL": international_limit},
             "identityConfidenceCounts": {
                 key: sum(1 for p in compact if p["identityConfidence"] == key)
                 for key in sorted({p["identityConfidence"] for p in compact})
