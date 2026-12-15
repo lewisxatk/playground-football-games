@@ -14,6 +14,7 @@ export type Player = {
   id: string; name: string; fullName: string; nationality: string; position: string;
   height: number | null; birthDate: string; birthPrecision: number | null; birthplace: string;
   spells: Spell[]; stats: Stat[]; caps: number | null; internationalGoals: number | null;
+  youthCaps?: number | null; youthInternationalGoals?: number | null; youthTeams?: string[];
   teams: string[]; wikipediaUrl: string; aliases?: string[];
   careerApps?: number | null; careerGoals?: number | null;
   careerAppsComplete?: boolean; careerGoalsComplete?: boolean; statsScope?: string;
@@ -57,7 +58,7 @@ async function openDb(): Promise<Archive> {
   // Optional enrichment tables add individual awards and national-team title
   // squad records. Keep the core Career File usable if an older archive release
   // does not publish either table.
-  for (const table of ["award", "national_title", "winner"]) {
+  for (const table of ["stat_national", "award", "national_title", "winner", "transfer", "top_scorer", "entity_wiki"]) {
     const path = manifest.tables?.[table]?.path;
     if (!path) continue;
     const file = table + ".parquet";
@@ -155,7 +156,7 @@ export type ArchiveGamePlayer = {
   legacyId?: string;
   identityConfidence?: "verified_external_id" | "provisional_composite" | "ambiguous_name_only" | "ambiguous_collision";
   sourceIds?: { source: string; id: string; release?: string }[];
-  aliases?: string[];
+  aliases?: (string | { title?: string; lang?: string })[];
   name: string;
   fullName?: string;
   nationality: string;
@@ -165,8 +166,8 @@ export type ArchiveGamePlayer = {
   stats?: ArchiveGameStat[];
   seasonStats?: ArchiveGameStat[];
   currentClub: string;
-  appearances: number;
-  goals: number;
+  appearances: number | null;
+  goals: number | null;
   careerAppearanceRows?: number;
   careerGoalRows?: number;
   leagueAppearanceRows?: number;
@@ -181,8 +182,19 @@ export type ArchiveGamePlayer = {
   lastYear: number | null;
   caps: number | null;
   internationalGoals: number | null;
+  youthCaps?: number | null;
+  youthInternationalGoals?: number | null;
+  youthNationalRows?: number;
   nationalRows?: number;
   nationalTeams?: string[];
+  seniorNationalTeams?: string[];
+  youthNationalTeams?: string[];
+  nationalSeasonStats?: unknown[];
+  individualAwards?: unknown[];
+  nationalTitles?: unknown[];
+  topScorerRecords?: unknown[];
+  transfers?: unknown[];
+  statSourceCoverage?: { clubRows: number; nationalRows: number };
   birthDate: string;
   birthPrecision?: number | null;
   birthPlace?: string;
@@ -842,18 +854,20 @@ export type CareerFileV2SeasonClue = {
   season:string; club:string; shirtNumber:number|null; position:string; nationality:string;
 };
 export type CareerFileV2Honour = {
-  kind:"BALLON_DOR"|"NATIONAL_TITLE"|"CLUB_TITLE"; label:string; year:number; detail:string; rank:number|null;
+  kind:"INDIVIDUAL_AWARD"|"NATIONAL_TITLE"|"CLUB_TITLE"|"TOP_SCORER"; label:string; year:number; detail:string; rank:number|null;
 };
 export type CareerFileV2Teammate = { name:string; club:string; season:string };
+export type CareerFileV2Transfer = { season:string; window:string; kind:string; movedOn:string; from:string; to:string; feeText:string; feeKind:string; feeAmount:number|null; feeCurrency:string; feeEurApprox:number|null; sourceTitle:string };
 export type CareerFileV2Enrichment = {
   seasons:CareerFileV2SeasonClue[];
   honours:CareerFileV2Honour[];
   teammates:CareerFileV2Teammate[];
+  transfers:CareerFileV2Transfer[];
 };
 
 /** Evidence-backed Career File 2.0 clues from the season squad and honours tables. */
 export async function getCareerFileV2Enrichment(playerQid:string):Promise<CareerFileV2Enrichment>{
-  if(!/^Q\\d+$/.test(playerQid))return {seasons:[],honours:[],teammates:[]};
+  if(!/^Q\d+$/.test(playerQid))return {seasons:[],honours:[],teammates:[],transfers:[]};
   const a=await careerArchive();
   const seasons=await a.query(
     "SELECT season, club, shirt_number, position, nationality FROM squad " +
@@ -874,8 +888,8 @@ export async function getCareerFileV2Enrichment(playerQid:string):Promise<Career
       [playerQid]
     );
     for(const row of awards)honours.push({
-      kind:"BALLON_DOR",label:String(row.award??"Individual award").replace(/_/g," "),
-      year:Number(row.year),detail:Number(row.rank)===1?"Winner":"Ranked "+String(row.rank),
+      kind:"INDIVIDUAL_AWARD",label:String(row.award??"Individual award").replace(/_/g," "),
+      year:Number(row.year),detail:row.rank==null?"Listed in source award table":"Listed · source order/rank "+String(row.rank),
       rank:row.rank==null?null:Number(row.rank)
     });
   }catch{/* Older release or optional table unavailable. */}
@@ -892,24 +906,56 @@ export async function getCareerFileV2Enrichment(playerQid:string):Promise<Career
   }catch{/* Older release or optional table unavailable. */}
   try{
     const clubTitles=await a.query(
-      "SELECT DISTINCT w.competition, w.season_start, w.winner_name " +
-      "FROM career c JOIN winner w ON c.club_qid=w.winner_qid " +
-      "WHERE c.player_qid=? AND c.start_year IS NOT NULL " +
-      "AND w.season_start>=c.start_year AND (c.end_year IS NULL OR w.season_start<=c.end_year) " +
+      "SELECT DISTINCT w.competition, w.season_start, w.winner_name, cc.club " +
+      "FROM winner w JOIN competition_club cc ON cc.competition=w.competition " +
+      "AND try_cast(substr(cc.season,1,4) AS INTEGER)=w.season_start AND cc.club=w.club " +
+      "JOIN squad s ON s.club=cc.club AND s.season=cc.season AND s.player_qid=? " +
       "ORDER BY w.season_start DESC LIMIT 30",
       [playerQid]
     );
     for(const row of clubTitles)honours.push({
       kind:"CLUB_TITLE",label:String(row.competition??"Club honour").replace(/_/g," "),
-      year:Number(row.season_start),detail:"Club title during recorded career spell · "+String(row.winner_name??""),
+      year:Number(row.season_start),detail:"Listed in winning club squad · "+String(row.winner_name??"")+". Appearance or medal not confirmed",
       rank:null
     });
   }catch{/* Older release or optional table unavailable. */}
+  const topScorers:CareerFileV2Honour[]=[];
+  try{
+    const rows=await a.query(
+      "SELECT competition, season, rank, goals FROM top_scorer WHERE player_qid=? ORDER BY season DESC, rank LIMIT 20",
+      [playerQid]
+    );
+    for(const row of rows){
+      const yearMatch=String(row.season??"").match(/(?:19|20)\d{2}/);
+      topScorers.push({kind:"TOP_SCORER",label:String(row.competition??"League")+" top scorers",
+        year:yearMatch?Number(yearMatch[0]):0,
+        detail:"Rank "+String(row.rank??"—")+" · "+String(row.goals??"—")+" league goals · source table",
+        rank:row.rank==null?null:Number(row.rank)});
+    }
+  }catch{/* Optional table unavailable in older releases. */}
+  honours.push(...topScorers.filter(item=>item.year>0));
+  let transfers:CareerFileV2Transfer[]=[];
+  try{
+    const rows=await a.query(
+      "SELECT season, transfer_window, kind, moved_on, from_club, to_club, fee_text, fee_kind, fee_amount, fee_currency, fee_eur, source_title " +
+      "FROM transfer WHERE player_qid=? ORDER BY season DESC, moved_on DESC LIMIT 30",
+      [playerQid]
+    );
+    transfers=rows.map(row=>({
+      season:String(row.season??""),window:String(row.transfer_window??""),kind:String(row.kind??""),
+      movedOn:row.moved_on==null?"":String(row.moved_on),
+      from:String(row.from_club??""),to:String(row.to_club??""),
+      feeText:String(row.fee_text??""),feeKind:String(row.fee_kind??""),
+      feeAmount:row.fee_amount==null?null:Number(row.fee_amount),feeCurrency:String(row.fee_currency??""),
+      feeEurApprox:row.fee_eur==null?null:Number(row.fee_eur),sourceTitle:String(row.source_title??"")
+    }));
+  }catch{/* Optional table unavailable in older releases. */}
   return {
     seasons:seasons.map(row=>({season:String(row.season??""),club:String(row.club??""),
       shirtNumber:row.shirt_number==null?null:Number(row.shirt_number),position:String(row.position??""),
       nationality:String(row.nationality??"")})),
     honours,
-    teammates:teammates.map(row=>({name:String(row.name??""),club:String(row.club??""),season:String(row.season??"")}))
+    teammates:teammates.map(row=>({name:String(row.name??""),club:String(row.club??""),season:String(row.season??"")})),
+    transfers
   };
 }

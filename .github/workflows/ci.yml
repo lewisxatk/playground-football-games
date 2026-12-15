@@ -20,6 +20,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run build:mobile-game-pool
       - run: npm run validate:mobile-game-pool
+      - name: Validate canonical club knowledge archive when generated
+        run: |
+          if [ -f public/data/football-knowledge/manifest.json ]; then
+            npm run validate:football-knowledge
+          else
+            echo "Club knowledge archive awaits the upstream data-generation workflow."
+          fi
       - run: npm run build:questions
       - run: npm run build:competition-questions
       - run: npm run validate:data

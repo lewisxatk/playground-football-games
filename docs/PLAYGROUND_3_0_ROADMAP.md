@@ -38,30 +38,32 @@ Phase 1 is considered code-integrated, not production-released. Do not mark the 
 
 ## Phase 2 — shared football knowledge database
 
-**Content priority for every question and answer bank:** Premier League football, past and present, is the main focus. Build around recognisable Premier League clubs and players from different eras, including popular teams, star players, cult heroes and well-known former players. Add a smaller supporting layer of EFL clubs, players and history. Other major competitions and globally popular clubs/players can appear where they are genuinely recognisable to the intended audience; obscure global records must not crowd out core English-football knowledge.
+**Editorial rule:** Premier League football, past and present, remains the main focus. Use familiar clubs and players across eras first, a smaller EFL layer next, and recognisable major European/international football where it adds useful breadth. Data coverage does not by itself make a player or question suitable for a UK audience.
 
-- [ ] Establish stable player and club IDs; retain aliases and source IDs.
-- [ ] Track identity confidence and ambiguous same-name records.
-- [ ] Add source, release/revision, licence and field-coverage provenance.
-- [ ] Normalise dated club career spells, including loans and overlapping dates.
-- [ ] Add season/competition-level appearances and goals only where sourced.
-- [ ] Add international caps/goals and honours where source coverage is explicit.
-- [ ] Integrate transfer records with fee type and unknown/undisclosed states.
-- [ ] Keep CC0, CC BY-SA and other source/licence scopes separate.
-- [ ] Generate validation reports for duplicate identities, impossible dates, inconsistent clubs and suspicious statistics.
-- [ ] Apply the English-football editorial weighting consistently across question banks: Premier League past and present first; popular clubs and players past and present next; a smaller EFL contribution; other football only where it adds useful breadth.
-- [ ] Audit every question set for recognisability, answer verification, duplicate questions, era balance and fair wording. Do not pad counts with obscure or weakly sourced questions.
+### Implementation on the feature branch
 
-- [ ] Establish stable player and club IDs; retain aliases and source IDs.
-- [ ] Track identity confidence and ambiguous same-name records.
-- [ ] Add source, release/revision, licence and field-coverage provenance.
-- [ ] Normalise dated club career spells, including loans and overlapping dates.
-- [ ] Add season/competition-level appearances and goals only where sourced.
-- [ ] Add international caps/goals and honours where source coverage is explicit.
-- [ ] Integrate transfer records with fee type and unknown/undisclosed states.
-- [ ] Keep CC0, CC BY-SA and other source/licence scopes separate.
-- [ ] Generate validation reports for duplicate identities, impossible dates, inconsistent clubs and suspicious statistics.
+- [x] Use Wikidata QIDs as canonical player and club identities wherever available; retain source/legacy IDs.
+- [x] Preserve name-only players as explicitly unresolved/ambiguous records. Do not join their aliases, awards, squads, top-scorer entries or transfers by name.
+- [x] Add deterministic club IDs to career spells and reuse them in compact game pools.
+- [x] Generate a separate canonical club archive with aliases, country metadata and season/competition participation for English pyramid levels 1–4, selected major European first divisions and UEFA Champions League participation.
+- [x] Import player-level national season stats, award records, national winning-squad listings, top-scorer records and sourced transfer records from their distinct upstream tables.
+- [x] Keep senior and youth international caps/goals separate; retain team lists and national season-stat records separately.
+- [x] Preserve null statistics, birth-date precision, source titles/revisions, upstream release/checksum, table coverage and field provenance.
+- [x] Distinguish individual award rank, winning-squad listing, club winning-season squad listing and top-scorer ranking. Do not claim appearance or medal evidence the source does not provide.
+- [x] Preserve transfer types and fee states (known amount, free, undisclosed, loan, swap and not stated); label EUR conversions approximate.
+- [x] Reuse the shared player identity in the game-specific pools and keep those payloads compact.
+- [x] Add player/club knowledge validators and wire generation/validation into the shard refresh workflow and CI.
+- [x] Update data-source and licence documentation for the 15 December 2026 upstream release.
 
+### Verification gates still open
+
+- [ ] Run the full upstream extraction against the pinned/current release and publish the v2 player shards and club archive.
+- [ ] Pass player identity, senior/youth, provenance, null-stat, transfer, club-history and published-asset validators on the generated files.
+- [ ] Pass the complete CI suite and receive a successful Cloudflare Pages preview for the resulting commit.
+- [ ] Owner tests the preview on iPhone Safari and desktop, including Career File 2.0 and all games consuming the refreshed pools.
+
+**Data-quality limits:** OpenFootballBase career totals, caps, season statistics, awards and transfer-list entries are source-reported and not independently audited. Wikidata-derived fields are CC0; Wikipedia-derived fields are CC BY-SA 4.0. The upstream code's MIT licence does not relicense its data. Missing values stay unknown, not zero. The new club archive deliberately omits logo/photo URLs because image rights vary by file.
+ 
 ## Phase 3 — game and content upgrades
 
 - [ ] Footle: at least 500 verified, unique, football-relevant five- or six-letter answer surnames; separate accepted-guess dictionary; English-league emphasis; daily/practice modes; free clue and paid progressive hints.
@@ -102,7 +104,7 @@ Phase 1 is considered code-integrated, not production-released. Do not mark the 
 
 - Foundation branch: feat/playground-2-expansion-and-locker-room; PR #7 remains the preview-only integration PR targeting main.
 - Footle PR #11 was squash-merged into that feature branch at ba2f75bab19b52758086a8d1bf0dcb95a02359a5; this did not merge or deploy to production.
-- Latest feature-branch code commit at this audit: 8644ab7d6566e7c3e6c1f789186a967cc9e20405. Its combined CI and Pages preview were still running when this note was prepared.
+- Phase 2 changes are being prepared as one atomic feature-branch commit. Generated v2 archive publication, CI and Pages verification must pass before this roadmap is marked accepted.
 - Separate Footle validation passed in GitHub Actions run 49415719982, and its isolated preview deployed successfully at https://e11b4aa7.playground-football-games.pages.dev.
 - The published-asset audit is in scripts/validate-published-assets.mjs; both build:full and CI run it after Vite has emitted dist/.
 - The scheduled workflow on main remains unchanged until the owner accepts the feature preview. Its old validation ordering is fixed on the feature branch and will become active only after an approved production merge.

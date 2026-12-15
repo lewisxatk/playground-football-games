@@ -818,3 +818,22 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [x] Reduce and constrain tile sizing so five- and six-letter rows remain compact and centred on mobile.
 - [x] Record the Phase 2 content priority: Premier League past and present as the main focus; popular clubs and players from past and present; a smaller EFL contribution; other major/global football only where recognisable and useful.
 - [x] Require question-bank audits for answer verification, recognisability, duplicates, era balance and fair wording. Avoid padding question counts with obscure or weakly sourced trivia.
+
+
+## 2026-12-15 — PLAYGROUND 3.0 Phase 2 shared football knowledge
+
+- [x] Verify the latest OpenFootballBase-Data release (data-1.46.6, 15 December 2026), its actual table schema, SHA-256 publication and licence boundaries before implementing enrichment.
+- [x] Extend raw player shards with QID-based canonical identities, explicit unresolved name-only identities, QID-only aliases, player source IDs, source revision coverage and separate club IDs on career spells.
+- [x] Add separate senior/youth national caps and goals. Youth teams are excluded from senior totals.
+- [x] Import source-backed national season stats, individual awards/ranks, national tournament winning-squad listings, top-scorer rankings and transfer/loan records. Preserve source fee types and approximate EUR conversion caveats.
+- [x] Preserve missing appearances, goals and assists as null rather than converting unknown values into zero.
+- [x] Generate a distinct canonical club archive with source IDs, aliases, competition history and country/league context. Exclude logo/photo URLs with varying reuse rights.
+- [x] Reuse canonical player and club identities in compact game pools; keep unverified names out of cross-game QID enrichment.
+- [x] Extend Career File 2.0 with accurate award labels, squad-list caveats, top-scorer/transfer hints and separate youth-international information. Keep Career File 1 untouched as the backup.
+- [x] Add player/club data validators, published-asset integrity checks and GitHub Actions generation/validation steps.
+- [x] Update DATA_SOURCES.md with current release, field provenance, licence separation and data-quality caveats.
+- [ ] Run the actual upstream data extraction and publish v2 data manifests and archives.
+- [ ] Pass generated-data validators, full CI, Football Grid audit and Cloudflare Pages preview.
+- [ ] Owner acceptance on iPhone Safari and desktop. Production main and production deployment must remain unchanged until acceptance.
+
+**Important:** All completed code changes above are scoped to the feature branch. Source statistics and honours remain unverified source records; a winning-squad entry is not proof of playing time or a medal, and estimated EUR fees are approximate only.

@@ -1,12 +1,12 @@
 # PLAYGROUND data sources, attribution and coverage
 
-Last reviewed: 27 November 2026.
+Last reviewed: 15 December 2026.
 
 ## Player, club and career archive
 
-PLAYGROUND reads a sample from [OpenFootballBase-Data](https://github.com/florentfougeres/OpenFootballBase-Data) via its published Parquet files and manifest. The upstream project describes its source material as Wikipedia and Wikidata, with career and caps figures transcribed from player infoboxes and marked unverified.
+PLAYGROUND generates its shared player shards and canonical club archive from the latest checksum-verified [OpenFootballBase-Data](https://github.com/florentfougeres/OpenFootballBase-Data) release. The current source release reviewed for this build is `data-1.46.6` (15 December 2026). The generated manifests record the release tag, archive SHA-256, output checksums, table coverage and field provenance; use those manifests for exact generated counts rather than copying upstream README figures from an older release.
 
-The upstream project reports, as of 14 November 2026, approximately 85,099 players, 479,110 career rows, 44,970 club records and 152 competitions. These figures describe the upstream project, not the PLAYGROUND client-side sample. PLAYGROUND currently draws a shared sample of up to 1,600 player records for several games. The sample, its available fields and the quality of its underlying records vary.
+The player archive is split into compact 1,000-record static shards. Player-game pools are smaller derived selections and retain their own counts and checksums. Exact Wikidata QIDs are the canonical identity where available. Records without a QID keep an explicitly provisional name-based key; the system does not merge different people by name. Additional language/article aliases and enrichment are attached only through exact QID joins. The separate club archive stores canonical club IDs, source IDs, aliases and dated competition history for the English pyramid (levels 1–4), selected major European first divisions and UEFA Champions League participation.
 
 - Wikipedia text-derived data: CC BY-SA 4.0. Attribution to Wikipedia contributors and links/revision provenance should be retained wherever the upstream records provide it.
 - Wikidata data: CC0.
@@ -44,18 +44,22 @@ That repository-level licence is not a blanket clearance of every underlying clu
 The game visuals and motion effects are implemented in CSS/SVG and Motion for React. No third-party video or stock motion clips are bundled into the games. The `motion` dependency is the code package; its code licence does not change the rights in club crests or football data.
 
 
-## Career File future hint enrichment: caps and honours
+## Shared player and club knowledge: caps, honours, transfers and history
 
-The current Quiz FC Premier League history endpoint provides the player identity, position, nationality, birth date and Premier League club-season statistics used by Career File. It does not currently provide broad international-cap totals or a player-honours field, so those hints are hidden when the current player record has no supported value.
+The shared player records now carry QID-linked aliases, season-based national-team statistics, individual award entries, national tournament winning-squad listings, league top-scorer records and transfer history. The same player identity and source release are carried into compact game pools. The Career File 2.0 live enrichment endpoint can load optional upstream tables without breaking older manifests.
 
-A candidate enrichment source has been researched: [OpenFootballBase-Data](https://github.com/florentfougeres/OpenFootballBase-Data) and its [data model](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/en/data-model.md). The published release describes:
-- `national`: national-team caps and goals copied from player infoboxes. The source explicitly marks these values unverified and includes youth teams.
-- `stat_national`: national-team appearances by team/year, also copied from Wikipedia career-stat tables and unverified.
-- `national_title`: players listed in winning national-team tournament squads. The source explicitly warns that a listed player may not have played.
-- `award`: Ballon d'Or rankings since 2000, not a general list of every player honour.
-- `winner`: competition-season winners, keyed to club/competition/season rather than proof that a specific player earned a medal.
+- `national`: senior and youth national-team caps/goals are split using the team label (U10–U23 and Under-age variants are youth). Senior caps never include youth-team totals. These records are infobox-derived and unverified.
+- `stat_national`: team/year/competition-group appearances and goals. This is a separate career-stat source, also unverified; it is not silently added to the `national` roll-up.
+- `national_title`: a player listed in the winning national-team squad. The source warns the player may not have played; PLAYGROUND labels this as a squad listing, not proof of an appearance or medal.
+- `award`: individual award records. The table includes Ballon d'Or editions since 1956, other award rankings/winners and teams-of-the-year. The UI does not label every row as a win; the displayed rank is described as the source order/rank because team-of-the-year rows use positional order.
+- `top_scorer`: season/competition rankings from the published top-scorers table, including ties and goals. These are source records, not independently audited.
+- `winner`: competition-season winners at club level. Career File only turns a club honour into a player clue where the player is also present in the same club's winning-season squad. Even then, an appearance or individual medal is not claimed.
+- `transfer`: sourced transfers and loans. A move with `fee_kind=undisclosed` is identified as undisclosed; `free`, `loan` and `swap` remain distinct; a missing fee stays “not stated”. `fee_eur` is an approximate annual-conversion estimate for order-of-magnitude context, never an exact fee. Dates and fees remain blank where the source does not provide them.
+- `entity_wiki`: English/French article-title aliases are joined only by the player's QID. Name-only records are not cross-joined to award, squad or transfer data.
 
-The dataset is derived from Wikipedia (CC BY-SA 4.0, with attribution to the source pages/revisions) and Wikidata (CC0). Before wiring any of these fields into a paid hint, match players by canonical Wikidata QID, keep senior and youth caps separate, preserve the unverified-source warning, and label squad-list honours as "listed in winning squad" rather than claiming the player personally appeared or won an individual medal. This enrichment is researched but not yet imported into Career File.
+The club archive is keyed by club QID where available, preserves aliases and season/competition membership, and stores competition winners as club-level honours only. Those club honours are not copied into a player record unless a player is independently listed in the matching winning-season squad. The archive deliberately excludes logo/photo URLs because the source's individual image rights vary. It covers English league levels 1–4, the selected major European first divisions and UEFA Champions League participation.
+
+The dataset is derived from Wikipedia (CC BY-SA 4.0, with source-page/revision provenance where present) and Wikidata (CC0). OpenFootballBase-Data's MIT code licence does not relicense its data. Career totals, caps, season stats, awards and transfer-list entries remain source-reported, not independently audited; null is not zero.
 
 
 ## Career File weighted player pools (2026-11-28)

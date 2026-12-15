@@ -18,7 +18,10 @@
     "build:mobile-game-pool": "python3 scripts/build_mobile_game_pool.py",
     "validate:mobile-game-pool": "node scripts/validate-mobile-game-pool.mjs",
     "build:full": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:mobile-game-pool && tsc -b && vite build && npm run validate:published-assets",
-    "validate:published-assets": "node scripts/validate-published-assets.mjs"
+    "validate:published-assets": "node scripts/validate-published-assets.mjs",
+    "build:clubs": "python3 scripts/build_club_archive.py",
+    "validate:football-knowledge": "node scripts/validate-football-knowledge.mjs",
+    "build:career-file-pools": "python3 scripts/build-career-file-special-pools.py"
   },
   "dependencies": {
     "react": "^19.1.0",

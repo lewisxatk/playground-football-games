@@ -5,6 +5,9 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "scripts/build_player_shards.py"
+      - "scripts/build_club_archive.py"
+      - "scripts/build-career-file-special-pools.py"
+      - "scripts/validate-football-knowledge.mjs"
       - "scripts/build_mobile_game_pool.py"
       - "scripts/validate-mobile-game-pool.mjs"
       - ".github/workflows/generate-player-shards.yml"
@@ -41,6 +44,8 @@ jobs:
       - name: Build and validate compact player shards
         run: |
           python scripts/build_player_shards.py --output public/data/player-shards --shard-size 1000
+          python scripts/build_club_archive.py
+          python scripts/build-career-file-special-pools.py
           npm install
           # Build every generated dataset before running validators that consume it.
           # validate:data expects question-bank.json, which is produced by build:questions.
@@ -48,13 +53,14 @@ jobs:
           npm run validate:data
           npm run validate:career-file-pools
           npm run validate:mobile-game-pool
+          npm run validate:football-knowledge
           npm run audit:football-grid
 
       - name: Commit updated shard set
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/player-shards public/data/game-pools
+          git add public/data/player-shards public/data/game-pools public/data/football-knowledge public/data/career-file-special-pools.json
           if git diff --cached --quiet; then
             echo "The latest upstream release produces no player shard changes."
           else

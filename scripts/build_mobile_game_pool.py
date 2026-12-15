@@ -30,6 +30,12 @@ def digest(value: str, length: int = 24) -> str:
 
 
 def canonical_identity(player: dict[str, Any]) -> tuple[str, str]:
+    shared = str(player.get("canonicalId") or "")
+    confidence = str(player.get("identityConfidence") or "")
+    if re.fullmatch(r"wikidata:Q[1-9][0-9]*", shared):
+        return shared, "verified_external_id"
+    if shared.startswith("unresolved:name:") and confidence == "ambiguous_name_only":
+        return shared, "ambiguous_name_only"
     legacy = str(player.get("id") or "")
     if re.fullmatch(r"Q[1-9][0-9]*", legacy):
         return "wikidata:" + legacy, "verified_external_id"
@@ -67,7 +73,12 @@ def build_identity_map(players: list[dict[str, Any]]) -> dict[str, tuple[str, st
 def compact_player(player: dict[str, Any], release: str, identity: tuple[str, str], include_spells: bool) -> dict[str, Any]:
     canonical_id, confidence = identity
     legacy_id = str(player.get("id") or "")
-    aliases = sorted({str(v).strip() for v in (player.get("name"), player.get("fullName")) if str(v or "").strip()})
+    alias_values = {str(v).strip() for v in (player.get("name"), player.get("fullName")) if str(v or "").strip()}
+    for alias in player.get("aliases", []) if isinstance(player.get("aliases"), list) else []:
+        value = alias.get("title") if isinstance(alias, dict) else alias
+        if str(value or "").strip():
+            alias_values.add(str(value).strip())
+    aliases = sorted(alias_values, key=lambda value: (norm(value), value))
     spells = []
     if include_spells:
         raw_spells = player.get("spells") if isinstance(player.get("spells"), list) else []
@@ -76,7 +87,7 @@ def compact_player(player: dict[str, Any], release: str, identity: tuple[str, st
                 continue
             club = str(spell.get("club") or "")
             club_qid = str(spell.get("clubQid") or "")
-            club_id = "wikidata:" + club_qid if re.fullmatch(r"Q[1-9][0-9]*", club_qid) else "club:" + digest(norm(spell.get("clubLink") or club))
+            club_id = str(spell.get("clubId") or ("wikidata:" + club_qid if re.fullmatch(r"Q[1-9][0-9]*", club_qid) else "provisional:club:" + digest(norm(spell.get("clubLink") or club), 24)))
             seq = spell.get("seq")
             start = spell.get("startYear")
             end = spell.get("endYear")

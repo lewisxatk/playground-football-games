@@ -25,7 +25,11 @@ await fileInfo("player-shards/manifest.json", undefined, "Player shard manifest"
 await fileInfo("game-pools/manifest.json", undefined, "Mobile game-pool manifest");
 
 const playerManifest = await readJson(join(dataRoot, "player-shards/manifest.json"));
-assert.equal(playerManifest.format, "playground-player-shards-v1");
+assert.ok(["playground-player-shards-v1", "playground-player-shards-v2"].includes(playerManifest.format));
+if (playerManifest.format === "playground-player-shards-v2") {
+  assert.equal(playerManifest.dataSchemaVersion, 2);
+  assert.ok(playerManifest.fieldProvenance?.wikipediaDerived?.length > 0);
+}
 assert.equal(playerManifest.source, "OpenFootballBase-Data");
 assert.ok(Array.isArray(playerManifest.shards) && playerManifest.shards.length >= 32);
 assert.equal(playerManifest.shardCount, playerManifest.shards.length);
@@ -42,6 +46,20 @@ for (const shard of playerManifest.shards) {
   shardPlayers += shard.count;
 }
 assert.equal(shardPlayers, playerManifest.playerCount, "Raw shard counts do not add up to the player total");
+
+const knowledgeManifestPath = join(dataRoot, "football-knowledge/manifest.json");
+const knowledgeInfo = await stat(knowledgeManifestPath).catch(() => null);
+if (knowledgeInfo?.isFile()) {
+  const knowledgeManifest = await readJson(knowledgeManifestPath);
+  assert.equal(knowledgeManifest.format, "playground-football-knowledge-manifest");
+  assert.equal(knowledgeManifest.sourceRelease, playerManifest.sourceRelease);
+  assert.equal(knowledgeManifest.sourceAssetSha256, playerManifest.sourceAssetSha256);
+  const clubsPath = await fileInfo("football-knowledge/" + knowledgeManifest.clubsFile.path, knowledgeManifest.clubsFile.bytes, "Canonical club archive");
+  const clubsBytes = await readFile(clubsPath);
+  assert.equal(createHash("sha256").update(clubsBytes).digest("hex"), knowledgeManifest.clubsFile.sha256, "Club archive checksum differs from its manifest");
+} else {
+  assert.equal(playerManifest.format, "playground-player-shards-v1", "V2 player shards must be published with the canonical club archive");
+}
 
 const gameManifest = await readJson(join(dataRoot, "game-pools/manifest.json"));
 assert.equal(gameManifest.format, "playground-mobile-game-pool-manifest");
@@ -72,5 +90,5 @@ for (const [name, expectedCount] of Object.entries(expectedCounts)) {
 
 console.log("Published asset audit passed:");
 console.log(" -", playerManifest.playerCount.toLocaleString("en-GB"), "players across", playerManifest.shards.length, "published static shards");
-console.log(" - Mobile manifest v2 and all three content-addressed player pools are present and checksum-valid in dist/");
+console.log(" - Mobile manifest v2, all three player pools and canonical club knowledge archive are checksum-valid in dist/");
 console.log(" - Every manifest-referenced raw shard exists in the deployable build output");
