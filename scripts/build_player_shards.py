@@ -35,7 +35,13 @@ def normalized_identity_text(value: Any) -> str:
 
 
 def request_json(url: str) -> dict[str, Any]:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
+    # Use the workflow token for GitHub API calls; unauthenticated runner IPs
+    # can exhaust the shared public rate limit during repeated archive refreshes.
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as response:
         return json.loads(response.read())
 
