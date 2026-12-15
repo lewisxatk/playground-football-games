@@ -100,7 +100,7 @@ Quick Quiz is a conventional football-knowledge quiz and is intentionally separa
 
 The current player archive is OpenFootballBase-Data release data-1.26.0. Its manifest reports 60,711 player records across 61 shards. The generator uses Wikipedia-derived (CC BY-SA 4.0) and Wikidata-derived (CC0) fields and carries the upstream warnings: career infobox totals and national caps are unverified, season statistics are partial, and missing values are not zero. This source is useful for player identity, nationality, latest squad metadata and selected career statistics; it is not a complete historical football encyclopedia.
 
-Quick Quiz 2.0's player-bank build targets 800 questions in each tier, with 600 English-region and 200 international-region questions. Each tier must contain at least 500 distinct player IDs; the new builder selects at most one question per player per tier. Runtime validation checks tier counts, distinct players, category coverage, unique question IDs, five distinct options and answer inclusion. The build must fail on a shortfall rather than publish a falsely labelled bank.
+Quick Quiz 2.0's player-bank build targets 800 questions in each tier, with 720 English-football and 80 recognisable major-international player questions (90/10). Each tier must contain at least 500 distinct player IDs; the new builder selects at most one question per player per tier. Runtime validation checks tier counts, distinct players, category coverage, unique question IDs, five distinct options and answer inclusion. The build must fail on a shortfall rather than publish a falsely labelled bank.
 
 ### External datasets researched for the next content expansion
 
@@ -119,12 +119,12 @@ The openfootball sources primarily provide match fixtures/results and competitio
 
 ### Quick Quiz 2.0 gameplay
 
-Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, 75% English football / 25% international and no repeated player or match participant in a run. It includes one Odd One Out question at each difficulty. Practice: 15 mixed-format questions from the selected tier. The typewriter reveal takes approximately 3.5 seconds; the answer clock starts after reveal (Easy 10s, Medium 15s, Hard 25s, Extreme 30s). Base scores are 100 / 150 / 200 / 300, with a modest speed bonus. Lowball remains a separate game.
+Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, with a 90/10 English-football / major-international mix in the player-derived pool. Competition-result questions are audited separately. No repeated player or match participant in a run. It includes one Odd One Out question at each difficulty. Practice: 15 mixed-format questions from the selected tier. The typewriter reveal takes approximately 3.5 seconds; the answer clock starts after reveal (Easy 10s, Medium 15s, Hard 25s, Extreme 30s). Base scores are 100 / 150 / 200 / 300, with a modest speed bonus. Lowball remains a separate game.
 
 
 ## Quick Quiz 2.0 — mixed-format player question bank (2026-11-30)
 
-The v5 Quick Quiz bank is generated from the current checksum-pinned OpenFootballBase-Data player shards. It targets 800 player-derived questions in each tier (600 English-region and 200 international), plus 300 separately sourced CC0 competition-result questions per tier. Each tier keeps 740 conventional multiple-choice questions and 60 Odd One Out questions, with at least 980 distinct player participants across the tier's 800 player questions. The daily run includes one Odd One Out question at each difficulty; practice mixes the selected tier.
+The v5 Quick Quiz bank is generated from the current checksum-pinned OpenFootballBase-Data player shards. It targets 800 player-derived questions in each tier (720 English-football and 80 recognisable major-international), plus 300 separately sourced CC0 competition-result questions per tier. Each tier keeps 740 conventional multiple-choice questions and 60 Odd One Out questions, with at least 980 distinct player participants across the tier's 800 player questions. The daily run includes one Odd One Out question at each difficulty; practice mixes the selected tier.
 
 The v5 generator first counts normalized player names across the full source archive, then excludes name-only identities, explicit identity collisions and duplicate normalized names before selecting answers. It preserves all source IDs/participant IDs for repeat protection. It does not choose an arbitrary player where a surname or player name maps to more than one source record.
 
@@ -149,7 +149,7 @@ These sources substantiate match fixtures/results, not a comprehensive player tr
 Footle's answer words are now built as a versioned static asset from the exact source-pinned player-shard release, rather than from the limited random player sample loaded into a mobile game. The builder checks the raw shard SHA-256 values and source release before reading any records.
 
 - Answer words are normalized five- or six-letter football surnames, each linked to one selected Wikidata QID record; one answer word is stored once even where multiple players share a surname.
-- The answer deck targets at least 500 entries, with a 75% English-football and 25% major European/international mix. The build stops with an explicit failure if the source release cannot meet that target; it does not invent answers or silently substitute a tiny starter list.
+- The answer deck targets at least 500 entries, with a 90% English-football and 10% recognisable major-international club-career mix. The build stops with an explicit failure if the source release cannot meet that target; it does not invent answers or silently substitute a tiny starter list.
 - The accepted-guess dictionary is separate from the answer deck. It contains source-linked 5/6-letter surnames and aliases, so a valid guess need not be a daily target.
 - The runtime loads the daily/practice deck from /data/footle-dictionary.json; source release and archive checksum must match the published player-shard manifest.
 - Player career clues are descriptive source records; they are not claims of independently audited official statistics. Multiple players may share a surname, so the clue trail supplies the disambiguation.
