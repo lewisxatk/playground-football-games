@@ -26,8 +26,10 @@ assert.equal(accepted.size, data.acceptedWords.length, "Accepted guess dictionar
 for (const word of words) assert.ok(accepted.has(word));
 const english = data.answers.filter(player => player.englishLeague).length;
 const international = data.answers.length - english;
-assert.ok(english / data.answers.length >= 0.74, "Footle answer deck must remain English-first");
-assert.ok(international >= 100, "Footle needs a meaningful international top-club share");
+const expectedEnglish = Math.round(data.answers.length * 0.9);
+assert.equal(english, expectedEnglish, "Footle must use a 90% English-football / 10% major-international split");
+assert.equal(international, data.answers.length - expectedEnglish, "Footle international share must be exactly the remaining 10%");
+assert.ok(international >= 50, "Footle needs at least 50 major-international answers at the 500-answer minimum");
 assert.equal(data.meta.answerCount, data.answers.length);
 assert.equal(data.meta.englishAnswers, english);
 assert.equal(data.meta.internationalAnswers, international);
