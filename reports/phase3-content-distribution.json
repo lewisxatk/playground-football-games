@@ -1,7 +1,7 @@
 {
   "format": "playground-phase3-content-distribution",
   "version": 1,
-  "generatedAt": "2026-12-15T22:56:20.693Z",
+  "generatedAt": "2026-12-15T23:08:34.926Z",
   "policy": {
     "playerKnowledge": "90% English/Premier League football; 10% recognisable major international club careers.",
     "note": "Competition-result questions are reported separately because they are match-result knowledge, not player-answer pools."
@@ -166,7 +166,7 @@
     "boardsWithAnySingleAnswerCell": 0,
     "catalogueBytes": 12096791,
     "catalogueSha256": "20952ad892d8ac97a6035385fe7eee68ce0857cc3947102df7bab320db09ada1",
-    "verifiedAt": "2026-12-15T22:56:20.499Z"
+    "verifiedAt": "2026-12-15T23:08:34.730Z"
   },
   "checks": {
     "passed": true,
