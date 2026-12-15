@@ -1,6 +1,6 @@
 # PLAYGROUND — Master Build Checklist & Handover
 
-**Last audited:** 2026-12-14 — PLAYGROUND 3.0 Phase 1 integration review
+**Last audited:** 2026-12-15 — PLAYGROUND 3.0 Phase 3 generated-data, validation and preview acceptance
 **Repository:** https://github.com/lewisxatk/playground-football-games  
 **Production:** https://playground-football-games.pages.dev  
 **Purpose:** This file is the persistent project memory and source of truth for implementation status. Update it at the end of every development batch. Do not mark a task complete merely because a route or visual mock-up exists; the behaviour must be implemented and build-tested.
@@ -14,10 +14,10 @@
 
 ## 0. Current verified baseline
 
-**Latest build-verified commit:** 'bb59a028051c23116ba09bf0500613396cc55ca0'  
-**Latest CI:** [46144352286](https://github.com/lewisxatk/playground-football-games/actions/runs/46144352286) passed (build job successful). The latest CI run verifies compilation/data validation, not a production deployment.  
-**Latest successful production deployment:** '080c98c9-1d0b-4d61-bf4a-6ffe734c6d8a'  
-**Build and deploy:** GitHub Actions run [45995395088](https://github.com/lewisxatk/playground-football-games/actions/runs/45995395088) passed; Cloudflare Pages build and deploy stages both succeeded. Preview: https://080c98c9.playground-football-games.pages.dev.
+**Latest verified code commit:** `17e0328e1b368a4543141f240355ad9bb850b475` — CI run [49666654818](https://github.com/lewisxatk/playground-football-games/actions/runs/49666654818) passed all 19 build, data, game-pool, Footle, Quick Quiz, Career File, Football Grid, distribution and published-asset steps.  
+**Latest generated-data commit:** `5a3831e6198a786746c3c4d1554213039e1b6bdf` — player refresh run [49666654815](https://github.com/lewisxatk/playground-football-games/actions/runs/49666654815) passed the full generation build and every validator before committing the data-1.47.3 archive.  
+**Latest successful feature preview:** https://65d29e58.playground-football-games.pages.dev — Cloudflare Pages deployment `65d29e58-719e-45b2-b49f-690efdc7c701`, build and deploy stages passed for generated-data commit `5a3831e`.  
+**Production:** `main` and the canonical production deployment remain unchanged; Phase 3 is preview-only pending owner acceptance.
 
 - [x] Sixteen game routes and a 16-tile home directory exist: Lowball, The Climb, Draft XI, Career File, Footle, Connections, Football Grid, Ladder, The Reveal, Football 501, Link Up, Missing XI, Football Strands, Scout Signal, Tournament Nation and The Quick Quiz.
 - [x] The shared home/menu/navigation shell, unique per-game colour palettes and display-heading fonts, responsive layouts and Motion/CSS/SVG animation system are implemented.
@@ -841,7 +841,7 @@ The code integration, branch dependency cleanup, build-order correction and depl
 ## 2026-12-15 — PLAYGROUND 3.0 Phase 3 game and content upgrades
 
 - [x] Replace sampled Footle answers with a generated 5/6-letter QID-linked surname answer deck and separate accepted-guess dictionary (builder, validator, runtime loader, retry states and published-asset checks added).
-- [x] Preserve a 75/25 English-football/international answer distribution and fail the Footle build if the minimum 500 verified-answer target cannot be met.
+- [x] Enforce a 90/10 English-football / recognisable major-international answer distribution and fail the Footle build if the minimum 500 verified-answer target cannot be met.
 - [x] Add Nations × Premier League Clubs to the existing Football Grid catalogue by transposing already validated Premier League × Nations boards. Keep sixteen distinct player solutions and audit both row/column axis labels.
 - [x] Expand Connections group categories using source-backed club, nationality, position, latest league, career start decade and career club-count facts.
 - [x] Upgrade Question Bank to version 5 and remove ambiguous or non-unique player identities before calculating answer-participant coverage.
@@ -859,5 +859,14 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [x] Add bounded recent-practice history to Footle, Connections, Off Radar, Mystery Player and Teammate Bridge without changing deterministic daily seeds.
 - [x] Add Connections' three-of-four "ONE AWAY" feedback and correct The Reveal's winning-guess score calculation.
 - [x] Make the standard Pages build generate question, competition, Football Grid and Footle assets before Vite, then audit the grid and published assets.
+- [x] Replace the old 75/25 player-answer mix with the issue #9 90/10 English-football / recognisable major-international rule in both Footle and every Quick Quiz tier.
+- [x] Generate the data-1.47.3 archive: 66,376 player records across 67 verified shards, 332 canonical clubs and refreshed mobile pools.
+- [x] Generate and validate Footle: 800 unique QID-backed answers (720 English / 80 major international) and 4,637 accepted guesses.
+- [x] Generate and validate Quick Quiz v5: 800 player questions per tier (720/80), 980 distinct player participants per tier, plus 300 separate competition-result questions per tier (1,200 total).
+- [x] Regenerate Football Grid: 2,080 boards, 260 for each of eight difficulty/orientation combinations; 2,080 unique clue signatures and answer sets, no single-answer cells.
+- [x] Generate `reports/phase3-content-distribution.json`; Footle, all four Quick Quiz tiers, competition-result reporting and Football Grid checks pass with zero audit failures.
+- [x] Pass TypeScript, Vite, player/mobile pool, football knowledge, Career File special pools, Footle, question-bank, Football Grid, distribution and published-asset validators. CI run 49666654818 and player refresh run 49666654815 passed.
+- [x] Deploy the generated-data feature branch to Cloudflare preview: https://65d29e58.playground-football-games.pages.dev.
+- [ ] Manual owner acceptance on iPhone Safari and desktop; compare Career File 1 and 2.0 before selecting a preferred version. Keep production `main` untouched until this is accepted.
 
-**Scope note:** Code-level Phase 3 changes are prepared on the feature branch only. The generated question/Footle/Grid data and final build checks are acceptance gates, not assumed passes.
+**Scope note:** Phase 3 implementation, generated data and automated build/validation gates are complete on the feature branch. Physical iPhone Safari and desktop acceptance remains an owner test; Career File 1 stays the fallback and Career File 2.0 remains separate.
