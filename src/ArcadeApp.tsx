@@ -158,6 +158,10 @@ function archiveGuess(input:string,players:GamePlayer[]):GamePlayer|undefined{
   const matches=players.filter(player=>[player.name,player.surname??"",...(player.aliases??[])].some(alias=>normalise(alias)===key));
   return matches.length===1?matches[0]:undefined;
 }
+function answerMatches(input:string,player:GamePlayer,pool:GamePlayer[]):boolean{
+  const match=archiveGuess(input,pool);
+  return Boolean(match&&match.archiveId===player.archiveId);
+}
 function acceptedName(input:string,accepted:string[]){const value=normalise(input);return accepted.some(x=>normalise(x)===value);}
 function pageFromPath(path:string){return path.replace(/^\/|\/$/g,"").split("/")[0]||"home";}
 
