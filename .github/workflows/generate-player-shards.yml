@@ -5,6 +5,8 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "scripts/build_player_shards.py"
+      - "scripts/build-question-bank.mjs"
+      - "scripts/build-competition-question-bank.mjs"
       - "scripts/build_club_archive.py"
       - "scripts/build-career-file-special-pools.py"
       - "scripts/validate-football-knowledge.mjs"
