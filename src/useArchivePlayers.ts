@@ -6,6 +6,21 @@ const DB_NAME = "playground-football-cache";
 const STORE_NAME = "player-pools";
 const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 
+// Keep game samples stable and safe: a duplicate ID or explicitly ambiguous
+// identity must never become a second answer card or silently merge namesakes.
+function identitySafePlayers(players: ArchiveGamePlayer[]): ArchiveGamePlayer[] {
+  const seen = new Set<string>();
+  const safe: ArchiveGamePlayer[] = [];
+  for (const player of players) {
+    if (!player?.id || !player.name || player.identityCollision === true ||
+        player.identityConfidence === "ambiguous_collision" ||
+        player.identityConfidence === "ambiguous_name_only" || seen.has(player.id)) continue;
+    seen.add(player.id);
+    safe.push(player);
+  }
+  return safe;
+}
+
 function openCache(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
   return new Promise(resolve => {

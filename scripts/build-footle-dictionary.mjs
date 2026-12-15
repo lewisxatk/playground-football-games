@@ -66,9 +66,9 @@ for (const shard of manifest.shards ?? []) {
     if (!region) continue;
     people.push({
       id, word, name,
-      nationality: String(player.nationality ?? "Not listed"),
-      position: String(player.position ?? "Not listed"),
-      league: String(player.currentLeague ?? player.currentCountry ?? "Not listed"),
+      nationality: String(player.nationality ?? "").trim() || "Not listed",
+      position: String(player.position ?? "").trim() || "Not listed",
+      league: String(player.currentLeague ?? "").trim() || String(player.currentCountry ?? "").trim() || "Not listed",
       clubs: unique([...(player.clubs ?? []), ...(player.spells ?? []).map(spell => spell.club)]),
       firstYear: player.firstYear != null && Number.isFinite(Number(player.firstYear)) ? Number(player.firstYear) : null,
       lastYear: player.lastYear != null && Number.isFinite(Number(player.lastYear)) ? Number(player.lastYear) : null,

@@ -463,7 +463,6 @@ function wordleEval(guess:string,target:string){
  for(let i=0;i<target.length;i++){if(result[i]==="correct")continue;const at=letters.indexOf(guess[i]);if(at>=0){result[i]="present";letters[at]="";}}
  return result;
 }
-function footleNormaliseName(value:string){return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");}
 function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();
  const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));
@@ -489,6 +488,7 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const targetAnswer=answerPool.length?answerPool[hashSeed(seed+":answer")%answerPool.length]:null;
  const target=targetAnswer?.word??"";
  const wordLength=target.length||5;
+ const win=Boolean(target&&guesses.includes(target));
  const baseClue=useMemo(()=>{
    if(!targetAnswer)return "Premier League footballer.";
    if(targetAnswer.englishLeague)return targetAnswer.firstYear!==null&&targetAnswer.lastYear!==null
