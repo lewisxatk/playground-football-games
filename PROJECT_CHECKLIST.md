@@ -14,9 +14,9 @@
 
 ## 0. Current verified baseline
 
-**Latest verified code commit:** `17e0328e1b368a4543141f240355ad9bb850b475` — CI run [49666654818](https://github.com/lewisxatk/playground-football-games/actions/runs/49666654818) passed all 19 build, data, game-pool, Footle, Quick Quiz, Career File, Football Grid, distribution and published-asset steps.  
-**Latest generated-data commit:** `5a3831e6198a786746c3c4d1554213039e1b6bdf` — player refresh run [49666654815](https://github.com/lewisxatk/playground-football-games/actions/runs/49666654815) passed the full generation build and every validator before committing the data-1.47.3 archive.  
-**Latest successful feature preview:** https://65d29e58.playground-football-games.pages.dev — Cloudflare Pages deployment `65d29e58-719e-45b2-b49f-690efdc7c701`, build and deploy stages passed for generated-data commit `5a3831e`.  
+**Latest verified code commit:** `54c7be282e90e9002ef602fe962d5716921ea712` — CI run [49669791252](https://github.com/lewisxatk/playground-football-games/actions/runs/49669791252) passed all type, data, mobile-pool, question-bank, Footle, Career File, Football Grid, distribution and published-asset checks.  
+**Latest generated-data commit:** `a63ded89f1e6070238606eaf04f15ec569c0b22d` — player refresh run [49669791380](https://github.com/lewisxatk/playground-football-games/actions/runs/49669791380) passed the full generation build and validators before committing the data-1.47.3 archive and 90/10 mobile pools.  
+**Latest successful feature preview:** https://dfc1778d.playground-football-games.pages.dev — Cloudflare Pages deployment `dfc1778d-4903-4bf7-926d-1f8d7d33eae6`, build and deploy stages passed for generated-data commit `a63ded8`.  
 **Production:** `main` and the canonical production deployment remain unchanged; Phase 3 is preview-only pending owner acceptance.
 
 - [x] Sixteen game routes and a 16-tile home directory exist: Lowball, The Climb, Draft XI, Career File, Footle, Connections, Football Grid, Ladder, The Reveal, Football 501, Link Up, Missing XI, Football Strands, Scout Signal, Tournament Nation and The Quick Quiz.
@@ -863,6 +863,7 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [x] Generate the data-1.47.3 archive: 66,376 player records across 67 verified shards, 332 canonical clubs and refreshed mobile pools.
 - [x] Generate and validate Footle: 800 unique QID-backed answers (720 English / 80 major international) and 4,637 accepted guesses.
 - [x] Generate and validate Quick Quiz v5: 800 player questions per tier (720/80), 980 distinct player participants per tier, plus 300 separate competition-result questions per tier (1,200 total).
+- [x] Balance all shared mobile player pools independently: Undercard 1,620/180; Mystery Player 1,620/180; Teammate Bridge 2,160/240 (English/major international). Every pool has unique canonical identities and zero unclassified records.
 - [x] Regenerate Football Grid: 2,080 boards, 260 for each of eight difficulty/orientation combinations; 2,080 unique clue signatures and answer sets, no single-answer cells.
 - [x] Generate `reports/phase3-content-distribution.json`; Footle, all four Quick Quiz tiers, competition-result reporting and Football Grid checks pass with zero audit failures.
 - [x] Pass TypeScript, Vite, player/mobile pool, football knowledge, Career File special pools, Footle, question-bank, Football Grid, distribution and published-asset validators. CI run 49666654818 and player refresh run 49666654815 passed.
