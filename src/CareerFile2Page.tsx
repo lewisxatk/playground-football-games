@@ -390,7 +390,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     if(!player){setEnrichment(null);return;}
     let live=true;setEnrichmentLoading(true);setEnrichment(null);
     getCareerFileV2Enrichment(player.id).then(value=>{if(live)setEnrichment(value);})
-      .catch(()=>{if(live)setEnrichment({seasons:[],honours:[],teammates:[]});})
+      .catch(()=>{if(live)setEnrichment({seasons:[],honours:[],teammates:[],transfers:[]});})
       .finally(()=>{if(live)setEnrichmentLoading(false);});
     return()=>{live=false;};
   },[player?.id]);

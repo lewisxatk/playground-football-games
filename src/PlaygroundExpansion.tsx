@@ -13,7 +13,8 @@ function seededShuffle<T>(items:T[], seed:string):T[] { const result=[...items];
 function answerMatches(input:string, player:ArchiveGamePlayer, pool:ArchiveGamePlayer[]) {
  const key=normalise(input);
  if(!key)return false;
- const names=[player.name,player.fullName??"",...(player.aliases??[])].filter(Boolean);
+ const aliasNames=(player.aliases??[]).map(alias=>typeof alias==="string"?alias:(alias.title??"")).filter(Boolean);
+ const names=[player.name,player.fullName??"",...aliasNames].filter(Boolean);
  if(names.some(name=>normalise(name)===key))return true;
  const surname=normalise(player.name.trim().split(/\s+/).at(-1)??"");
  return key===surname && pool.filter(p=>normalise(p.name.trim().split(/\s+/).at(-1)??"")===surname).length===1;

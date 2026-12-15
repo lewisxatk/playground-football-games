@@ -93,12 +93,12 @@ type GamePlayer = Player & {
   careerGoalsRecorded:boolean;
   leagueAppsRecorded:boolean;
   leagueGoalsRecorded:boolean;
-  careerApps:number;
-  careerGoals:number;
-  leagueApps:number;
-  leagueGoals:number;
+  careerApps:number|null;
+  careerGoals:number|null;
+  leagueApps:number|null;
+  leagueGoals:number|null;
   leagueGoalSeasons:number;
-  leagueAssists:number;
+  leagueAssists:number|null;
   leagueAssistSeasons:number;
   statSeasons:number;
   firstYear:number|null;
@@ -122,7 +122,7 @@ function archivePlayerToGamePlayer(p:ArchiveGamePlayer):GamePlayer{
   const parts=name.split(/\s+/).filter(Boolean);
   const surname=parts.slice(-1)[0]??name;
   const birth=p.birthDate?new Date(p.birthDate+"T00:00:00Z"):null;
-  const age=birth&&!Number.isNaN(birth.getTime())?new Date().getUTCFullYear()-birth.getUTCFullYear():null;
+  const age=birth&&p.birthPrecision===11&&!Number.isNaN(birth.getTime())?new Date().getUTCFullYear()-birth.getUTCFullYear():null;
   const ageBand=age===null?"Unknown":age<20?"Teens":age<30?"20s":age<40?"30s":age<50?"40s":age<60?"50s":"60s+";
   return {
     name,surname:surname.toLocaleUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z]/g,""),
@@ -134,7 +134,7 @@ function archivePlayerToGamePlayer(p:ArchiveGamePlayer):GamePlayer{
     careerAppsRecorded:(p.careerAppearanceRows??0)>0,careerGoalsRecorded:(p.careerGoalRows??0)>0,
     leagueAppsRecorded:(p.leagueAppearanceRows??0)>0,leagueGoalsRecorded:(p.leagueGoalRows??0)>0,
     careerApps:p.appearances,careerGoals:p.goals,leagueApps:p.leagueAppearances,
-    leagueGoals:p.leagueGoals,leagueGoalSeasons:p.leagueGoalSeasons,leagueAssists:p.leagueAssists??0,leagueAssistSeasons:p.leagueAssistSeasons??0,statSeasons:p.seasons,firstYear:p.firstYear,lastYear:p.lastYear,
+    leagueGoals:p.leagueGoals,leagueGoalSeasons:p.leagueGoalSeasons,leagueAssists:p.leagueAssists??null,leagueAssistSeasons:p.leagueAssistSeasons??0,statSeasons:p.seasons,firstYear:p.firstYear,lastYear:p.lastYear,
     caps:p.caps,internationalGoals:p.internationalGoals,birthDate:p.birthDate,
     currentCountry:p.currentCountry,currentDivision:p.currentDivision
   };
@@ -253,7 +253,7 @@ function LowballPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
  const seed=mode==="daily"?"LOWBALL:"+utcDay():"LOWBALL:PRACTICE:"+practiceSeed;
  const {players:archivePlayers,loading:poolLoading,error:poolError,retry:retryPool}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const archivePool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer)
-   .filter(p=>p.leagueGoalSeasons>=2&&p.leagueGoals>=0&&p.name!=="Unknown player"),[archivePlayers]);
+   .filter(p=>p.leagueGoals!==null&&p.leagueGoalSeasons>=2&&p.leagueGoals>=0&&p.name!=="Unknown player"),[archivePlayers]);
  type DuelStatPlayer={name:string;value:number;club:string;seasons:number;id:string};
  const fallbackPool:DuelStatPlayer[]=LEAGUE_GOALS.map(p=>({name:p.name,value:p.value,club:"Premier League archive",seasons:1,id:p.name}));
  const sourcePool:DuelStatPlayer[]=archivePool.length>=2
@@ -379,9 +379,9 @@ const FALLBACK_DRAFT=[
  {name:"Alisson",pos:"GK",cost:8},{name:"Trent Alexander-Arnold",pos:"DEF",cost:9},{name:"Virgil van Dijk",pos:"DEF",cost:10},{name:"Rúben Dias",pos:"DEF",cost:9},{name:"Andrew Robertson",pos:"DEF",cost:8},{name:"Rodri",pos:"MID",cost:10},{name:"Kevin De Bruyne",pos:"MID",cost:10},{name:"Jude Bellingham",pos:"MID",cost:10},{name:"Bukayo Saka",pos:"FWD",cost:9},{name:"Erling Haaland",pos:"FWD",cost:11},{name:"Mohamed Salah",pos:"FWD",cost:11},{name:"Declan Rice",pos:"MID",cost:8},{name:"William Saliba",pos:"DEF",cost:8},{name:"Son Heung-min",pos:"FWD",cost:9},{name:"Bruno Fernandes",pos:"MID",cost:9},{name:"Ederson",pos:"GK",cost:7}
 ];
 function draftCost(p:GamePlayer):number{
- const experience=Math.sqrt(Math.max(0,p.careerApps))/9;
- const output=Math.sqrt(Math.max(0,p.careerGoals))/5;
- const leagueGoals=Math.sqrt(Math.max(0,p.leagueGoals))/7;
+ const experience=Math.sqrt(Math.max(0,p.careerApps??0))/9;
+ const output=Math.sqrt(Math.max(0,p.careerGoals??0))/5;
+ const leagueGoals=Math.sqrt(Math.max(0,p.leagueGoals??0))/7;
  return Math.max(4,Math.min(14,Math.round(4+experience+output+leagueGoals)));
 }
 function DraftPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
@@ -885,7 +885,7 @@ const LADDER_METRICS:{id:LadderMetric;label:string;short:string}[]=[
  {id:"caps",label:"International caps",short:"INTERNATIONAL CAPS"}
 ];
 function makeLadderSet(players:GamePlayer[],metric:LadderMetric,difficulty:LadderDifficulty,seed:number):LadderEntry[]{
- const eligible=players.map(p=>({id:p.archiveId,name:p.name,value:metric==="leagueGoals"?p.leagueGoals:metric==="careerApps"?p.careerApps:metric==="careerGoals"?p.careerGoals:p.caps??-1,coverage:metric==="leagueGoals"?p.leagueGoalSeasons:metric==="caps"?p.caps??0:p.statSeasons}))
+ const eligible=players.map(p=>({id:p.archiveId,name:p.name,value:(metric==="leagueGoals"?p.leagueGoals:metric==="careerApps"?p.careerApps:metric==="careerGoals"?p.careerGoals:p.caps)??-1,coverage:metric==="leagueGoals"?p.leagueGoalSeasons:metric==="caps"?p.caps??0:p.statSeasons}))
    .filter(p=>p.value>=0&&(metric!=="leagueGoals"||p.coverage>=2));
  if(eligible.length<5)return [];
  const thresholds:{min:number;max:number}={EASY:{min:.45,max:1},STANDARD:{min:.22,max:.6},HARD:{min:.08,max:.32},EXTREME:{min:0,max:.16}}[difficulty];
@@ -961,8 +961,8 @@ function RevealPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
    {label:"Position",value:target.position||"Position not recorded"},
    {label:"Career path",value:target.clubs.join(" → ")},
    {label:"Career record",value:target.lastYear!==null?target.firstYear+"–"+target.lastYear:"Career dates incomplete"},
-   {label:"Recorded appearances",value:target.careerApps.toLocaleString("en-GB")},
-   {label:"Recorded goals",value:target.careerGoals.toLocaleString("en-GB")}
+   {label:"Recorded appearances",value:target.careerApps===null?"Not recorded":target.careerApps.toLocaleString("en-GB")},
+   {label:"Recorded goals",value:target.careerGoals===null?"Not recorded":target.careerGoals.toLocaleString("en-GB")}
  ].filter(c=>Boolean(c.value)): [];
  const score=Math.max(0,1000-(Math.max(0,reveal-1)*100)-tries*45);
  const restart=(newMode:Mode=mode)=>{
@@ -1009,7 +1009,7 @@ function FiveOhOnePage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  const pool=useMemo(()=>{
    const mapped=archivePlayers.map(archivePlayerToGamePlayer).map(p=>({
      id:p.archiveId,name:p.name,
-     value:metric==="leagueGoals"?p.leagueGoals:(p.caps??-1),
+     value:metric==="leagueGoals"?(p.leagueGoals??-1):(p.caps??-1),
      label:metric==="leagueGoals"?"RECORDED LEAGUE GOALS":"INTERNATIONAL CAPS",
      coverage:metric==="leagueGoals"?p.leagueGoalSeasons:(p.caps??0)
    })).filter(p=>p.value>0&&(metric!=="leagueGoals"||p.coverage>=2));
@@ -1298,7 +1298,7 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number,difficulty:"EAS
    const familiarity=(p:GamePlayer)=>{const bigClubs=["Liverpool","Manchester United","Manchester City","Arsenal","Chelsea","Tottenham","Barcelona","Real Madrid","Bayern Munich","Juventus","AC Milan","Inter"];return (p.clubs.some(c=>bigClubs.includes(c))?2:0)+(p.nationality==="England"?1:0)+(p.active?1:0)+(p.clubs.length>=4?1:0);};
    const rankedMembers=[...group.members].sort((a,b)=>{
      const familiarityDelta=difficulty==="EASY"?familiarity(b)-familiarity(a):difficulty==="MEDIUM"?0:familiarity(a)-familiarity(b);
-     const experienceDelta=difficulty==="EXTREME"?(a.careerApps-b.careerApps):0;
+     const experienceDelta=difficulty==="EXTREME"?((a.careerApps??0)-(b.careerApps??0)):0;
      return familiarityDelta||experienceDelta||hashSeed(a.archiveId+seed)-hashSeed(b.archiveId+seed);
    });
    const orderedMembers=rankedMembers;

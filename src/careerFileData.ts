@@ -172,10 +172,10 @@ export type ArchiveGamePlayer = {
   careerGoalRows?: number;
   leagueAppearanceRows?: number;
   leagueGoalRows?: number;
-  leagueAppearances: number;
-  leagueGoals: number;
+  leagueAppearances: number | null;
+  leagueGoals: number | null;
   leagueGoalSeasons: number;
-  leagueAssists?: number;
+  leagueAssists?: number | null;
   leagueAssistSeasons?: number;
   seasons: number;
   firstYear: number | null;

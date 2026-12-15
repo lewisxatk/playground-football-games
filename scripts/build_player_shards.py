@@ -169,7 +169,7 @@ def clean_optional_number(value: Any) -> int | float | None:
         return None
 
 
-def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str, Any]]:
+def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: str) -> list[dict[str, Any]]:
     import duckdb  # installed by the GitHub Actions workflow
 
     conn = duckdb.connect(":memory:")
@@ -423,7 +423,7 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
                     "canonicalId": canonical_id,
                     "legacyId": legacy_id,
                     "identityConfidence": "verified_external_id" if player_qid else "ambiguous_name_only",
-                    "sourceIds": ([{"source": "Wikidata", "id": player_qid}] if player_qid else []) + [{"source": "OpenFootballBase-Data", "id": legacy_id, "release": release.get("tag_name")}],
+                    "sourceIds": ([{"source": "Wikidata", "id": player_qid}] if player_qid else []) + [{"source": "OpenFootballBase-Data", "id": legacy_id, "release": source_release}],
                     "name": str(row.get("name") or "Unknown player"),
                     "fullName": str(row.get("full_name") or row.get("name") or "Unknown player"),
                     "nationality": str(row.get("nationality") or row.get("senior_team") or ""),
@@ -503,7 +503,7 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="playground-players-") as temp:
         manifest, files = extract_release_tables(cache_path, Path(temp))
-        rows = build_rows(manifest, files)
+        rows = build_rows(manifest, files, str(release.get("tag_name") or ""))
 
     if len(rows) < 10000:
         raise RuntimeError(f"Unexpectedly small player export: {len(rows)} rows")
