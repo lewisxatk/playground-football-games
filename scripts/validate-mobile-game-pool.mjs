@@ -93,6 +93,14 @@ for (const [poolName, spec] of Object.entries(specs)) {
 
   const ids = new Set();
   let eligible = 0;
+  let english = 0;
+  let international = 0;
+  const expectedEnglish = Math.round(spec.count * 0.9);
+  const expectedInternational = spec.count - expectedEnglish;
+  assert.deepEqual(entry.regionCounts, { ENGLISH: expectedEnglish, INTERNATIONAL: expectedInternational },
+    poolName + " manifest must declare the 90/10 player-content mix");
+  assert.deepEqual(payload.distribution, { ENGLISH: expectedEnglish, INTERNATIONAL: expectedInternational },
+    poolName + " payload must declare the 90/10 player-content mix");
   for (const player of payload.players) {
     assert.ok(player.id && player.canonicalId && player.id === player.canonicalId, poolName + " player needs canonical ID");
     assert.ok(!ids.has(player.canonicalId), poolName + " contains duplicate canonical IDs");
@@ -102,6 +110,8 @@ for (const [poolName, spec] of Object.entries(specs)) {
     assert.equal(typeof player.identityCollision, "boolean", "collision state must be explicit");
     assert.equal(player.identityCollision, false, "ambiguous same-name identities must not enter a guess pool");
     assert.ok(player.name && Array.isArray(player.aliases) && Array.isArray(player.clubs) && Array.isArray(player.spells));
+    assert.ok(player.region === "ENGLISH" || player.region === "INTERNATIONAL", poolName + " player needs a supported region classification");
+    if (player.region === "ENGLISH") english++; else international++;
     assert.ok(player.sourceIds.some(source => source.source === "OpenFootballBase-Data" && source.id === player.legacyId));
     if (poolName !== "undercard") {
       assert.ok(player.spells.length >= 2, poolName + " player needs at least two career spells");
@@ -112,6 +122,8 @@ for (const [poolName, spec] of Object.entries(specs)) {
     if (poolName === "teammateBridge" && player.spells.length >= 2) eligible++;
   }
   assert.equal(eligible, entry.count, poolName + " contains a player outside its eligibility rules");
+  assert.equal(english, expectedEnglish, poolName + " must contain exactly 90% English-football players");
+  assert.equal(international, expectedInternational, poolName + " must contain exactly 10% major-international players");
   if (poolName === "teammateBridge") {
     const routeCount = countBridgeRoutes(payload.players);
     assert.ok(routeCount >= 10, "Teammate Bridge pool must generate at least ten dated multi-hop routes");
