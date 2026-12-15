@@ -6,6 +6,21 @@ const DB_NAME = "playground-football-cache";
 const STORE_NAME = "player-pools";
 const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 
+// Keep game samples stable and safe: a duplicate ID or explicitly ambiguous
+// identity must never become a second answer card or silently merge namesakes.
+function identitySafePlayers(players: ArchiveGamePlayer[]): ArchiveGamePlayer[] {
+  const seen = new Set<string>();
+  const safe: ArchiveGamePlayer[] = [];
+  for (const player of players) {
+    if (!player?.id || !player.name || player.identityCollision === true ||
+        player.identityConfidence === "ambiguous_collision" ||
+        player.identityConfidence === "ambiguous_name_only" || seen.has(player.id)) continue;
+    seen.add(player.id);
+    safe.push(player);
+  }
+  return safe;
+}
+
 function openCache(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
   return new Promise(resolve => {
@@ -85,7 +100,7 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
   const index=await getStaticIndex();
   if(!index?.shards?.length)return null;
   const start=seededHash(seed)%index.shards.length;
-  const selected:NonNullable<StaticPlayerIndex["shards"]>=[];
+  const selected:NonNullable<StaticPlayerIndex["shards"]> = [];
   let count=0;
   for(let offset=0;offset<index.shards.length&&count<limit;offset++){
     const shard=index.shards[(start+offset)%index.shards.length];
@@ -93,9 +108,9 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
     selected.push(shard);count+=shard.count;
   }
   if(!selected.length||count<Math.min(limit,500))return null;
-  const cacheKey="static:"+index.sourceAssetSha256+":"+selected.map(shard=>shard.file).join(",")+":"+seed+":"+limit;
+  const cacheKey = `static-identity-safe-v2:${index.sourceAssetSha256}:${selected.map(shard => shard.file).join(",")}:${seed}:${limit}`;
   const cached=await readCache(cacheKey);
-  if(cached)return cached.slice(0,limit);
+  if(cached)return identitySafePlayers(cached).slice(0,limit);
   const payloads=await Promise.all(selected.map(async shard=>{
     const response=await fetch("/data/player-shards/"+shard.file,{cache:"force-cache"});
     if(!response.ok)throw new Error("Static player shard could not be loaded ("+response.status+").");
@@ -107,7 +122,7 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
     return rows;
   }));
   const all=payloads.flat();
-  const distinct=Array.from(new Map(all.filter(player=>player?.id&&player.name).map(player=>[player.id,player])).values());
+  const distinct=identitySafePlayers(Array.from(new Map(all.filter(player=>player?.id&&player.name).map(player=>[player.id,player])).values()));
   const sampled=distinct.sort((a,b)=>seededHash(seed+":"+a.id)-seededHash(seed+":"+b.id)).slice(0,limit);
   if(sampled.length<Math.min(limit,500))throw new Error("Static player sample is too small to start a game.");
   await writeCache(cacheKey,sampled);
@@ -116,6 +131,67 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
 
 export async function getStaticArchivePlayers(seed:string,limit=1600):Promise<ArchiveGamePlayer[]|null>{
   try{return await loadStaticPlayerShard(seed,limit);}catch{return null;}
+}
+
+export type MobileGamePoolName = "undercard" | "mysteryPlayer" | "teammateBridge";
+type MobileGamePoolEntry = { file:string; sha256:string; bytes:number; count:number; eligibleCount:number };
+type MobileGamePoolManifest = {
+  format?: string;
+  version?: number;
+  source?: string;
+  sourceRelease?: string;
+  sourceAssetSha256?: string;
+  pools?: Partial<Record<MobileGamePoolName,MobileGamePoolEntry>>;
+};
+let mobileGamePoolManifestPromise:Promise<MobileGamePoolManifest>|null=null;
+const mobileGamePoolPromises=new Map<MobileGamePoolName,Promise<ArchiveGamePlayer[]>>();
+const poolFilename:Record<MobileGamePoolName,string>={undercard:"undercard",mysteryPlayer:"mystery-player",teammateBridge:"teammate-bridge"};
+
+async function getMobileGamePoolManifest():Promise<MobileGamePoolManifest>{
+  if(!mobileGamePoolManifestPromise){
+    mobileGamePoolManifestPromise=(async()=>{
+      const response=await fetch("/data/game-pools/manifest.json",{cache:"no-cache"});
+      if(!response.ok)throw new Error("The compact mobile player manifest is not published yet.");
+      const manifest=await response.json() as MobileGamePoolManifest;
+      if(manifest.format!=="playground-mobile-game-pool-manifest"||manifest.version!==2||
+        manifest.source!=="OpenFootballBase-Data"||!manifest.sourceRelease||
+        !manifest.sourceAssetSha256||!manifest.pools)
+        throw new Error("The compact mobile player manifest is invalid.");
+      return manifest;
+    })().catch(error=>{mobileGamePoolManifestPromise=null;throw error;});
+  }
+  return mobileGamePoolManifestPromise;
+}
+
+/** Fetch only the compact, content-addressed player data needed by the selected game. */
+export async function getCompactGamePlayers(poolName:MobileGamePoolName):Promise<ArchiveGamePlayer[]> {
+  const existing=mobileGamePoolPromises.get(poolName);
+  if(existing)return existing;
+  const request=(async()=>{
+    const manifest=await getMobileGamePoolManifest();
+    const entry=manifest.pools?.[poolName];
+    const prefix=poolFilename[poolName];
+    if(!entry||!entry.file||!new RegExp("^players-"+prefix+"-[a-f0-9]{16}\\.json$").test(entry.file)||
+      !entry.sha256||!Number.isInteger(entry.bytes)||!Number.isInteger(entry.count)||
+      !Number.isInteger(entry.eligibleCount))
+      throw new Error("The "+poolName+" mobile player pool entry is invalid.");
+    const response=await fetch("/data/game-pools/"+entry.file,{cache:"force-cache"});
+    if(!response.ok)throw new Error("The "+poolName+" player data could not be loaded ("+response.status+").");
+    const payload=await response.json() as {format?:string;version?:number;pool?:string;sourceRelease?:string;sourceAssetSha256?:string;players?:ArchiveGamePlayer[]};
+    if(payload.format!=="playground-mobile-game-pool"||payload.version!==2||payload.pool!==poolName||
+      payload.sourceRelease!==manifest.sourceRelease||payload.sourceAssetSha256!==manifest.sourceAssetSha256||
+      !Array.isArray(payload.players)||payload.players.length!==entry.count)
+      throw new Error("The "+poolName+" player data does not match its manifest.");
+    const ids=new Set<string>();
+    for(const player of payload.players){
+      if(!player?.id||player.id!==player.canonicalId||!player.name||ids.has(player.id))
+        throw new Error("The "+poolName+" pool contains an invalid or duplicate player identity.");
+      ids.add(player.id);
+    }
+    return payload.players;
+  })().catch(error=>{mobileGamePoolPromises.delete(poolName);throw error;});
+  mobileGamePoolPromises.set(poolName,request);
+  return request;
 }
 
 function poolFor(key: string, limit: number): Promise<ArchiveGamePlayer[]> {
@@ -130,7 +206,7 @@ function poolFor(key: string, limit: number): Promise<ArchiveGamePlayer[]> {
       // a new shard set is being deployed or an individual static asset fails.
     }
     const cached = await readCache(key);
-    if (cached) return cached.slice(0, limit);
+    if (cached) return identitySafePlayers(cached).slice(0, limit);
     const players = await getArchiveGamePlayers(limit, key);
     await writeCache(key, players);
     return players;

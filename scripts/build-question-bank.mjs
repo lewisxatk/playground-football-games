@@ -6,10 +6,10 @@ const root = resolve(process.cwd());
 const manifestPath = resolve(root, "public/data/player-shards/manifest.json");
 const outputPath = resolve(root, "public/data/question-bank.json");
 const TARGET = 800;
-const ENGLISH_TARGET = 600;
-const INTERNATIONAL_TARGET = 200;
-const ODD_ENGLISH = 40;
-const ODD_INTERNATIONAL = 20;
+const ENGLISH_TARGET = 720;
+const INTERNATIONAL_TARGET = 80;
+const ODD_ENGLISH = 48;
+const ODD_INTERNATIONAL = 12;
 const SOURCE = "OpenFootballBase-Data player/career archive";
 const DISCLAIMER = "Source records are unverified and coverage varies; missing values are not zero.";
 
@@ -27,21 +27,18 @@ const shuffled = (items, seed) => {
 };
 const unique = values => [...new Set(values.map(value => String(value ?? "").trim()).filter(Boolean))];
 const number = value => value == null || value === "" || !Number.isFinite(Number(value)) ? null : Number(value);
+const ENGLISH_CLUB_MARKERS = ["arsenal", "aston villa", "barnsley", "birmingham city", "blackburn rovers", "blackpool", "bolton wanderers", "bournemouth", "brighton", "brentford", "burnley", "cardiff city", "charlton athletic", "chelsea", "coventry city", "crystal palace", "derby county", "everton", "fulham", "huddersfield town", "hull city", "ipswich town", "leeds united", "leicester city", "liverpool", "luton town", "manchester city", "manchester united", "middlesbrough", "newcastle united", "norwich city", "nottingham forest", "portsmouth", "qpr", "reading", "sheffield united", "sheffield wednesday", "southampton", "stoke city", "sunderland", "swansea city", "tottenham", "watford", "west bromwich", "west ham", "wigan athletic", "wolves", "bristol city", "bristol rovers", "doncaster rovers", "exeter city", "grimsby town", "lincoln city", "mansfield town", "millwall", "northampton town", "notts county", "oxford united", "peterborough united", "plymouth argyle", "port vale", "rotherham united", "stockport county", "walsall", "wycombe wanderers"].map(normalise);
+const MAJOR_INTERNATIONAL_CLUB_MARKERS = ["real madrid", "barcelona", "bayern munich", "paris saint germain", "juventus", "inter milan", "ac milan", "atletico madrid", "borussia dortmund", "ajax", "benfica", "porto", "sporting cp", "napoli", "roma", "psv", "feyenoord"].map(normalise);
+const hasClubMarker = (player, markers) => unique([...(player.clubs ?? []), player.currentClub, ...(player.spells ?? []).map(spell => spell.club)])
+  .map(normalise).some(name => markers.some(marker => name.includes(marker)));
 const regionOf = player => {
   const country = normalise(player.currentCountry);
   const league = normalise(player.currentLeague);
   const englishLeague = league.startsWith("efl") || league.includes("englishfootball") ||
     ["premierleague", "championship", "leagueone", "leaguetwo", "nationalleague"].includes(league);
-  // UK country metadata does not always distinguish England, Scotland, Wales
-  // and Northern Ireland. Only identify those records as English when their
-  // league metadata identifies an English competition.
-  if (country.includes("england") || country.includes("angleterre")) return "ENGLISH";
-  if (country.includes("unitedkingdom") || country.includes("greatbritain") || country.includes("royaumeuni") || country === "uk" || country === "gb") {
-    return englishLeague ? "ENGLISH" : "INTERNATIONAL";
-  }
-  if (country) return "INTERNATIONAL";
-  if (league.startsWith("eng") || league.includes("englishfootball")) return "ENGLISH";
-  if (league) return "INTERNATIONAL";
+  if (country.includes("england") || country.includes("angleterre") || englishLeague ||
+      league.startsWith("eng") || hasClubMarker(player, ENGLISH_CLUB_MARKERS)) return "ENGLISH";
+  if (hasClubMarker(player, MAJOR_INTERNATIONAL_CLUB_MARKERS)) return "INTERNATIONAL";
   return null;
 };
 const positionLabel = raw => {
@@ -89,7 +86,7 @@ if (manifest.source !== "OpenFootballBase-Data" || !Array.isArray(manifest.shard
 }
 try {
   const existing = JSON.parse(await readFile(outputPath, "utf8"));
-  if (existing.version === 4 && existing.sourceRelease === manifest.sourceRelease &&
+  if (existing.version === 5 && existing.sourceRelease === manifest.sourceRelease &&
       existing.meta?.targetPerTier === TARGET &&
       ["EASY", "MEDIUM", "HARD", "EXTREME"].every(tier =>
         existing.tiers?.[tier]?.length === TARGET &&
@@ -114,6 +111,12 @@ for (const shard of manifest.shards) {
   players.push(...payload.players);
 }
 if (players.length !== manifest.playerCount) throw new Error("Player count does not match the static archive manifest.");
+const normalizedNameCounts = new Map();
+for (const player of players) {
+  const key = normalise(player.name);
+  if (key) normalizedNameCounts.set(key, (normalizedNameCounts.get(key) ?? 0) + 1);
+}
+
 
 const clubs = unique(players.flatMap(player => [...(player.clubs ?? []), player.currentClub]));
 const nationalities = unique(players.map(player => player.nationality));
@@ -189,9 +192,9 @@ const add = (tier, player, region, idSuffix, category, question, answer, options
     source: SOURCE + " (CC BY-SA 4.0) · " + DISCLAIMER
   });
 };
-const isUsablePlayer = player => player.id && player.name && player.name !== "Unknown player" && !/^name:/i.test(player.id);
+const isUsablePlayer = player => player.id && player.name && player.name !== "Unknown player" && !/^name:/i.test(player.id) && player.identityCollision !== true && player.identityConfidence !== "ambiguous_name_only" && player.identityConfidence !== "ambiguous_collision" && normalizedNameCounts.get(normalise(player.name)) === 1;
 const EASY_TOP_LEAGUES = new Set([
-  "premierleague", "fussballbundesliga", "seriea", "primadivisiondeespana",
+  "premierleague", "eflchampionship", "eflleagueone", "eflleaguetwo", "fussballbundesliga", "seriea", "primadivisiondeespana",
   "primeradivisiondeespana", "championnatdefrancedefootball", "primeiraliga",
   "eredivisie", "superlig", "majorleaguesoccer", "saudiproleague",
   "campeonatobrasileiroseriea", "ligamx"
@@ -411,7 +414,7 @@ for (const tier of ["EASY", "MEDIUM", "HARD", "EXTREME"]) {
 }
 
 const bank = {
-  version: 4,
+  version: 5,
   source: manifest.source,
   sourceRelease: manifest.sourceRelease,
   sourceReleaseUrl: manifest.sourceReleaseUrl ?? manifest.releaseUrl,
@@ -422,8 +425,9 @@ const bank = {
     distribution,
     categoryCounts,
     formatCounts,
-    regionalRule: "Questions are grouped by the country/league of the player's latest recorded club, not the player's nationality. United Kingdom records without English league metadata are classified as international because the source does not always distinguish the UK nations.",
-    note: "English share refers to clubs identified as English by their country or league metadata. International share includes other countries and leagues present in the source archive."
+    regionalRule: "90% English-football records are identified through England/English competition metadata or a recorded English club career; the 10% international slice is restricted to major European clubs such as Real Madrid, Barcelona, Bayern Munich and Paris Saint-Germain.",
+    identityRule: "Only source IDs with a unique normalized player name are eligible; name-only, duplicate-name and explicitly ambiguous identities are excluded.",
+    note: "This is a player-knowledge mix, not a nationality split. Lesser-known overseas leagues are excluded from the international slice; mixed competition-result questions are reported separately."
   },
   tiers
 };
