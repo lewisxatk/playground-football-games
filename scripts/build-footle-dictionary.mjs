@@ -15,24 +15,22 @@ const unique = (values) => [...new Set(values.map(value => String(value ?? "").t
 const ENGLISH_CLUBS = new Set([
   "Arsenal","Aston Villa","Barnsley","Birmingham City","Blackburn Rovers","Blackpool","Bolton Wanderers","Bournemouth","Brighton","Brighton and Hove Albion","Brentford","Burnley","Cardiff City","Charlton Athletic","Chelsea","Coventry City","Crystal Palace","Derby County","Everton","Fulham","Huddersfield Town","Hull City","Ipswich Town","Leeds United","Leicester City","Liverpool","Luton Town","Manchester City","Manchester United","Middlesbrough","Newcastle United","Norwich City","Nottingham Forest","Oldham Athletic","Portsmouth","Queens Park Rangers","Reading","Sheffield United","Sheffield Wednesday","Southampton","Stoke City","Sunderland","Swansea City","Tottenham Hotspur","Watford","West Bromwich Albion","West Ham United","Wigan Athletic","Wimbledon","Wolverhampton Wanderers","Accrington Stanley","Blackpool","Bradford City","Bristol City","Bristol Rovers","Burton Albion","Cambridge United","Carlisle United","Cheltenham Town","Colchester United","Crawley Town","Crewe Alexandra","Doncaster Rovers","Exeter City","Fleetwood Town","Gillingham","Grimsby Town","Harrogate Town","Leyton Orient","Lincoln City","Mansfield Town","Milton Keynes Dons","Morecambe","Newport County","Northampton Town","Notts County","Oxford United","Peterborough United","Plymouth Argyle","Port Vale","Rotherham United","Salford City","Shrewsbury Town","Stevenage","Stockport County","Tranmere Rovers","Walsall","Wycombe Wanderers","AFC Wimbledon"
 ].map(value => normalise(value)));
-const EUROPEAN_CLUBS = new Set([
-  "Ajax","PSV","Feyenoord","Real Madrid","Barcelona","Atletico Madrid","Athletic Bilbao","Sevilla","Valencia","Villarreal","Bayern Munich","Borussia Dortmund","Bayer Leverkusen","RB Leipzig","Juventus","Inter","Inter Milan","AC Milan","Napoli","Roma","Lazio","Paris Saint-Germain","Marseille","Monaco","Benfica","Porto","Sporting CP","Celtic","Rangers","Galatasaray","Fenerbahce","Besiktas"
-].map(value => normalise(value)));
-const TOP_LEAGUES = new Set([
-  "premierleague","eflchampionship","eflleagueone","eflleaguetwo","championship","leagueone","leaguetwo",
-  "laliga","primadivisiondeespana","fussballbundesliga","bundesliga","seriea","ligue1","eredivisie"
-]);
+const MAJOR_INTERNATIONAL_CLUBS = [
+  "Real Madrid","Barcelona","Bayern Munich","Paris Saint-Germain","Juventus","Inter Milan","AC Milan",
+  "Atletico Madrid","Borussia Dortmund","Ajax","Benfica","Porto","Sporting CP","Napoli","Roma","PSV","Feyenoord"
+].map(value => normalise(value));
 function surnameFromName(name) {
   const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);
   return parts.at(-1) ?? "";
 }
 function playerRegion(player) {
-  const clubs = unique([...(player.clubs ?? []), ...(player.spells ?? []).map(spell => spell.club)]);
+  const clubs = unique([...(player.clubs ?? []), player.currentClub, ...(player.spells ?? []).map(spell => spell.club)]);
   const keys = clubs.map(normalise);
   const league = normalise(player.currentLeague);
-  const english = keys.some(club => ENGLISH_CLUBS.has(club)) || ["england","eng","unitedkingdom"].includes(normalise(player.currentCountry)) ||
+  const english = keys.some(name => [...ENGLISH_CLUBS].some(club => name.includes(club))) ||
+    ["england","eng","unitedkingdom"].includes(normalise(player.currentCountry)) ||
     ["premierleague","eflchampionship","eflleagueone","eflleaguetwo","championship","leagueone","leaguetwo"].includes(league);
-  const international = keys.some(club => EUROPEAN_CLUBS.has(club)) || TOP_LEAGUES.has(league);
+  const international = keys.some(name => MAJOR_INTERNATIONAL_CLUBS.some(club => name.includes(club)));
   if (english) return "ENGLISH";
   if (international) return "INTERNATIONAL";
   return "";
@@ -90,12 +88,12 @@ for (const player of people) {
 const candidates = [...bestByWord.values()];
 const english = candidates.filter(player => player.englishLeague).sort((a,b) => b.rank-a.rank || stable(a.id).localeCompare(stable(b.id)));
 const international = candidates.filter(player => !player.englishLeague).sort((a,b) => b.rank-a.rank || stable(a.id).localeCompare(stable(b.id)));
-const answerCount = Math.min(800, Math.floor(english.length / 0.75), Math.floor(international.length / 0.25));
+const answerCount = Math.min(800, Math.floor(english.length / 0.9), Math.floor(international.length / 0.1));
 if (answerCount < 500) {
-  throw new Error("Footle needs at least 500 unique QID-backed surnames with a 75/25 English/international mix. Found " +
+  throw new Error("Footle needs at least 500 unique QID-backed surnames with a 90/10 English/major-international mix. Found " +
     JSON.stringify({ uniqueSurnames: candidates.length, english: english.length, international: international.length, possibleAnswers: answerCount }));
 }
-const englishCount = Math.round(answerCount * 0.75);
+const englishCount = Math.round(answerCount * 0.9);
 const selected = [
   ...english.slice(0, englishCount),
   ...international.slice(0, answerCount - englishCount)
@@ -123,7 +121,7 @@ const output = {
   warnings: [
     "Player career details and club associations are source-reported, not independently audited official statistics.",
     "Answer words are unique normalized five- or six-letter surnames linked to exact Wikidata QIDs.",
-    "The daily answer deck is 75% English-football career associations and 25% major European-football associations."
+    "The daily answer deck targets 90% English-football career associations and 10% major-international-club career associations."
   ],
   meta: {
     answerCount: answers.length,
