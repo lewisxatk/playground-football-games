@@ -85,7 +85,7 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
   const index=await getStaticIndex();
   if(!index?.shards?.length)return null;
   const start=seededHash(seed)%index.shards.length;
-  const selected:NonNullable<StaticPlayerIndex["shards"]>=[];
+  const selected:NonNullable<StaticPlayerIndex["shards"]> = [];
   let count=0;
   for(let offset=0;offset<index.shards.length&&count<limit;offset++){
     const shard=index.shards[(start+offset)%index.shards.length];
@@ -93,7 +93,7 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
     selected.push(shard);count+=shard.count;
   }
   if(!selected.length||count<Math.min(limit,500))return null;
-  const cacheKey="static-identity-safe-v2:"+index.sourceAssetSha256+":"+selected.map(shard=>shard.file).join(",")+":"+seed+":"+limit;
+  const cacheKey = `static-identity-safe-v2:${index.sourceAssetSha256}:${selected.map(shard => shard.file).join(",")}:${seed}:${limit}`;
   const cached=await readCache(cacheKey);
   if(cached)return identitySafePlayers(cached).slice(0,limit);
   const payloads=await Promise.all(selected.map(async shard=>{
