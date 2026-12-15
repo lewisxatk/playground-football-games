@@ -74,23 +74,23 @@ Phase 1 is considered code-integrated, not production-released. Do not mark the 
 - [x] Football Grid catalogue adds Nations × Premier League Clubs as a reverse orientation of verified Premier League × Nations boards. Candidate intersections and the 16 distinct assigned players are transposed from the original validated boards, not made up. The board audit now requires all eight difficulty/orientation combinations.
 - [x] Connections expands from four simple dimensions to a wider source-backed pool of nationality, position, latest recorded league, career-start decade, first/latest recorded club and career club-count groups. The solver still has to create four disjoint groups of four distinct players.
 - [x] Player-name guessing and archive sampling reject explicitly ambiguous identities and duplicate normalized names where the complete dataset is available. QID-linked aliases remain available as accepted variants; ambiguous surnames are not silently mapped to one player.
-- [x] Quick Quiz player bank advances to schema v5. It excludes name-only/ambiguous or non-unique normalized player names before participant counts are calculated, while retaining the English/EFL-first 75/25 structure, competition-result pool, Odd One Out and daily/practice rules.
+- [x] Quick Quiz player bank advances to schema v5. It excludes name-only/ambiguous or non-unique normalized player names before participant counts are calculated, while enforcing the 90/10 English-football / recognisable major-international player mix, competition-result pool, Odd One Out and daily/practice rules.
 - [x] Quick Quiz category labels distinguish Premier League, Championship, League One, League Two, Champions League, Euros and World Cup question sources.
 - [x] The Climb removes duplicate difficulty messaging and retains the four tier progression, question explanations and source notes.
 - [x] The Reveal now scores its starting free clue consistently, shows a career span only when both boundary years exist, and can surface source-labelled individual award, top-scorer and national winning-squad evidence. Squad listing is explicitly not presented as proof of appearance or medal.
 - [x] Scout Signal comparisons use recorded senior-cap bands rather than an approximate age band. Missing caps stay “not recorded”; they are never treated as zero.
 - [x] Football 501 no longer substitutes Premier League goal totals into an international-caps game when the caps pool is insufficient. It reports insufficient source coverage instead.
 - [x] Strands retains its 6×8 connected-letter board (the current eight-theme-words-plus-spangram format), seeded practice, difficulty ordering and pointer-based drag selection. A 4×4 board would require a different Strands ruleset rather than a cosmetic resize.
-- [x] The shared archive sample filters explicitly ambiguous players and normalised-name collisions. Its IndexedDB cache key is versioned so older unsanitised samples are not reused.
+- [x] The shared archive sample filters explicitly ambiguous players and normalised-name collisions. Its IndexedDB cache key is versioned so older unsanitised samples are not reused. The 90/10 release target is audited independently for the generated Footle and Quick Quiz player-answer banks; match-result questions are reported separately.
 - [x] Footle generation, validation and published-asset checks are wired into local build, CI and the upstream data-refresh workflow.
 - [x] Career File 1 remains the existing style and route. Career File 2.0 remains a separate route and is not promoted over it; the two versions can be compared after owner testing.
 - [x] Existing Lowball, Link Up, Teammate Bridge, Missing XI, Tournament Nation, Draft XI, Undercard and Mystery Player remain separate game modes. Their answer inputs benefit from the shared safe player-sample/alias policy where they consume the shared archive.
 
 ### Verification gates
 
-- [ ] Run the generated Footle deck against the latest verified player-shard release and confirm at least 500 unique answers, 75/25 English/international balance and accepted-word coverage.
+- [ ] Run the generated Footle deck against the latest verified player-shard release and confirm at least 500 unique answers, the 90/10 English-football / major-international balance and accepted-word coverage.
 - [ ] Generate all eight Football Grid variants; pass the full uniqueness, identity, non-empty-intersection, candidate and clue-signature audit.
-- [ ] Regenerate Question Bank v5 and pass all source, participant, competition, answer-option and 75/25 validators.
+- [ ] Regenerate Question Bank v5 and pass all source, participant, competition, answer-option and 90/10 player-pool validators.
 - [ ] Pass TypeScript, Vite, mobile-pool, Career File special-pool, data, published-asset and Cloudflare Pages preview checks on the final Phase 3 commit.
 - [ ] Owner tests every game on iPhone Safari and desktop. Career File 1 and 2.0 are compared side by side; no choice is made for the owner.
 - [ ] Keep main and production deployment unchanged until owner acceptance.
@@ -102,7 +102,7 @@ Phase 1 is considered code-integrated, not production-released. Do not mark the 
 The game/content upgrades are being kept separate from the visual overhaul. Career File 1 remains the original baseline and Career File 2.0 remains a separate route; the original Career File styling has not been replaced.
 
 The source-backed content systems retained and integrated in this phase are:
-- Footle: 800 QID-backed unique answer surnames (600 English-football, 200 international) plus a separate accepted-guess dictionary. Missing identity matches are not silently merged.
+- Footle: up to 800 QID-backed unique answer surnames (90% English-football, 10% recognisable major-international club careers) plus a separate accepted-guess dictionary. Missing identity matches are not silently merged.
 - Quick Quiz: four tiers of player questions, an English/international split, Odd One Out format, and separate competition questions for Premier League, EFL, Champions League, Euros and World Cup. Daily structure remains 5 Easy, 5 Medium, 5 Hard and 2 Extreme.
 - Football Grid: generated Nations × Clubs and Clubs × Clubs combinations, unique player answers, sparse-board checks and difficulty tiers. The latest source refresh generated 2,080 boards (260 per combination).
 - Strands: ten-board daily run, archive-derived name themes and a 6 × 8 letter board with touch-capable selection.
