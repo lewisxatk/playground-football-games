@@ -1,6 +1,4 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { strict as assert } from "node:assert";
-
 const readJson = async path => JSON.parse(await readFile(new URL("../" + path, import.meta.url), "utf8"));
 const footle = await readJson("public/data/footle-dictionary.json");
 const quiz = await readJson("public/data/question-bank.json");
@@ -100,6 +98,7 @@ const report = {
 };
 
 await mkdir(new URL("../reports/", import.meta.url), { recursive: true });
-await writeFile(new URL("../reports/phase3-content-distribution.json", import.meta.url), JSON.stringify(report, null, 2) + "\n");
+await writeFile(new URL("../reports/phase3-content-distribution.json", import.meta.url), JSON.stringify(report, null, 2) + "
+");
 console.log(JSON.stringify(report, null, 2));
 if (failures.length) throw new Error("Phase 3 content-distribution audit failed: " + failures.join(" | "));
