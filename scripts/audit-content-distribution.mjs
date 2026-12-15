@@ -98,7 +98,6 @@ const report = {
 };
 
 await mkdir(new URL("../reports/", import.meta.url), { recursive: true });
-await writeFile(new URL("../reports/phase3-content-distribution.json", import.meta.url), JSON.stringify(report, null, 2) + "
-");
+await writeFile(new URL("../reports/phase3-content-distribution.json", import.meta.url), JSON.stringify(report, null, 2) + "\n");
 console.log(JSON.stringify(report, null, 2));
 if (failures.length) throw new Error("Phase 3 content-distribution audit failed: " + failures.join(" | "));
