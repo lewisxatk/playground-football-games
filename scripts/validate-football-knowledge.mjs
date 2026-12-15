@@ -71,7 +71,12 @@ for (const shard of playerIndex.shards) {
   const raw = await readFile(new URL(shard.file, playerBase));
   assert.equal(raw.length, shard.bytes);
   assert.equal(createHash("sha256").update(raw).digest("hex"), shard.sha256);
-  const players = JSON.parse(raw.toString("utf8"));
+  const shardPayload = JSON.parse(raw.toString("utf8"));
+  assert.equal(shardPayload.source, "OpenFootballBase-Data");
+  assert.equal(shardPayload.releaseTag, playerIndex.sourceRelease);
+  assert.equal(shardPayload.licence, "CC BY-SA 4.0");
+  const players = shardPayload.players;
+  assert.ok(Array.isArray(players), "player shard must use the versioned envelope format");
   assert.equal(players.length, shard.count);
   for (const player of players) {
     assert.ok(typeof player.id === "string" && player.id.length > 1);
