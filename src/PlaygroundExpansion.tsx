@@ -6,6 +6,27 @@ import type { ArchiveGamePlayer } from "./careerFileData";
 type ExpansionProps = { dailyDone: boolean; dailyScore?: number; onDailyComplete: (score: number) => void };
 type Mode = "daily" | "practice";
 const POOL_SEED = "PLAYGROUND-GAME-POOL-2026-11";
+const PRACTICE_HISTORY_LIMIT = 60;
+function readPracticeHistory(key:string):string[]{
+ try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value.filter((item):item is string=>typeof item==="string"):[];}
+ catch{return [];}
+}
+function savePracticeHistory(key:string,value:string){
+ try{const history=readPracticeHistory(key);localStorage.setItem(key,JSON.stringify([...history.filter(item=>item!==value),value].slice(-PRACTICE_HISTORY_LIMIT));}
+ catch{/* repeat protection is best-effort when storage is unavailable */}
+}
+function freshPracticeChoice<T>(items:T[],seed:string,key:(item:T)=>string,historyKey:string,mode:Mode):T|null{
+ if(!items.length)return null;
+ const start=hash(seed)%items.length;
+ if(mode==="daily")return items[start];
+ const recent=new Set(readPracticeHistory(historyKey));
+ for(let offset=0;offset<items.length;offset++){
+  const item=items[(start+offset)%items.length];
+  if(!recent.has(key(item)))return item;
+ }
+ return items[start];
+}
+
 const dayKey = () => new Date().toISOString().slice(0, 10);
 const normalise = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 function hash(value: string) { let h=2166136261; for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0; }
@@ -75,7 +96,18 @@ export function UndercardPage({dailyDone,dailyScore,onDailyComplete}:ExpansionPr
  const {players,loading,error,retry}=useExpansionPool("undercard");
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("practice-1"),[round,setRound]=useState(0),[chosen,setChosen]=useState<string|null>(null),[score,setScore]=useState(0),[finished,setFinished]=useState(false);
  const seed=mode==="daily"?"OFF RADAR:"+dayKey():"OFF RADAR:"+practiceSeed;
- const rounds=useMemo(()=>buildUndercardRounds(players,seed,5),[players,seed]);
+ const rounds=useMemo(()=>{
+  if(mode==="daily")return buildUndercardRounds(players,seed,5);
+  const recent=new Set(readPracticeHistory("playground.undercard.practice-history.v1"));
+  for(let attempt=0;attempt<24;attempt++){
+   const candidate=buildUndercardRounds(players,seed+":"+attempt,5);
+   const key=candidate.map(round=>round.map(option=>option.player.id).sort().join(",")).join("|");
+   if(candidate.length===5&&!recent.has(key))return candidate;
+  }
+  return buildUndercardRounds(players,seed,5);
+ },[players,seed,mode]);
+ const roundHistoryKey=useMemo(()=>rounds.map(round=>round.map(option=>option.player.id).sort().join(",")).join("|"),[rounds]);
+ useEffect(()=>{if(mode==="practice"&&finished&&rounds.length===5)savePracticeHistory("playground.undercard.practice-history.v1",roundHistoryKey);},[mode,finished,rounds.length,roundHistoryKey]);
  const options=rounds[round]??[];
  const answer=options.length?[...options].sort((a,b)=>a.appearances-b.appearances)[0]:null;
  const correct=chosen!==null&&answer?.player.id===chosen;
@@ -150,7 +182,17 @@ export function TeammateBridgePage({dailyDone,dailyScore,onDailyComplete}:Expans
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("bridge-1"),[step,setStep]=useState(0),[guess,setGuess]=useState(""),[mistakes,setMistakes]=useState(0),[hints,setHints]=useState(0),[feedback,setFeedback]=useState(""),[finished,setFinished]=useState(false),[showRoute,setShowRoute]=useState(false);
  const graph=useMemo(()=>buildBridgeGraph(players),[players]);
  const seed=mode==="daily"?"BRIDGE:"+dayKey():"BRIDGE:"+practiceSeed;
- const puzzle=useMemo(()=>findBridgePuzzle(players,graph,seed),[players,graph,seed]);
+ const puzzle=useMemo(()=>{
+  if(mode==="daily")return findBridgePuzzle(players,graph,seed);
+  const key=(candidate:ReturnType<typeof findBridgePuzzle>)=>candidate?.path.map(player=>player.id).join(">")??"";
+  const recent=new Set(readPracticeHistory("playground.teammate-bridge.practice-history.v1"));
+  for(let attempt=0;attempt<24;attempt++){
+   const candidate=findBridgePuzzle(players,graph,seed+":"+attempt);
+   if(candidate&&!recent.has(key(candidate)))return candidate;
+  }
+  return findBridgePuzzle(players,graph,seed);
+ },[players,graph,seed,mode]);
+ useEffect(()=>{if(mode==="practice"&&finished&&puzzle)savePracticeHistory("playground.teammate-bridge.practice-history.v1",puzzle.path.map(player=>player.id).join(">"));},[mode,finished,puzzle]);
  const intermediates=puzzle?.path.slice(1,-1)??[];
  const score=Math.max(100,1000-mistakes*100-hints*150);
  const current=puzzle?.path[step]??null;
@@ -186,7 +228,8 @@ export function MysteryPlayerPage({dailyDone,dailyScore,onDailyComplete}:Expansi
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("mystery-1"),[guess,setGuess]=useState(""),[revealed,setRevealed]=useState(0),[attempts,setAttempts]=useState(0),[feedback,setFeedback]=useState(""),[finished,setFinished]=useState(false),[won,setWon]=useState(false);
  const seed=mode==="daily"?"MYSTERY:"+dayKey():"MYSTERY:"+practiceSeed;
  const pool=useMemo(()=>players.filter(p=>p.name&&p.nationality&&p.position&&p.spells?.length>=2),[players]);
- const target=useMemo(()=>pool.length?pool[hash(seed)%pool.length]:null,[pool,seed]);
+ const target=useMemo(()=>freshPracticeChoice(pool,seed,p=>p.id,"playground.mystery-player.practice-history.v1",mode),[pool,seed,mode]);
+ useEffect(()=>{if(mode==="practice"&&finished&&target)savePracticeHistory("playground.mystery-player.practice-history.v1",target.id);},[mode,finished,target]);
  const clues=useMemo(()=>{
   if(!target)return [];
   const spells=[...target.spells].sort((a,b)=>(a.startYear??9999)-(b.startYear??9999));
