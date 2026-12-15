@@ -36,4 +36,5 @@ jobs:
       - run: npm run build:football-grid
       - run: npm run build:pages
       - run: npm run audit:football-grid
+      - run: npm run audit:content-distribution
       - run: npm run validate:published-assets
