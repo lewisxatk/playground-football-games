@@ -485,10 +485,7 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const [dictionaryLoading,setDictionaryLoading]=useState(true);
  const [dictionaryError,setDictionaryError]=useState("");
  const [dictionaryAttempt,setDictionaryAttempt]=useState(0);
- const [recentPracticeWords,setRecentPracticeWords]=useState<string[]>(()=>{
-   try{const value=JSON.parse(localStorage.getItem(FOOTLE_PRACTICE_HISTORY_KEY)||"[]");return Array.isArray(value)?value.filter((word):word is string=>typeof word==="string"):[];}
-   catch{return [];}
- });
+
  useEffect(()=>{
    let live=true;
    setDictionaryLoading(true);setDictionaryError("");
@@ -503,21 +500,23 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
    if(!answerPool.length)return null;
    const start=hashSeed(seed+":answer")%answerPool.length;
    if(mode==="daily")return answerPool[start];
-   const recent=new Set(recentPracticeWords);
+   let recent=new Set<string>();
+   try{const saved=JSON.parse(localStorage.getItem(FOOTLE_PRACTICE_HISTORY_KEY)||"[]");if(Array.isArray(saved))recent=new Set(saved.filter((word):word is string=>typeof word==="string"));}
+   catch{/* practice remains playable without storage */}
    for(let offset=0;offset<answerPool.length;offset++){
      const candidate=answerPool[(start+offset)%answerPool.length];
      if(!recent.has(candidate.word))return candidate;
    }
    return answerPool[start];
- },[answerPool,seed,mode,recentPracticeWords]);
+ },[answerPool,seed,mode]);
  useEffect(()=>{
    if(mode!=="practice"||!end||!targetAnswer)return;
-   setRecentPracticeWords(previous=>{
-     const next=[...previous.filter(word=>word!==targetAnswer.word),targetAnswer.word].slice(-100);
-     try{localStorage.setItem(FOOTLE_PRACTICE_HISTORY_KEY,JSON.stringify(next));}catch{/* practice remains playable without storage */}
-     return next;
-   });
- },[mode,end,targetAnswer]);
+   try{
+     const saved=JSON.parse(localStorage.getItem(FOOTLE_PRACTICE_HISTORY_KEY)||"[]");
+     const history=Array.isArray(saved)?saved.filter((word):word is string=>typeof word==="string"):[];
+     localStorage.setItem(FOOTLE_PRACTICE_HISTORY_KEY,JSON.stringify([...history.filter(word=>word!==targetAnswer.word),targetAnswer.word].slice(-100)));
+   }catch{/* practice remains playable without storage */}
+ },[mode,end,targetAnswer,seed]);
  const target=targetAnswer?.word??"";
  const wordLength=target.length||5;
  const win=Boolean(target&&guesses.includes(target));
