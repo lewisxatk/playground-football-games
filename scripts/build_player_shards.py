@@ -334,7 +334,7 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
       FROM award WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
     ),
     national_title_rollup AS (
-      SELECT player_qid, to_json(list(struct_pack(competition:=competition, year:=year, team:=team, shirtNumber:=shirt_number, position:=position) ORDER BY year DESC)) AS national_titles_json
+      SELECT player_qid, to_json(list(struct_pack(competition:=competition, year:=year, team:=team, shirtNumber:=shirt_number, playerPosition:=position) ORDER BY year DESC)) AS national_titles_json
       FROM national_title WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
     ),
     top_scorer_rollup AS (
@@ -342,7 +342,7 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
       FROM top_scorer WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
     ),
     transfer_rollup AS (
-      SELECT player_qid, to_json(list(struct_pack(season:=season, window:=transfer_window, kind:=kind, movedOn:=moved_on,
+      SELECT player_qid, to_json(list(struct_pack(season:=season, transferWindow:=transfer_window, kind:=kind, movedOn:=moved_on,
         fromClub:=from_club, fromLink:=from_link, toClub:=to_club, toLink:=to_link,
         feeText:=fee_text, feeKind:=fee_kind, feeAmount:=fee_amount, feeCurrency:=fee_currency,
         feeEurApprox:=fee_eur, sourceTitle:=source_title) ORDER BY season DESC, moved_on DESC)) AS transfers_json
