@@ -12,7 +12,8 @@ export type GridArchivePlayer={
 export type GridCatalogueBoard={
   id:string;
   difficulty:"EASY"|"HARD";
-  kind:"PREM_PREM"|"PREM_EUROPE"|"PREM_NATION";
+  kind:"PREM_PREM"|"PREM_EUROPE"|"PREM_NATION"|"NATION_PREM";
+  rowKind:"club"|"nation";
   rows:string[];
   columns:string[];
   columnKind:"nation"|"club";
@@ -104,7 +105,7 @@ async function loadCatalogue():Promise<FootballGridData>{
   if(ids.size!==players.length||players.length!==manifest.archivePlayerCount) {
     throw new Error("The player directory has duplicate IDs or does not cover the full archive.");
   }
-  return {manifest,players,boards:raw.boards};
+  return {manifest,players,boards:raw.boards.map(board=>({...board,rowKind:board.rowKind??(board.kind==="NATION_PREM"?"nation":"club")}))};
 }
 
 export function useFootballGridData(enabled=true){

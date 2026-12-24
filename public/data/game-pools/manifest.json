@@ -1,0 +1,78 @@
+{
+  "format": "playground-mobile-game-pool-manifest",
+  "version": 2,
+  "source": "OpenFootballBase-Data",
+  "sourceRelease": "data-1.47.3",
+  "sourceAssetSha256": "9f46b5aca328f69802c96fddf3d716d12dcdee829e3735b388eafd8c36253f6a",
+  "licence": "CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0",
+  "rawPlayerCount": 66376,
+  "rawShardCount": 67,
+  "pools": {
+    "undercard": {
+      "file": "players-undercard-36290e9ee12e653e.json",
+      "sha256": "36290e9ee12e653ee786f581ea2f6c06a8bad53b763bd014aed87acaed4f36da",
+      "bytes": 1279524,
+      "gzipBytes": 206367,
+      "count": 1800,
+      "eligibleCount": 12304,
+      "regionEligibleCounts": {
+        "ENGLISH": 8643,
+        "INTERNATIONAL": 3661
+      },
+      "regionCounts": {
+        "ENGLISH": 1620,
+        "INTERNATIONAL": 180
+      },
+      "identityConfidenceCounts": {
+        "verified_external_id": 1800
+      }
+    },
+    "mysteryPlayer": {
+      "file": "players-mystery-player-7f8f31ff04b50de2.json",
+      "sha256": "7f8f31ff04b50de2c568a2863851b2ea85d738773a3dade1b9a15be3799507db",
+      "bytes": 3962824,
+      "gzipBytes": 773649,
+      "count": 1800,
+      "eligibleCount": 16798,
+      "regionEligibleCounts": {
+        "ENGLISH": 10752,
+        "INTERNATIONAL": 6046
+      },
+      "regionCounts": {
+        "ENGLISH": 1620,
+        "INTERNATIONAL": 180
+      },
+      "identityConfidenceCounts": {
+        "verified_external_id": 1800
+      }
+    },
+    "teammateBridge": {
+      "file": "players-teammate-bridge-bad6c4445ebf47d6.json",
+      "sha256": "bad6c4445ebf47d6bbd7cd92b179694127f43fbc3d86f3f1bc8fb5cd8bdf5833",
+      "bytes": 5307370,
+      "gzipBytes": 1035305,
+      "count": 2400,
+      "eligibleCount": 17598,
+      "regionEligibleCounts": {
+        "ENGLISH": 11342,
+        "INTERNATIONAL": 6256
+      },
+      "regionCounts": {
+        "ENGLISH": 2160,
+        "INTERNATIONAL": 240
+      },
+      "identityConfidenceCounts": {
+        "verified_external_id": 2400
+      }
+    }
+  },
+  "generatedAt": "2026-12-15T22:47:38Z",
+  "warnings": [
+    "Wikidata QIDs are verified external identity keys where present.",
+    "Non-QID identities are deterministic provisional composites, not proof of a real-world identity match.",
+    "Ambiguous names must remain flagged and must not be silently merged.",
+    "Missing statistics remain null; a zero is only meaningful when source coverage exists.",
+    "Career relationship links use recorded club-years and do not prove same-match appearances.",
+    "Wikipedia-derived records remain CC BY-SA 4.0; Wikidata-derived fields are CC0."
+  ]
+}

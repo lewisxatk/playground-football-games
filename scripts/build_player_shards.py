@@ -12,9 +12,11 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import tarfile
 import tempfile
+import unicodedata
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -22,13 +24,24 @@ from typing import Any
 REPO = "florentfougeres/OpenFootballBase-Data"
 RELEASES_API = f"https://api.github.com/repos/{REPO}/releases/latest"
 USER_AGENT = "PLAYGROUND-Football-Arcade/1.0 (data-shard-build)"
-REQUIRED_TABLES = ("career", "stat_club", "player_profile", "birth", "national", "club")
+REQUIRED_TABLES = ("career", "stat_club", "stat_national", "player_profile", "birth", "national", "club", "competition", "competition_club", "award", "national_title", "winner", "transfer", "top_scorer", "entity_wiki")
 OPTIONAL_TABLES = ("stat_source",)
 BATCH_SHARD_SIZE = 1000
 
 
+def normalized_identity_text(value: Any) -> str:
+    flat = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii").lower()
+    return re.sub(r"[^a-z0-9]+", " ", flat).strip()
+
+
 def request_json(url: str) -> dict[str, Any]:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
+    # Use the workflow token for GitHub API calls; unauthenticated runner IPs
+    # can exhaust the shared public rate limit during repeated archive refreshes.
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as response:
         return json.loads(response.read())
 
@@ -162,7 +175,7 @@ def clean_optional_number(value: Any) -> int | float | None:
         return None
 
 
-def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str, Any]]:
+def build_rows(manifest: dict[str, Any], files: dict[str, Any], source_release: str) -> list[dict[str, Any]]:
     import duckdb  # installed by the GitHub Actions workflow
 
     conn = duckdb.connect(":memory:")
@@ -181,22 +194,26 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
     conn.execute(f"CREATE VIEW birth AS SELECT * FROM read_parquet({sql_path(files['birth'])})")
     conn.execute(f"CREATE VIEW national AS SELECT * FROM read_parquet({sql_path(files['national'])})")
     conn.execute(f"CREATE VIEW club AS SELECT * FROM read_parquet({sql_path(files['club'])})")
+    for table in ("stat_national", "competition", "competition_club", "award", "national_title", "winner", "transfer", "top_scorer", "entity_wiki"):
+        conn.execute(f"CREATE VIEW {table} AS SELECT * FROM read_parquet({sql_path(files[table])})")
     squad_sql = ", ".join(sql_path(p) for p in files["squad"])
     conn.execute(f"CREATE VIEW squad AS SELECT * FROM read_parquet([{squad_sql}], union_by_name = true)")
     if "stat_source" in files:
         conn.execute(f"CREATE VIEW stat_source AS SELECT * FROM read_parquet({sql_path(files['stat_source'])})")
     else:
-        conn.execute("CREATE VIEW stat_source AS SELECT CAST(NULL AS VARCHAR) player_qid, CAST(NULL AS VARCHAR) source_title, CAST(NULL AS BIGINT) source_revid WHERE false")
+        conn.execute("CREATE VIEW stat_source AS SELECT CAST(NULL AS VARCHAR) player_qid, CAST(NULL AS VARCHAR) source_title, CAST(NULL AS BIGINT) source_revid, CAST(NULL AS BIGINT) club_rows, CAST(NULL AS BIGINT) national_rows WHERE false")
 
     query = """
     WITH career_base AS (
       SELECT
         CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-             ELSE 'name:' || lower(trim(player)) END AS player_id,
+             ELSE 'name:' || lower(trim(player)) || ':' ||
+               coalesce(nullif(lower(trim(source_title)),''), 'revision:' || coalesce(cast(source_revid AS VARCHAR),'') || ':seq:' || cast(seq AS VARCHAR))
+        END AS player_id,
         player, seq, years_raw, start_year, end_year, club_name, club_link, club_qid,
         loan, apps, goals, source_title, source_revid
       FROM career
-      WHERE coalesce(trim(player),'') <> '' AND hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player),'') <> '' AND hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) || ':' || coalesce(nullif(lower(trim(source_title)),''), 'revision:' || coalesce(cast(source_revid AS VARCHAR),'') || ':seq:' || cast(seq AS VARCHAR)) END) % 16 = __BUCKET__
     ),
     career_rollup AS (
       SELECT
@@ -222,12 +239,15 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
       FROM career_base
       GROUP BY player_id
     ),
+    identity_collision_rollup AS (
+      SELECT lower(trim(name)) AS normalized_name, count(DISTINCT player_id) AS identity_count
+      FROM career_rollup GROUP BY lower(trim(name))
+    ),
     stat_base AS (
-      SELECT CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-                  ELSE 'name:' || lower(trim(player)) END AS player_id,
+      SELECT player_qid AS player_id,
         club, club_link, club_qid, seq, season, competition_group, apps, goals, assists
       FROM stat_club
-      WHERE hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
     ),
     stat_rollup AS (
       SELECT
@@ -250,11 +270,9 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
       GROUP BY player_id
     ),
     profile_base AS (
-      SELECT CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-                  ELSE 'name:' || lower(trim(player)) END AS player_id,
-        full_name, birth_place, height_cm
+      SELECT player_qid AS player_id, full_name, birth_place, height_cm
       FROM player_profile
-      WHERE hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
     ),
     profile_rollup AS (
       SELECT player_id, any_value(full_name) AS full_name,
@@ -262,11 +280,9 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
       FROM profile_base GROUP BY player_id
     ),
     squad_base AS (
-      SELECT CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-                  ELSE 'name:' || lower(trim(player)) END AS player_id,
-        season, nationality, position
+      SELECT player_qid AS player_id, season, nationality, position
       FROM squad
-      WHERE hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
     ),
     squad_rollup AS (
       SELECT player_id,
@@ -275,21 +291,26 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
       FROM squad_base GROUP BY player_id
     ),
     birth_base AS (
-      SELECT player_qid AS player_id, birth_date, precision
-      FROM birth WHERE precision = 11 AND hash(player_qid) % 16 = __BUCKET__
+      SELECT player_qid AS player_id, birth_date, precision AS birth_precision
+      FROM birth WHERE hash(player_qid) % 16 = __BUCKET__
     ),
     national_base AS (
-      SELECT CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid
-                  ELSE 'name:' || lower(trim(player)) END AS player_id,
-        team_name, caps, goals
+      SELECT player_qid AS player_id, team_name, caps, goals
       FROM national
-      WHERE hash(CASE WHEN coalesce(trim(player_qid),'') <> '' THEN player_qid ELSE 'name:' || lower(trim(player)) END) % 16 = __BUCKET__
+      WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
     ),
     national_rollup AS (
-      SELECT player_id, sum(caps) AS caps, sum(goals) AS international_goals,
-        count(caps) AS cap_rows,
-        arg_max(team_name,caps) FILTER (WHERE NOT regexp_matches(team_name,'(?i)U(17|18|19|20|21|23)')) AS senior_team,
-        to_json(list(DISTINCT team_name) FILTER (WHERE coalesce(trim(team_name),'') <> '')) AS teams_json
+      SELECT player_id,
+        sum(caps) FILTER (WHERE coalesce(trim(team_name),'')<>'' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS caps,
+        sum(goals) FILTER (WHERE coalesce(trim(team_name),'')<>'' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS international_goals,
+        sum(caps) FILTER (WHERE regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS youth_caps,
+        sum(goals) FILTER (WHERE regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS youth_goals,
+        count(caps) FILTER (WHERE coalesce(trim(team_name),'')<>'' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS cap_rows,
+        count(caps) FILTER (WHERE regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS youth_cap_rows,
+        arg_max(team_name,caps) FILTER (WHERE coalesce(trim(team_name),'')<>'' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS senior_team,
+        to_json(list(DISTINCT team_name) FILTER (WHERE coalesce(trim(team_name),'') <> '')) AS teams_json,
+        to_json(list(DISTINCT team_name) FILTER (WHERE coalesce(trim(team_name),'') <> '' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)'))) AS senior_teams_json,
+        to_json(list(DISTINCT team_name) FILTER (WHERE coalesce(trim(team_name),'') <> '' AND regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)'))) AS youth_teams_json
       FROM national_base GROUP BY player_id
     ),
     club_rollup AS (
@@ -299,30 +320,64 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
     ),
     stat_source_rollup AS (
       SELECT player_qid, any_value(source_title) AS source_title,
-        any_value(source_revid) AS source_revid
+        any_value(source_revid) AS source_revid,
+        sum(club_rows) AS club_rows, sum(national_rows) AS national_rows
       FROM stat_source WHERE hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
+    ),
+    stat_national_rollup AS (
+      SELECT player_qid, to_json(list(struct_pack(team:=team, teamLink:=team_link, year:=year,
+        competitionGroup:=competition_group, apps:=apps, goals:=goals) ORDER BY year, seq)) AS national_stats_json
+      FROM stat_national WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__
+      GROUP BY player_qid
+    ),
+    alias_rollup AS (
+      SELECT qid AS player_qid, to_json(list(struct_pack(title:=title, lang:=lang) ORDER BY lang, title)) AS aliases_json
+      FROM entity_wiki WHERE coalesce(trim(qid),'')<>'' AND hash(qid) % 16 = __BUCKET__ GROUP BY qid
+    ),
+    award_rollup AS (
+      SELECT player_qid, to_json(list(struct_pack(award:=award, year:=year, rank:=rank, club:=club, clubName:=club_name, points:=points) ORDER BY year DESC, rank)) AS awards_json
+      FROM award WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
+    ),
+    national_title_rollup AS (
+      SELECT player_qid, to_json(list(struct_pack(competition:=competition, year:=year, team:=team, shirtNumber:=shirt_number, playerPosition:=position) ORDER BY year DESC)) AS national_titles_json
+      FROM national_title WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
+    ),
+    top_scorer_rollup AS (
+      SELECT player_qid, to_json(list(struct_pack(competition:=competition, season:=season, rank:=rank, goals:=goals, club:=club, clubName:=club_name) ORDER BY season DESC, rank)) AS top_scorer_json
+      FROM top_scorer WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
+    ),
+    transfer_rollup AS (
+      SELECT player_qid, to_json(list(struct_pack(season:=season, transferWindow:=transfer_window, kind:=kind, movedOn:=moved_on,
+        fromClub:=from_club, fromLink:=from_link, toClub:=to_club, toLink:=to_link,
+        feeText:=fee_text, feeKind:=fee_kind, feeAmount:=fee_amount, feeCurrency:=fee_currency,
+        feeEurApprox:=fee_eur, sourceTitle:=source_title) ORDER BY season DESC, moved_on DESC)) AS transfers_json
+      FROM transfer WHERE coalesce(trim(player_qid),'')<>'' AND hash(player_qid) % 16 = __BUCKET__ GROUP BY player_qid
     )
     SELECT
-      c.player_id, c.name, c.spells_json, c.clubs_json,
+      c.player_id, c.name, c.spells_json, c.clubs_json, coalesce(ic.identity_count,1)>1 AS identity_collision,
       c.appearances, c.goals, c.appearance_rows, c.goal_rows,
       c.current_club, c.first_year, c.last_year,
       coalesce(st.seasons,0) AS seasons,
-      coalesce(st.league_appearances,0) AS league_appearances,
-      coalesce(st.league_goals,0) AS league_goals,
+      st.league_appearances AS league_appearances,
+      st.league_goals AS league_goals,
       coalesce(st.league_goal_seasons,0) AS league_goal_seasons,
       coalesce(st.league_appearance_rows,0) AS league_appearance_rows,
       coalesce(st.league_goal_rows,0) AS league_goal_rows,
-      coalesce(st.league_assists,0) AS league_assists,
+      st.league_assists AS league_assists,
       coalesce(st.league_assist_seasons,0) AS league_assist_seasons,
       st.season_stats_json,
       coalesce(sq.nationality,'') AS nationality, coalesce(sq.position,'') AS position,
       coalesce(pp.full_name,'') AS full_name, coalesce(pp.birth_place,'') AS birth_place, pp.height_cm,
-      b.birth_date,
+      b.birth_date, b.birth_precision,
       nt.caps, nt.international_goals, nt.cap_rows, nt.senior_team, nt.teams_json,
+      nt.youth_caps, nt.youth_goals, nt.youth_cap_rows, nt.senior_teams_json, nt.youth_teams_json,
+      sn.national_stats_json, al.aliases_json, aw.awards_json, ntt.national_titles_json,
+      ts.top_scorer_json, tr.transfers_json,
       coalesce(cl.country,'') AS current_country, coalesce(cl.league,'') AS current_league, cl.division AS current_division,
       c.career_source_title, c.career_source_revision, ss.source_title AS stat_source_title,
       ss.source_revid AS stat_source_revision
     FROM career_rollup c
+    LEFT JOIN identity_collision_rollup ic ON ic.normalized_name=lower(trim(c.name))
     LEFT JOIN stat_rollup st ON st.player_id=c.player_id
     LEFT JOIN profile_rollup pp ON pp.player_id=c.player_id
     LEFT JOIN squad_rollup sq ON sq.player_id=c.player_id
@@ -330,6 +385,12 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
     LEFT JOIN national_rollup nt ON nt.player_id=c.player_id
     LEFT JOIN club_rollup cl ON cl.wikidata_qid=c.current_club_qid
     LEFT JOIN stat_source_rollup ss ON ss.player_qid=c.player_id
+    LEFT JOIN stat_national_rollup sn ON sn.player_qid=c.player_id
+    LEFT JOIN alias_rollup al ON al.player_qid=c.player_id
+    LEFT JOIN award_rollup aw ON aw.player_qid=c.player_id
+    LEFT JOIN national_title_rollup ntt ON ntt.player_qid=c.player_id
+    LEFT JOIN top_scorer_rollup ts ON ts.player_qid=c.player_id
+    LEFT JOIN transfer_rollup tr ON tr.player_qid=c.player_id
     ORDER BY hash(c.player_id), c.player_id
     """
     rows: list[dict[str, Any]] = []
@@ -346,12 +407,30 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
                 spells = json_list(row.get("spells_json"))
                 clubs = []
                 for spell in spells:
+                    if isinstance(spell, dict):
+                        club_qid = str(spell.get("club_qid") or spell.get("clubQid") or "")
+                        club_ref = str(spell.get("club_link") or spell.get("clubLink") or spell.get("club") or "")
+                        if re.fullmatch(r"Q[1-9][0-9]*", club_qid):
+                            spell["clubId"] = "wikidata:" + club_qid
+                            spell["clubIdentityConfidence"] = "verified_external_id"
+                        else:
+                            key = normalized_identity_text(club_ref)
+                            spell["clubId"] = "provisional:club:" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+                            spell["clubIdentityConfidence"] = "provisional_composite"
                     club_name = spell.get("club") if isinstance(spell, dict) else None
                     if club_name and club_name not in clubs:
                         clubs.append(str(club_name))
                 teams = json_list(row.get("teams_json"))
+                legacy_id = str(row.get("player_id") or "")
+                player_qid = legacy_id if re.fullmatch(r"Q[1-9][0-9]*", legacy_id) else ""
+                canonical_id = "wikidata:" + player_qid if player_qid else "unresolved:name:" + hashlib.sha256(legacy_id.encode("utf-8")).hexdigest()[:24]
                 rows.append({
-                    "id": str(row.get("player_id") or ""),
+                    "id": legacy_id,
+                    "canonicalId": canonical_id,
+                    "legacyId": legacy_id,
+                    "identityConfidence": "verified_external_id" if player_qid else "ambiguous_name_only",
+                    "identityCollision": bool(row.get("identity_collision")),
+                    "sourceIds": ([{"source": "Wikidata", "id": player_qid}] if player_qid else []) + [{"source": "OpenFootballBase-Data", "id": legacy_id, "release": source_release}],
                     "name": str(row.get("name") or "Unknown player"),
                     "fullName": str(row.get("full_name") or row.get("name") or "Unknown player"),
                     "nationality": str(row.get("nationality") or row.get("senior_team") or ""),
@@ -370,7 +449,7 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
                     "leagueGoalSeasons": clean_number(row.get("league_goal_seasons")),
                     "leagueAppearanceRows": clean_number(row.get("league_appearance_rows")),
                     "leagueGoalRows": clean_number(row.get("league_goal_rows")),
-                    "leagueAssists": clean_number(row.get("league_assists")),
+                    "leagueAssists": clean_optional_number(row.get("league_assists")),
                     "leagueAssistSeasons": clean_number(row.get("league_assist_seasons")),
                     "seasons": clean_number(row.get("seasons")),
                     "seasonStats": json_list(row.get("season_stats_json")),
@@ -379,9 +458,20 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
                     "caps": row.get("caps"),
                     "internationalGoals": row.get("international_goals"),
                     "nationalRows": clean_number(row.get("cap_rows")),
+                    "youthCaps": clean_optional_number(row.get("youth_caps")),
+                    "youthInternationalGoals": clean_optional_number(row.get("youth_goals")),
+                    "youthNationalRows": clean_number(row.get("youth_cap_rows")),
                     "nationalTeams": [str(t) for t in teams if t],
+                    "seniorNationalTeams": [str(t) for t in json_list(row.get("senior_teams_json")) if t],
+                    "youthNationalTeams": [str(t) for t in json_list(row.get("youth_teams_json")) if t],
+                    "nationalSeasonStats": json_list(row.get("national_stats_json")),
+                    "aliases": [a for a in json_list(row.get("aliases_json")) if isinstance(a, dict)],
+                    "individualAwards": json_list(row.get("awards_json")),
+                    "nationalTitles": json_list(row.get("national_titles_json")),
+                    "topScorerRecords": json_list(row.get("top_scorer_json")),
+                    "transfers": json_list(row.get("transfers_json")),
                     "birthDate": str(row.get("birth_date") or ""),
-                    "birthPrecision": 11 if row.get("birth_date") else None,
+                    "birthPrecision": clean_optional_number(row.get("birth_precision")),
                     "birthPlace": str(row.get("birth_place") or ""),
                     "heightCm": row.get("height_cm"),
                     "currentCountry": str(row.get("current_country") or ""),
@@ -391,6 +481,7 @@ def build_rows(manifest: dict[str, Any], files: dict[str, Any]) -> list[dict[str
                     "careerSourceRevision": row.get("career_source_revision"),
                     "statSourceTitle": str(row.get("stat_source_title") or ""),
                     "statSourceRevision": row.get("stat_source_revision"),
+                    "statSourceCoverage": {"clubRows": clean_number(row.get("stat_source_club_rows")), "nationalRows": clean_number(row.get("stat_source_national_rows"))},
                 })
     conn.close()
     return rows
@@ -419,7 +510,7 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="playground-players-") as temp:
         manifest, files = extract_release_tables(cache_path, Path(temp))
-        rows = build_rows(manifest, files)
+        rows = build_rows(manifest, files, str(release.get("tag_name") or ""))
 
     if len(rows) < 10000:
         raise RuntimeError(f"Unexpectedly small player export: {len(rows)} rows")
@@ -455,26 +546,33 @@ def main() -> None:
         "Career infobox appearances/goals and national caps are unverified source values.",
         "Career statistics by club/season/competition are only available for a subset of players and are also unverified.",
         "Missing statistics remain null and must not be treated as verified zeroes.",
-        "Transfer fees are not part of this source and are supplied separately.",
+        "Transfer records are incomplete; fee kinds, amounts and dates are retained only when the source publishes them. EUR conversions are approximate order-of-magnitude estimates.",
         "Nationality and position come from the latest available squad record and may be blank.",
         "Latest club league/country metadata describes the upstream club record, not necessarily the player's historical season.",
         "Some unidentified players have name-based keys and cannot always be distinguished from namesakes.",
         "Wikipedia-derived records are CC BY-SA 4.0; Wikidata-derived fields are CC0. Career spells retain page and revision provenance where available.",
     ]
     index = {
-        "version": 1,
-        "format": "playground-player-shards-v1",
+        "version": 2,
+        "format": "playground-player-shards-v2",
+        "dataSchemaVersion": 2,
         "source": "OpenFootballBase-Data",
         "sourceUrl": "https://github.com/florentfougeres/OpenFootballBase-Data",
         "sourceRelease": release.get("tag_name"),
         "sourceReleaseUrl": release.get("html_url"),
         "licence": "CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0",
-        "dataLicence": "CC BY-SA 4.0",
+        "dataLicence": "Mixed: CC BY-SA 4.0 for Wikipedia-derived fields; CC0 for Wikidata-derived fields",
         "releaseTag": release.get("tag_name"),
         "releaseUrl": release.get("html_url"),
         "sourceAssetSha256": expected,
         "generatedAt": release.get("published_at") or release.get("created_at"),
         "playerCount": len(rows),
+        "tableCoverage": {name: {"present": True, "rowCount": manifest.get("tables", {}).get(name, {}).get("rows")} for name in REQUIRED_TABLES},
+        "fieldProvenance": {
+            "wikipediaDerived": ["career spells and totals", "club and national season statistics", "player profiles", "national caps", "awards", "winning squad lists", "top scorers", "transfer records"],
+            "wikidataDerived": ["player and club QIDs", "birth dates and precision", "club identity and competition winners"],
+            "warnings": ["Wikipedia-derived stats and honours are source-reported, not independently audited.", "Transfer fee EUR conversions are approximate.", "Unidentified name records remain provisional and are not merged across people."]
+        },
         "playersWithSeasonStats": sum(1 for row in rows if row.get("seasonStats")),
         "shardSize": args.shard_size,
         "shardCount": len(shards),

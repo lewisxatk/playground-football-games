@@ -10,9 +10,11 @@ import { useFootballGridData, type GridArchivePlayer } from "./useFootballGridDa
 import { canCompleteGridAfterPick, gridBoardHistoryKey } from "./footballGridCore.js";
 import { useQuestionBank, makeQuestionRound, type QuizTier, type QuizQuestion, type QuestionBank } from "./questionBank";
 import { getWorldCupLineups } from "./tournamentNationData";
+import { loadFootleDictionary, type FootleDictionary } from "./footleData";
 import type { ArchiveGamePlayer, ArchiveCareerSpell, ArchiveGameStat } from "./careerFileData";
 import CareerFilePage from "./CareerFilePage";
 import CareerFile2Page from "./CareerFile2Page";
+import { LockerRoomDashboard, MysteryPlayerPage, TeammateBridgePage, UndercardPage } from "./PlaygroundExpansion";
 import { getCareerClubsAtYear } from "./careerFileData";
 import {
   STRANDS_THEME_LIBRARY, isStrandsBonusWord, strandsScoutHint,
@@ -32,6 +34,8 @@ type Account = {
 };
 const STORAGE_KEY = "playground.local-account.v1";
 const STRANDS_COLLECTION_KEY = "playground.strands-collection.v1";
+const FOOTLE_PRACTICE_HISTORY_KEY = "playground.footle.practice-history.v1";
+const CONNECTIONS_PRACTICE_HISTORY_KEY = "playground.connections.practice-history.v1";
 const difficultyLabel=(level:string)=>level==="STANDARD"?"MEDIUM / STANDARD":level;
 const difficultyDescription=(level:string)=>({
  EASY:"Well-known players, major clubs and straightforward football facts.",
@@ -58,7 +62,10 @@ const GAME_LINKS = [
   {id:"strands",title:"FOOTBALL STRANDS",sub:"Find the surnames. Find the GAME WINNER route.",tone:"orange",tag:"WORD SEARCH"},
   {id:"scout-signal",title:"SCOUT SIGNAL",sub:"Guess the footballer. Watch the attributes light up.",tone:"pink",tag:"ATTRIBUTE HUNT"},
   {id:"tournament-nation",title:"TOURNAMENT NATION",sub:"Name the country from a historic World Cup starting XI.",tone:"blue",tag:"INTERNATIONAL"},
-  {id:"timed-quiz",title:"THE QUICK QUIZ",sub:"Seventeen daily questions. Four levels. No VAR.",tone:"orange",tag:"TIMED QUIZ"}
+  {id:"timed-quiz",title:"THE QUICK QUIZ",sub:"Seventeen daily questions. Four levels. No VAR.",tone:"orange",tag:"TIMED QUIZ"},
+  {id:"the-undercard",title:"OFF RADAR",sub:"Find the player with the fewest recorded league appearances.",tone:"violet",tag:"RARITY RUN"},
+  {id:"teammate-bridge",title:"TEAMMATE BRIDGE",sub:"Connect two footballers through shared teammates.",tone:"blue",tag:"CAREER CONNECTION"},
+  {id:"mystery-player",title:"MYSTERY PLAYER",sub:"Six clues. Five guesses. Identify the hidden footballer.",tone:"pink",tag:"PLAYER FILE"}
 ] as const;
 type GameId = typeof GAME_LINKS[number]["id"];
 const normalise = (v:string) => v.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
@@ -89,12 +96,12 @@ type GamePlayer = Player & {
   careerGoalsRecorded:boolean;
   leagueAppsRecorded:boolean;
   leagueGoalsRecorded:boolean;
-  careerApps:number;
-  careerGoals:number;
-  leagueApps:number;
-  leagueGoals:number;
+  careerApps:number|null;
+  careerGoals:number|null;
+  leagueApps:number|null;
+  leagueGoals:number|null;
   leagueGoalSeasons:number;
-  leagueAssists:number;
+  leagueAssists:number|null;
   leagueAssistSeasons:number;
   statSeasons:number;
   firstYear:number|null;
@@ -104,6 +111,10 @@ type GamePlayer = Player & {
   birthDate:string;
   currentCountry:string;
   currentDivision:number|null;
+  individualAwards?:{award?:string;year?:number;rank?:number|null;points?:number|null}[];
+  nationalTitles?:{competition?:string;year?:number;team?:string}[];
+  topScorerRecords?:{competition?:string;season?:string;rank?:number|null;goals?:number|null}[];
+  transfers?:{season?:string;from?:string;to?:string;feeText?:string;feeKind?:string;kind?:string}[];
 };
 function positionCode(raw:string):Player["position"]{
   const p=raw.toUpperCase();
@@ -118,31 +129,40 @@ function archivePlayerToGamePlayer(p:ArchiveGamePlayer):GamePlayer{
   const parts=name.split(/\s+/).filter(Boolean);
   const surname=parts.slice(-1)[0]??name;
   const birth=p.birthDate?new Date(p.birthDate+"T00:00:00Z"):null;
-  const age=birth&&!Number.isNaN(birth.getTime())?new Date().getUTCFullYear()-birth.getUTCFullYear():null;
+  const age=birth&&p.birthPrecision===11&&!Number.isNaN(birth.getTime())?new Date().getUTCFullYear()-birth.getUTCFullYear():null;
   const ageBand=age===null?"Unknown":age<20?"Teens":age<30?"20s":age<40?"30s":age<50?"40s":age<60?"50s":"60s+";
   return {
     name,surname:surname.toLocaleUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z]/g,""),
     nationality:p.nationality||"Unlisted",position:positionCode(p.position),
     club:p.currentClub||"Unknown club",league:p.currentLeague||p.currentCountry||"Unlisted",
     active:p.lastYear!==null&&p.lastYear>=new Date().getUTCFullYear()-1,
-    ageBand,clubs:p.clubs,aliases:[name,surname,p.fullName??""].filter(Boolean),
+    ageBand,clubs:p.clubs,aliases:[name,surname,...(p.aliases??[]).map(alias=>typeof alias==="string"?alias:(alias.title??""))].filter(Boolean),
     archiveId:p.id,careerSpells:p.spells??[],seasonStats:p.seasonStats??p.stats??[],
     careerAppsRecorded:(p.careerAppearanceRows??0)>0,careerGoalsRecorded:(p.careerGoalRows??0)>0,
     leagueAppsRecorded:(p.leagueAppearanceRows??0)>0,leagueGoalsRecorded:(p.leagueGoalRows??0)>0,
     careerApps:p.appearances,careerGoals:p.goals,leagueApps:p.leagueAppearances,
-    leagueGoals:p.leagueGoals,leagueGoalSeasons:p.leagueGoalSeasons,leagueAssists:p.leagueAssists??0,leagueAssistSeasons:p.leagueAssistSeasons??0,statSeasons:p.seasons,firstYear:p.firstYear,lastYear:p.lastYear,
+    leagueGoals:p.leagueGoals,leagueGoalSeasons:p.leagueGoalSeasons,leagueAssists:p.leagueAssists??null,leagueAssistSeasons:p.leagueAssistSeasons??0,statSeasons:p.seasons,firstYear:p.firstYear,lastYear:p.lastYear,
     caps:p.caps,internationalGoals:p.internationalGoals,birthDate:p.birthDate,
-    currentCountry:p.currentCountry,currentDivision:p.currentDivision
+    currentCountry:p.currentCountry,currentDivision:p.currentDivision,
+    individualAwards:(p.individualAwards??[]) as GamePlayer["individualAwards"],
+    nationalTitles:(p.nationalTitles??[]) as GamePlayer["nationalTitles"],
+    topScorerRecords:(p.topScorerRecords??[]) as GamePlayer["topScorerRecords"],
+    transfers:(p.transfers??[]) as GamePlayer["transfers"]
   };
 }
 function archiveGuess(input:string,players:GamePlayer[]):GamePlayer|undefined{
   const key=normalise(input);
-  return players.find(p=>[p.name,p.surname,...p.aliases].some(alias=>normalise(alias)===key));
+  if(!key)return undefined;
+  // Never resolve a surname or alias by whichever record happens to appear first.
+  // Exact full-name/alias matches must identify one player in the active answer pool.
+  const matches=players.filter(player=>[player.name,player.surname??"",...(player.aliases??[])].some(alias=>normalise(alias)===key));
+  return matches.length===1?matches[0]:undefined;
+}
+function answerMatches(input:string,player:GamePlayer,pool:GamePlayer[]):boolean{
+  const match=archiveGuess(input,pool);
+  return Boolean(match&&match.archiveId===player.archiveId);
 }
 function acceptedName(input:string,accepted:string[]){const value=normalise(input);return accepted.some(x=>normalise(x)===value);}
-function playerSurnames(){
-  const seen=new Set<string>();return PLAYER_DATABASE.map(p=>p.surname).filter(s=>s.length===5&&!seen.has(s)&&Boolean(seen.add(s)));
-}
 function pageFromPath(path:string){return path.replace(/^\/|\/$/g,"").split("/")[0]||"home";}
 
 function Brand(){return <a className="arc-brand" href="/" aria-label="PLAYGROUND home">PLAY<span>GROUND</span><b>®</b></a>;}
@@ -178,11 +198,11 @@ function HomePage({account}:{account:Account}){
   const done=todayGames(account);
   return <div className="arc-shell arc-home"><TopBar account={account}/><main className="arc-home-main">
     <section className="arc-home-hero"><div><div className="arc-eyebrow"><span/> THE FOOTBALL ARCADE / EST. 2026</div><h1>NO HALF<br/><em>TIME.</em></h1><p>Quick games, proper football knowledge and a reason to come back tomorrow.</p><div className="arc-hero-actions"><a className="arc-button" href="/footle">PLAY TODAY'S FOOTLE ↗</a><a className="arc-text-link" href="#all-games">PICK YOUR GAME ↓</a></div></div>
-      <div className="arc-home-graphic"><div className="arc-graphic-label">THE PLAYGROUND / 16 GAME MODES</div><div className="arc-graphic-pitch"><i className="half"/><i className="centre"/><i className="box-one"/><i className="box-two"/><motion.span className="graphic-ball" animate={{x:[0,32,-20,0],y:[0,-15,8,0],rotate:[0,180,360]}} transition={{duration:5,repeat:Infinity,ease:"easeInOut"}}/></div><div className="arc-graphic-bottom"><span>GUESS / THINK / PLAY</span><b>↗</b><span>16 WAYS TO PLAY</span></div></div>
+      <div className="arc-home-graphic"><div className="arc-graphic-label">THE PLAYGROUND / {GAME_LINKS.length} GAME MODES</div><div className="arc-graphic-pitch"><i className="half"/><i className="centre"/><i className="box-one"/><i className="box-two"/><motion.span className="graphic-ball" animate={{x:[0,32,-20,0],y:[0,-15,8,0],rotate:[0,180,360]}} transition={{duration:5,repeat:Infinity,ease:"easeInOut"}}/></div><div className="arc-graphic-bottom"><span>GUESS / THINK / PLAY</span><b>↗</b><span>{GAME_LINKS.length} WAYS TO PLAY</span></div></div>
     </section>
-    <section className="arc-daily-strip"><div><small>YOUR DAILY RECORD / UTC</small><strong>{done} <i>/ 16</i></strong><span>GAMES PLAYED TODAY</span></div><div><small>YOUR STREAK</small><strong>{account.streak} <i>days</i></strong><span>BEST {account.bestStreak} DAYS</span></div><div><small>PLAYER NAME</small><strong className="nickname-stat">{account.nickname}</strong><span>LOCAL PLAYER SAVE</span></div><a href="/locker-room">OPEN LOCKER ROOM ↗</a></section>
+    <section className="arc-daily-strip"><div><small>YOUR DAILY RECORD / UTC</small><strong>{done} <i>/ {GAME_LINKS.length}</i></strong><span>GAMES PLAYED TODAY</span></div><div><small>YOUR STREAK</small><strong>{account.streak} <i>days</i></strong><span>BEST {account.bestStreak} DAYS</span></div><div><small>PLAYER NAME</small><strong className="nickname-stat">{account.nickname}</strong><span>LOCAL PLAYER SAVE</span></div><a href="/locker-room">OPEN LOCKER ROOM ↗</a></section>
     <section id="all-games" className="arc-game-directory"><div className="arc-section-title"><div><span>01 / THE LINE-UP</span><h2>PICK YOUR<br/><em>GAME.</em></h2></div><p>Every game has its own page. Daily challenges reset together at midnight GMT. Practice whenever you like.</p></div>
-      <div className="arc-home-grid">{GAME_LINKS.map((game,i)=><motion.a href={"/"+game.id} key={game.id} className={"arc-game-tile "+game.tone} whileHover={{y:-5,rotate:i%2?1:-1}} whileTap={{scale:.985}}><div><small>PG / GAME {String(i+1).padStart(2,"0")}</small><span>{game.tag}</span></div><div className="arc-tile-art"><i>{["↗","Ⅲ","XI","?","A","▦","▤","↗","◉","501","↔","11","✳","◎","🏆","⏱"][i]}</i></div><h3>{game.title}</h3><p>{game.sub}</p><b className="arc-tile-arrow">PLAY ↗</b></motion.a>)}</div>
+      <div className="arc-home-grid">{GAME_LINKS.map((game,i)=><motion.a href={"/"+game.id} key={game.id} className={"arc-game-tile "+game.tone} whileHover={{y:-5,rotate:i%2?1:-1}} whileTap={{scale:.985}}><div><small>PG / GAME {String(i+1).padStart(2,"0")}</small><span>{game.tag}</span></div><div className="arc-tile-art"><i>{["↗","Ⅲ","XI","?","A","▦","▤","↗","◉","501","↔","11","✳","◎","🏆","⏱","⌁","⇄","?"][i]??"⚽"}</i></div><h3>{game.title}</h3><p>{game.sub}</p><b className="arc-tile-arrow">PLAY ↗</b></motion.a>)}</div>
     </section>
     <section className="arc-home-bottom"><div><small>THE PLAYGROUND / CLUBHOUSE</small><h2>KEEP YOUR<br/><em>RUN GOING.</em></h2><p>Your nickname, daily results and streak stay saved in this browser. Practice is unlimited. No signup. Just get playing.</p><a href="/locker-room" className="arc-button">YOUR LOCKER ROOM ↗</a></div><div className="arc-home-score"><span>🔥</span><strong>{account.streak}</strong><small>DAY STREAK</small></div></section>
     </main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>FOOTBALL, PLAYED DIFFERENTLY.</span><a href="/locker-room">YOUR ACCOUNT ↗</a></footer></div>;
@@ -193,7 +213,7 @@ function AccountPage({account,setAccount}:{account:Account;setAccount:(a:Account
  const [saveMessage,setSaveMessage]=useState("");
  const update=(e:FormEvent)=>{e.preventDefault();setAccount({...account,nickname:name.trim().slice(0,18)||"PLAYER 01"});};
  const exportSave=()=>{
-   const payload={format:"PLAYGROUND-LOCAL-SAVE",version:1,exportedAt:new Date().toISOString(),account};
+   const payload={format:"PLAYGROUND-LOCAL-SAVE",version:2,exportedAt:new Date().toISOString(),account,collection:JSON.parse(localStorage.getItem("playground-player-collection-v1")||"[]"),packsOpened:Math.max(0,Math.floor(Number(localStorage.getItem("playground-packs-opened-v1"))||0))};
    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
    const url=URL.createObjectURL(blob);const link=document.createElement("a");
    link.href=url;link.download="playground-save-"+utcDay()+".json";link.click();
@@ -222,12 +242,15 @@ function AccountPage({account,setAccount}:{account:Account;setAccount:(a:Account
        totals:Object.fromEntries(Object.entries(incoming.totals).map(([key,value])=>[key,Math.max(0,Math.floor(Number(value)||0))]))
      };
      setAccount(restored);setName(restored.nickname);
-     setSaveMessage("Save restored on this device. Your streak and scorecard are back.");
+     if(parsed?.format==="PLAYGROUND-LOCAL-SAVE"){
+      try{localStorage.setItem("playground-player-collection-v1",JSON.stringify(Array.isArray(parsed.collection)?parsed.collection:[]));localStorage.setItem("playground-packs-opened-v1",String(Math.max(0,Math.floor(Number(parsed.packsOpened)||0))));window.dispatchEvent(new Event("playground-collection-updated"));}catch{/* The account save still restores even if collection storage is unavailable. */}
+     }
+     setSaveMessage("Save restored on this device. Your streak, scorecard and player album are back.");
    }catch(problem){
      setSaveMessage(problem instanceof Error?problem.message:"Could not read this save file.");
    }finally{e.target.value="";}
  };
- return <div className="arc-shell arc-locker"><TopBar account={account}/><main className="arc-main"><GameHeading eyebrow="THE CLUBHOUSE / YOUR SAVE" title="LOCKER ROOM." description="Your local player card. Your nickname, daily scores and streak stay in this browser." number="PROFILE"/>
+ return <div className="arc-shell arc-locker"><TopBar account={account}/><main className="arc-main"><GameHeading eyebrow="THE CLUBHOUSE / YOUR SAVE" title="LOCKER ROOM." description="Your local player card. Your nickname, daily scores and streak stay in this browser." number="PROFILE"/><LockerRoomDashboard account={account} games={GAME_LINKS}/>
   <Card className="arc-profile-card"><div className="arc-profile-mark">PG</div><div className="arc-profile-details"><small>PLAYER CARD / LOCAL SAVE</small><h2>{account.nickname}</h2><p>PLAYER SINCE {new Date(account.createdAt).toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</p></div><div className="arc-profile-stats"><div><b>{account.streak}</b><span>STREAK</span></div><div><b>{account.bestStreak}</b><span>BEST</span></div><div><b>{Object.values(account.totals).reduce((n,v)=>n+v,0)}</b><span>GAMES</span></div></div></Card>
   <Card><small className="arc-card-kicker">01 / YOUR PLAYER NAME</small><form className="arc-name-form" onSubmit={update}><input value={name} onChange={e=>setName(e.target.value)} maxLength={18} placeholder="Choose a nickname"/><button className="arc-button">SAVE NAME ↗</button></form><p className="arc-muted">This is a local save on this device and browser. It does not currently sync between phones or computers.</p></Card>
   <Card><small className="arc-card-kicker">02 / TODAY'S SCORECARD · {utcDay()} GMT</small><div className="arc-score-list">{GAME_LINKS.map(g=><div key={g.id}><span>{g.title}</span><b>{account.daily[utcDay()]?.[g.id]!==undefined?account.daily[utcDay()][g.id]+" PTS":"NOT PLAYED"}</b></div>)}</div></Card>
@@ -249,11 +272,11 @@ function LowballPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
  const seed=mode==="daily"?"LOWBALL:"+utcDay():"LOWBALL:PRACTICE:"+practiceSeed;
  const {players:archivePlayers,loading:poolLoading,error:poolError,retry:retryPool}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const archivePool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer)
-   .filter(p=>p.leagueGoalSeasons>=2&&p.leagueGoals>=0&&p.name!=="Unknown player"),[archivePlayers]);
+   .filter(p=>p.leagueGoals!==null&&p.leagueGoalSeasons>=2&&p.leagueGoals>=0&&p.name!=="Unknown player"),[archivePlayers]);
  type DuelStatPlayer={name:string;value:number;club:string;seasons:number;id:string};
  const fallbackPool:DuelStatPlayer[]=LEAGUE_GOALS.map(p=>({name:p.name,value:p.value,club:"Premier League archive",seasons:1,id:p.name}));
  const sourcePool:DuelStatPlayer[]=archivePool.length>=2
-   ?archivePool.map(p=>({name:p.name,value:p.leagueGoals,club:p.club,seasons:p.leagueGoalSeasons,id:p.archiveId}))
+   ?archivePool.map(p=>({name:p.name,value:p.leagueGoals??-1,club:p.club,seasons:p.leagueGoalSeasons,id:p.archiveId}))
    :fallbackPool;
  const level=Math.min(3,Math.floor(step/5));
  const levelNames=["EASY","MEDIUM / STANDARD","HARD","EXTREME"];
@@ -354,9 +377,8 @@ function ClimbPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:n
    <div className="arc-game-meta"><span>QUESTION {step+1} / 5</span><b>{lives} LIVES · {score} PTS</b></div>
    <div className="grid-difficulty">{levels.map(level=><button key={level} className={difficulty===level?"active":""} onClick={()=>restart(mode,level)}>{level==="MEDIUM"?"MEDIUM / STANDARD":level}</button>)}</div>
    <p className="difficulty-note">{difficultyDescription(difficulty)}</p>
-   <p className="difficulty-note">{difficultyDescription(difficulty)}</p>
    <div className="climb-life-track">{[0,1,2].map(i=><i key={i} className={i<lives?"alive":""}/>)}</div>
-   <div className="climb-source-line"><span>{question?.category??"FOOTBALL"}</span><span>{question?.region==="ENGLISH"?"ENGLISH FOOTBALL":"OTHER EUROPEAN LEAGUES"}</span></div>
+   <div className="climb-source-line"><span>{question?.category??"FOOTBALL"}</span><span>{question?.competitionType==="WORLD_CUP"?"WORLD CUP":question?.competitionType==="EUROPEAN_CHAMPIONSHIP"?"EUROS":question?.competitionType==="CHAMPIONS_LEAGUE"?"CHAMPIONS LEAGUE":question?.competitionType==="CHAMPIONSHIP"?"EFL CHAMPIONSHIP":question?.competitionType==="LEAGUE_ONE"?"EFL LEAGUE ONE":question?.competitionType==="LEAGUE_TWO"?"EFL LEAGUE TWO":question?.region==="ENGLISH"?"ENGLISH FOOTBALL":"INTERNATIONAL FOOTBALL"}</span></div>
    <h2>{ended?"RUN COMPLETE.":question?.question??"No question available."}</h2>
    {ended?<div className="arc-feedback"><p>You climbed {step+1} questions and banked {score} points.</p><button className="arc-button" onClick={()=>restart(mode)}>RUN IT BACK ↻</button></div>:
     <><div className="climb-options">{question?.options.map(option=><motion.button key={option} whileTap={{scale:.985}} onClick={()=>choose(option)} disabled={!!answer} className={answer===option?(option===question.answer?"correct":"wrong"):""}>{option}<i>↗</i></motion.button>)}</div>
@@ -375,9 +397,9 @@ const FALLBACK_DRAFT=[
  {name:"Alisson",pos:"GK",cost:8},{name:"Trent Alexander-Arnold",pos:"DEF",cost:9},{name:"Virgil van Dijk",pos:"DEF",cost:10},{name:"Rúben Dias",pos:"DEF",cost:9},{name:"Andrew Robertson",pos:"DEF",cost:8},{name:"Rodri",pos:"MID",cost:10},{name:"Kevin De Bruyne",pos:"MID",cost:10},{name:"Jude Bellingham",pos:"MID",cost:10},{name:"Bukayo Saka",pos:"FWD",cost:9},{name:"Erling Haaland",pos:"FWD",cost:11},{name:"Mohamed Salah",pos:"FWD",cost:11},{name:"Declan Rice",pos:"MID",cost:8},{name:"William Saliba",pos:"DEF",cost:8},{name:"Son Heung-min",pos:"FWD",cost:9},{name:"Bruno Fernandes",pos:"MID",cost:9},{name:"Ederson",pos:"GK",cost:7}
 ];
 function draftCost(p:GamePlayer):number{
- const experience=Math.sqrt(Math.max(0,p.careerApps))/9;
- const output=Math.sqrt(Math.max(0,p.careerGoals))/5;
- const leagueGoals=Math.sqrt(Math.max(0,p.leagueGoals))/7;
+ const experience=Math.sqrt(Math.max(0,p.careerApps??0))/9;
+ const output=Math.sqrt(Math.max(0,p.careerGoals??0))/5;
+ const leagueGoals=Math.sqrt(Math.max(0,p.leagueGoals??0))/7;
  return Math.max(4,Math.min(14,Math.round(4+experience+output+leagueGoals)));
 }
 function DraftPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
@@ -389,7 +411,7 @@ function DraftPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:n
  const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const archivePool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer)
    .filter(p=>["GK","DEF","MID","FWD"].includes(p.position)&&p.name.trim()&&p.club!=="Unknown club")
-   .map(p=>({...p,cost:draftCost(p),rating:Math.min(99,Math.round(35+Math.sqrt(Math.max(0,p.careerApps))*2+Math.sqrt(Math.max(0,p.careerGoals))*1.5))} as DraftCandidate)),[archivePlayers]);
+   .map(p=>({...p,cost:draftCost(p),rating:Math.min(99,Math.round(35+Math.sqrt(Math.max(0,p.careerApps??0))*2+Math.sqrt(Math.max(0,p.careerGoals??0))*1.5))} as DraftCandidate)),[archivePlayers]);
  const fallbackPool=useMemo(()=>FALLBACK_DRAFT.map((p,i)=>({
    ...PLAYER_DATABASE.find(x=>normalise(x.name)===normalise(p.name))!,
    name:p.name,surname:p.name.split(" ").slice(-1)[0],position:p.pos as Player["position"],
@@ -444,34 +466,92 @@ function DraftPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:n
 }
 
 
-const WORDS=[...new Set([...playerSurnames(),"MALEN","BARRY","DIAZ"])];
-function wordleEval(guess:string,target:string){const result=Array(5).fill("absent");const letters=target.split("");for(let i=0;i<5;i++){if(guess[i]===target[i]){result[i]="correct";letters[i]="";}}for(let i=0;i<5;i++){if(result[i]==="correct")continue;const at=letters.indexOf(guess[i]);if(at>=0){result[i]="present";letters[at]="";}}return result;}
+function wordleEval(guess:string,target:string){
+ const result=Array(target.length).fill("absent");
+ const letters=target.split("");
+ for(let i=0;i<target.length;i++){if(guess[i]===target[i]){result[i]="correct";letters[i]="";}}
+ for(let i=0;i<target.length;i++){if(result[i]==="correct")continue;const at=letters.indexOf(guess[i]);if(at>=0){result[i]="present";letters[at]="";}}
+ return result;
+}
 function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:number)=>void}){
  const [mode,setMode]=useMode();
  const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));
- const [typed,setTyped]=useState("");const [guesses,setGuesses]=useState<string[]>([]);const [end,setEnd]=useState(false);const [wordError,setWordError]=useState("");
+ const [typed,setTyped]=useState("");const [guesses,setGuesses]=useState<string[]>([]);
+ const [end,setEnd]=useState(false);const [wordError,setWordError]=useState("");
+ const [revealedHints,setRevealedHints]=useState(0);const [hintPulse,setHintPulse]=useState(0);
  const done=account.daily[utcDay()]?.footle!==undefined;
  const seed=mode==="daily"?"FOOTLE:"+utcDay():"FOOTLE:PRACTICE:"+practiceSeed;
- const {players:archivePlayers,loading,error}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
- const bank=useMemo(()=>{
-   const archived=archivePlayers.map(p=>{
-     const parts=p.name.trim().split(/\s+/).filter(Boolean);
-     const raw=parts.slice(-1)[0]??"";
-     return raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");
-   }).filter(name=>name.length===5);
-   return [...new Set([...archived,...WORDS])].sort((a,b)=>a.localeCompare(b));
- },[archivePlayers]);
- const target=bank.length?bank[hashSeed(seed+":answer")%bank.length]:WORDS[0];
- const win=guesses.at(-1)===target;
+ const [dictionary,setDictionary]=useState<FootleDictionary|null>(null);
+ const [dictionaryLoading,setDictionaryLoading]=useState(true);
+ const [dictionaryError,setDictionaryError]=useState("");
+ const [dictionaryAttempt,setDictionaryAttempt]=useState(0);
+
+ useEffect(()=>{
+   let live=true;
+   setDictionaryLoading(true);setDictionaryError("");
+   loadFootleDictionary(dictionaryAttempt>0).then(data=>{if(live)setDictionary(data);})
+     .catch(problem=>{if(live)setDictionaryError(problem instanceof Error?problem.message:"Footle's verified surname deck could not be loaded.");})
+     .finally(()=>{if(live)setDictionaryLoading(false);});
+   return()=>{live=false;};
+ },[dictionaryAttempt]);
+ const answerPool=dictionary?.answers??[];
+ const acceptedWords=useMemo(()=>new Set(dictionary?.acceptedWords??[]),[dictionary]);
+ const targetAnswer=useMemo(()=>{
+   if(!answerPool.length)return null;
+   const start=hashSeed(seed+":answer")%answerPool.length;
+   if(mode==="daily")return answerPool[start];
+   let recent=new Set<string>();
+   try{const saved=JSON.parse(localStorage.getItem(FOOTLE_PRACTICE_HISTORY_KEY)||"[]");if(Array.isArray(saved))recent=new Set(saved.filter((word):word is string=>typeof word==="string"));}
+   catch{/* practice remains playable without storage */}
+   for(let offset=0;offset<answerPool.length;offset++){
+     const candidate=answerPool[(start+offset)%answerPool.length];
+     if(!recent.has(candidate.word))return candidate;
+   }
+   return answerPool[start];
+ },[answerPool,seed,mode]);
+ useEffect(()=>{
+   if(mode!=="practice"||!end||!targetAnswer)return;
+   try{
+     const saved=JSON.parse(localStorage.getItem(FOOTLE_PRACTICE_HISTORY_KEY)||"[]");
+     const history=Array.isArray(saved)?saved.filter((word):word is string=>typeof word==="string"):[];
+     localStorage.setItem(FOOTLE_PRACTICE_HISTORY_KEY,JSON.stringify([...history.filter(word=>word!==targetAnswer.word),targetAnswer.word].slice(-100)));
+   }catch{/* practice remains playable without storage */}
+ },[mode,end,targetAnswer,seed]);
+ const target=targetAnswer?.word??"";
+ const wordLength=target.length||5;
+ const win=Boolean(target&&guesses.includes(target));
+ const baseClue=useMemo(()=>{
+   if(!targetAnswer)return "Premier League footballer.";
+   if(targetAnswer.englishLeague)return targetAnswer.firstYear!==null&&targetAnswer.lastYear!==null
+     ?"Played in English league football between "+targetAnswer.firstYear+" and "+targetAnswer.lastYear+"."
+     :"Has an English league connection.";
+   if(targetAnswer.firstYear!==null&&targetAnswer.lastYear!==null)return "Played professionally between "+targetAnswer.firstYear+" and "+targetAnswer.lastYear+".";
+   return targetAnswer.league&&targetAnswer.league!=="Not listed"&&targetAnswer.league!=="Retired"?"Played in "+targetAnswer.league+".":"A recognised footballer from the player archive.";
+ },[targetAnswer]);
+ const hintList=useMemo(()=>{
+   if(!targetAnswer)return [];
+   const clubs=targetAnswer.clubs;
+   const firstClub=clubs.find(Boolean);
+   const laterClub=[...clubs].reverse().find(Boolean);
+   const era=targetAnswer.firstYear!==null&&targetAnswer.lastYear!==null?"Career span: "+targetAnswer.firstYear+"–"+targetAnswer.lastYear+".":null;
+   return [
+     targetAnswer.nationality&&targetAnswer.nationality!=="Not listed"?"Nationality: "+targetAnswer.nationality+".":null,
+     targetAnswer.position&&targetAnswer.position!=="Not listed"?"Position: "+targetAnswer.position+".":null,
+     firstClub?"Career club: "+firstClub+".":null,
+     laterClub&&laterClub!==firstClub?"Also played for: "+laterClub+".":era
+   ].filter((value):value is string=>Boolean(value));
+ },[targetAnswer]);
  const submitWord=()=>{
    const word=typed.toUpperCase();
-   if(word.length!==5||guesses.includes(word)||end)return;
-   if(!bank.includes(word)){setWordError("NOT IN THE PLAYER LIST — TRY A RECORDED FIVE-LETTER SURNAME.");return;}
+   if(word.length!==wordLength||guesses.includes(word)||end)return;
+   if(!acceptedWords.has(word)){setWordError("That surname isn't in the football guess dictionary. Try a recognised player.");return;}
    setWordError("");
    const next=[...guesses,word];setGuesses(next);setTyped("");
-   if(word===target||next.length===6){setEnd(true);if(mode==="daily")onDaily("footle",word===target?Math.max(100,700-next.length*75):0);}
+   if(word===target||next.length===6){
+     setEnd(true);
+     if(mode==="daily")onDaily("footle",word===target?Math.max(100,700-next.length*75-revealedHints*75):0);
+   }
  };
- const submit=(e:FormEvent)=>{e.preventDefault();submitWord();};
  const keyStatus=(letter:string)=>{
    let status="";
    for(const guess of guesses){
@@ -486,33 +566,48 @@ function FootlePage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const keyRows=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
  const restart=(newMode:Mode=mode)=>{
    if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
-   setTyped("");setGuesses([]);setEnd(false);setWordError("");
+   setTyped("");setGuesses([]);setEnd(false);setWordError("");setRevealedHints(0);
  };
- const updateTyped=(value:string)=>{setWordError("");setTyped(value.replace(/[^a-z]/gi,"").slice(0,5));};
- return <Frame account={account} game="footle" eyebrow="THE FIVE-LETTER FOOTBALL WORD" title="FOOTLE." description="Find the five-letter football surname in six guesses. A fresh shared daily word, plus an archive-backed pool for unlimited practice." number="05" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
- {done&&mode==="daily"?<Success title="TODAY'S FOOTLE IS DONE." detail="One shared daily word. Infinite archive-backed practice is still open." button="UNLIMITED PRACTICE" onAgain={()=>{setMode("practice");restart("practice");}}/>:
-  loading&&archivePlayers.length===0?<Card className="footle-loading"><motion.div animate={{rotate:360}} transition={{duration:1.5,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>SCOUTING FIVE-LETTER NAMES</b><span>BUILDING A FRESH WORD BANK FROM THE PLAYER ARCHIVE…</span></Card>:
+ const updateTyped=(value:string)=>{setWordError("");setTyped(value.replace(/[^a-z]/gi,"").slice(0,wordLength));};
+ const revealHint=()=>{if(!end&&revealedHints<hintList.length){setRevealedHints(v=>Math.min(v+1,hintList.length));setHintPulse(v=>v+1);}};
+ return <Frame account={account} game="footle" eyebrow="THE FIVE & SIX-LETTER FOOTBALL WORD" title="FOOTLE." description="Solve a recognised football surname in six guesses. Five- and six-letter answers, with scouting clues when you need a hand." number="05" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
+ {done&&mode==="daily"?<Success title="TODAY'S FOOTLE IS DONE." detail="One shared daily word. Unlimited practice uses the verified surname deck." button="UNLIMITED PRACTICE" onAgain={()=>{setMode("practice");restart("practice");}}/>:
+  dictionaryLoading&&!dictionary?<Card className="footle-loading"><motion.div animate={{rotate:360}} transition={{duration:1.5,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>SCOUTING THE FOOTBALL ARCHIVE</b><span>BUILDING TODAY'S PLAYER CLUE…</span></Card>:
+  dictionaryError&&!dictionary?<Card className="arc-feedback"><b>FOOTLE DICTIONARY UNAVAILABLE</b><p>{dictionaryError}</p><button className="arc-button" onClick={()=>setDictionaryAttempt(value=>value+1)}>RETRY DICTIONARY ↻</button></Card>:
+  !targetAnswer?<Card className="arc-feedback"><b>FOOTLE ANSWER DECK UNAVAILABLE</b><p>No valid answer was loaded. The game will not substitute an invented player.</p><button className="arc-button" onClick={()=>setDictionaryAttempt(value=>value+1)}>RELOAD ANSWER DECK ↻</button></Card>:
   <Card className="footle-game">
-   <div className="arc-game-meta"><span>6 GUESSES / 5 LETTERS</span><b>{bank.length} VALID PLAYER SURNAMES</b></div>
-   <div className="footle-board">{Array.from({length:6},(_,r)=><div className="footle-row" key={r}>{Array.from({length:5},(_,c)=>{const word=guesses[r];const colour=word?wordleEval(word,target)[c]:"";const character=word?.[c]??(r===guesses.length?typed[c]??"":"");return <motion.div key={r+"-"+c+"-"+character} initial={{opacity:.65,rotateX:character?70:0,y:character?-3:0}} animate={{opacity:1,rotateX:0,y:0}} transition={{duration:.24,delay:word?c*.07:0}} className={"footle-cell "+colour}>{character}</motion.div>;})}</div>)}</div>
-   {end&&<motion.div className={"arc-feedback "+(win?"footle-win":"footle-over")} initial={{opacity:0,y:14,scale:.97}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.28}}><b>{win?"GOAL! YOU GOT IT.":"THE WORD WAS "+target}</b><p>{win?"A proper bit of football knowledge. That's in the back of the net.":"One for the next round. Keep your streak alive."}</p>{win&&<motion.span className="footle-goal-ball" initial={{scale:0,rotate:-90}} animate={{scale:1,rotate:0}} transition={{type:"spring",stiffness:260,damping:12}}>⚽</motion.span>}{mode==="practice"&&<button className="arc-button" onClick={()=>restart("practice")}>NEXT WORD ↗</button>}</motion.div>}
-   <form className="footle-entry" onSubmit={submit}><input type="text" inputMode="text" enterKeyHint="go" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={typed} onChange={e=>updateTyped(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"||e.key==="Go"||e.key==="NumpadEnter"){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} placeholder="TYPE A 5-LETTER NAME" maxLength={5} disabled={end}/><button className="arc-button" type="submit" disabled={typed.length!==5||end||guesses.includes(typed.toUpperCase())}>ENTER ↵</button></form>
+   <div className="arc-game-meta"><span>6 GUESSES / {wordLength} LETTERS</span><b>{answerPool.length.toLocaleString()} VERIFIED ANSWERS</b></div>
+   <section className="footle-clues" aria-label="Football clues">
+    <div className="footle-clue-heading"><span>YOUR SCOUTING REPORT</span><b>{revealedHints+1} / {hintList.length+1} CLUES</b></div>
+    <motion.span key={hintPulse} className="footle-points-float" initial={{opacity:0,y:8,scale:.8}} animate={{opacity:[0,1,0],y:-22,scale:1}} transition={{duration:.75}}>{hintPulse>0?"−75 PTS":""}</motion.span>
+    <div className="footle-clue"><small>FREE STARTING CLUE</small><p>{baseClue}</p></div>
+    {hintList.slice(0,revealedHints).map((hint,index)=><motion.div className="footle-clue footle-clue-reveal" key={index} initial={{opacity:0,y:10,scale:.985}} animate={{opacity:1,y:0,scale:1}} transition={{type:"spring",stiffness:260,damping:22}}><small>HINT {index+2}</small><p>{hint}</p></motion.div>)}
+    {!end&&<div className="footle-hint-actions"><span>{hintList.length-revealedHints} hints remaining · each costs 75 points · {revealedHints*75} points used</span><motion.button type="button" className="arc-quiet" whileTap={{scale:.97}} onClick={revealHint} disabled={revealedHints>=hintList.length}>REVEAL NEXT HINT ↗</motion.button></div>}
+   </section>
+   <div className="footle-board" style={{"--footle-cols":wordLength} as React.CSSProperties}>{Array.from({length:6},(_,r)=><div className="footle-row" key={r} style={{gridTemplateColumns:`repeat(${wordLength}, minmax(0, 1fr))`}}>{Array.from({length:wordLength},(_,c)=>{const word=guesses[r];const colour=word?wordleEval(word,target)[c]:"";const character=word?.[c]??(r===guesses.length?typed[c]??"":"");return <motion.div key={r+"-"+c+"-"+character} initial={{opacity:.65,rotateX:character?70:0,y:character?-3:0}} animate={{opacity:1,rotateX:0,y:0}} transition={{duration:.24,delay:word?c*.07:0}} className={"footle-cell "+colour}>{character}</motion.div>;})}</div>)}</div>
+   {end&&<motion.div className={"arc-feedback "+(win?"footle-win":"footle-over")} initial={{opacity:0,y:14,scale:.97}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.28}}><b>{win?"GOAL! YOU GOT IT.":"THE WORD WAS "+target}</b><p>{win?"A proper bit of football knowledge. That's in the back of the net.":"One for the next round. Keep your streak alive."}</p>{!win&&targetAnswer&&<p>{targetAnswer.name} · {targetAnswer.nationality} · {targetAnswer.position}</p>}{win&&<motion.span className="footle-goal-ball" initial={{scale:0,rotate:-160,x:-34,y:12}} animate={{scale:[0,1.2,1],rotate:360,x:0,y:0}} transition={{duration:.72,ease:[.2,.8,.2,1]}}>⚽</motion.span>}{mode==="practice"&&<button className="arc-button" onClick={()=>restart("practice")}>NEXT WORD ↗</button>}</motion.div>}
+   <form className="footle-entry" onSubmit={e=>{e.preventDefault();submitWord();}}><input type="text" inputMode="text" enterKeyHint="go" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={typed} onChange={e=>updateTyped(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"||e.key==="Go"||e.key==="NumpadEnter"){e.preventDefault();e.currentTarget.form?.requestSubmit();}}} placeholder={"TYPE ANY "+wordLength+" LETTERS"} maxLength={wordLength} disabled={end}/><button className="arc-button" type="submit" disabled={typed.length!==wordLength||end||guesses.includes(typed.toUpperCase())}>ENTER ↵</button></form>
    {wordError&&<p className="footle-word-error" role="status">{wordError}</p>}
-   <div className="footle-keyboard" aria-label="On-screen keyboard">{keyRows.map((row,i)=><div className="footle-key-row" key={row}>{row.split("").map(letter=><button type="button" key={letter} className={keyStatus(letter)} aria-label={letter+" key"} onClick={()=>!end&&updateTyped(typed+letter)}>{letter}</button>)}{i===2&&<><button type="button" className="wide-key" onClick={submitWord} disabled={end||typed.length!==5||guesses.includes(typed.toUpperCase())}>ENTER</button><button type="button" className="wide-key" aria-label="Delete last letter" onClick={()=>updateTyped(typed.slice(0,-1))} disabled={end}>⌫</button></>}</div>)}</div>
-   <div className="footle-note">GREEN = RIGHT LETTER / RIGHT PLACE · AMBER = RIGHT LETTER / WRONG PLACE · GREY = NOT IN THE WORD</div>
-   {error&&<p className="arc-muted">The shared player archive is unavailable. The included football surname list remains playable.</p>}
+   <div className="footle-keyboard" aria-label="On-screen keyboard">{keyRows.map((row,i)=><div className={"footle-key-row footle-key-row-"+(i+1)} key={row}>{i===2&&<button type="button" className="footle-action-key footle-enter-key" onClick={submitWord} disabled={end||typed.length!==wordLength||guesses.includes(typed.toUpperCase())} aria-label="Submit guess">ENTER</button>}{row.split("").map(letter=><button type="button" key={letter} className={"footle-letter-key "+keyStatus(letter)} aria-label={letter+" key"} onClick={()=>!end&&updateTyped(typed+letter)} disabled={end}>{letter}</button>)}{i===2&&<button type="button" className="footle-action-key footle-delete-key" aria-label="Delete last letter" onClick={()=>updateTyped(typed.slice(0,-1))} disabled={end}><span aria-hidden="true">⌫</span><small>DELETE</small></button>}</div>)}</div>
+   <div className="footle-note">GREEN = RIGHT LETTER / RIGHT PLACE · AMBER = RIGHT LETTER / WRONG PLACE · GREY = NOT IN THE WORD · VALID FOOTBALL SURNAMES ONLY</div>
+   <p className="arc-muted">Answer deck: {dictionary?.meta.englishAnswers.toLocaleString("en-GB")} English-football surnames and {dictionary?.meta.internationalAnswers.toLocaleString("en-GB")} international surnames · {dictionary?.meta.uniqueAcceptedGuesses.toLocaleString("en-GB")} accepted source-linked guesses · release {dictionary?.sourceRelease}.</p>
   </Card>}
  </Frame>;
 }
-
 type ConnectionsDifficulty="EASY"|"STANDARD"|"HARD"|"EXTREME";
 type DynamicGroup={name:string;color:string;members:GamePlayer[]};
 function buildConnectionsGroups(players:GamePlayer[],difficulty:ConnectionsDifficulty,seed:number):DynamicGroup[]{
+ const datedSpells=(p:GamePlayer)=>[...(p.careerSpells??[])].filter(spell=>spell.club&&spell.startYear!==null).sort((a,b)=>(a.startYear??9999)-(b.startYear??9999)||(a.seq??0)-(b.seq??0));
+ const firstRecordedClub=(p:GamePlayer)=>datedSpells(p)[0]?.club??"";
+ const latestRecordedClub=(p:GamePlayer)=>datedSpells(p).at(-1)?.club??"";
  const dimensions:{label:string;get:(p:GamePlayer)=>string}[]=[
    {label:"NATIONALITY",get:p=>p.nationality!=="Unlisted"?p.nationality:""},
    {label:"POSITION",get:p=>p.position},
-   {label:"LATEST LEAGUE",get:p=>p.league!=="Unlisted"?p.league:""},
-   {label:"CAREER START DECADE",get:p=>p.firstYear===null?"":Math.floor(p.firstYear/10)*10+"s"}
+   {label:"LATEST RECORDED LEAGUE",get:p=>p.league!=="Unlisted"?p.league:""},
+   {label:"CAREER START DECADE",get:p=>p.firstYear===null?"":Math.floor(p.firstYear/10)*10+"s"},
+   {label:"FIRST RECORDED CLUB",get:firstRecordedClub},
+   {label:"LATEST RECORDED CLUB",get:latestRecordedClub},
+   {label:"CAREER CLUB COUNT",get:p=>p.clubs.length===1?"ONE CLUB":p.clubs.length<=3&&p.clubs.length>1?"2–3 CLUBS":p.clubs.length>=4?"4+ CLUBS":""}
  ];
  const limits:{min:number;max:number}={
    EASY:{min:45,max:Number.POSITIVE_INFINITY},
@@ -535,20 +630,6 @@ function buildConnectionsGroups(players:GamePlayer[],difficulty:ConnectionsDiffi
      const selected=shuffle(members,seed+dimension.label.length*41+value.length*17).slice(0,4);
      if(selected.length!==4||new Set(selected.map(p=>p.archiveId)).size!==4)continue;
      options.push({dimension:dimension.label,value,members:selected,key:dimension.label+":"+value});
-   }
- }
- if(options.length<4){
-   // Ease the member-count limits only when the strict difficulty filter has too few candidates.
-   for(const dimension of dimensions){
-     const buckets=new Map<string,GamePlayer[]>();
-     for(const player of players){const value=dimension.get(player);if(!value)continue;const list=buckets.get(value)??[];if(!list.some(p=>p.archiveId===player.archiveId))list.push(player);buckets.set(value,list);}
-     for(const [value,members] of buckets){
-       if(members.length<4)continue;
-       const key=dimension.label+":"+value;
-       if(options.some(option=>option.key===key))continue;
-       const selected=shuffle(members,seed+dimension.label.length*43+value.length*19).slice(0,4);
-       options.push({dimension:dimension.label,value,members:selected,key});
-     }
    }
  }
  if(options.length<4)return [];
@@ -594,7 +675,30 @@ function ConnectionsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
  const seed=mode==="daily"?"CONNECTIONS:"+utcDay():"CONNECTIONS:PRACTICE:"+practiceSeed;
  const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const pool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer),[archivePlayers]);
- const groups=useMemo(()=>pool.length>=32?buildConnectionsGroups(pool,difficulty,hashSeed(seed+":"+difficulty)):[],[pool,difficulty,seed]);
+ const groups=useMemo(()=>{
+   if(pool.length<32)return [];
+   let recent=new Set<string>();
+   if(mode==="practice"){
+     try{const saved=JSON.parse(localStorage.getItem(CONNECTIONS_PRACTICE_HISTORY_KEY)||"[]");if(Array.isArray(saved))recent=new Set(saved.filter((value):value is string=>typeof value==="string"));}
+     catch{/* repeat protection is best-effort when browser storage is unavailable */}
+   }
+   const build=(attempt:number)=>buildConnectionsGroups(pool,difficulty,hashSeed(seed+":"+difficulty+":"+attempt));
+   const signature=(candidate:DynamicGroup[])=>candidate.map(group=>group.members.map(player=>player.archiveId).sort().join(",")).sort().join("|");
+   for(let attempt=0;attempt<24;attempt++){
+     const candidate=build(attempt);
+     if(candidate.length===4&&(mode!=="practice"||!recent.has(signature(candidate))))return candidate;
+   }
+   return build(0);
+ },[pool,difficulty,seed,mode]);
+ const connectionsSignature=useMemo(()=>groups.length===4?groups.map(group=>group.members.map(player=>player.archiveId).sort().join(",")).sort().join("|"):"",[groups]);
+ useEffect(()=>{
+   if(mode!=="practice"||!connectionsSignature)return;
+   try{
+     const saved=JSON.parse(localStorage.getItem(CONNECTIONS_PRACTICE_HISTORY_KEY)||"[]");
+     const history=Array.isArray(saved)?saved.filter((value):value is string=>typeof value==="string"):[];
+     localStorage.setItem(CONNECTIONS_PRACTICE_HISTORY_KEY,JSON.stringify([...history.filter(value=>value!==connectionsSignature),connectionsSignature].slice(-60)));
+   }catch{/* practice remains playable without storage */}
+ },[mode,connectionsSignature]);
  const tilePlayers=useMemo(()=>shuffle(groups.flatMap(g=>g.members),hashSeed(seed+":TILES:"+difficulty)),[groups,seed,difficulty]);
  const selectedGroup=()=>groups.findIndex(g=>selected.length===4&&selected.every(id=>g.members.some(p=>p.archiveId===id)));
  const submit=()=>{
@@ -604,7 +708,9 @@ function ConnectionsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
      const next=[...found,group];setFound(next);setSelected([]);setNotice("");
      if(next.length===4){setFinished(true);if(mode==="daily")onDaily("connections",1000-mistakes*150);}
    }else{
-     const nextMistakes=mistakes+1;setMistakes(nextMistakes);setSelected([]);setNotice("Not quite — those four names do not share one football connection.");
+     const oneAway=groups.some(group=>selected.filter(id=>group.members.some(player=>player.archiveId===id)).length===3);
+     const nextMistakes=mistakes+1;setMistakes(nextMistakes);setSelected([]);
+     setNotice(oneAway?"ONE AWAY — three of those four names belong together.":"Not quite — those four names do not share one football connection.");
      if(nextMistakes>=4){setFinished(true);if(mode==="daily")onDaily("connections",0);}
    }
  };
@@ -612,7 +718,7 @@ function ConnectionsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
    setDifficulty(newDifficulty);setSelected([]);setFound([]);setMistakes(0);setFinished(false);setNotice("");
    if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
  };
- return <Frame account={account} game="connections" eyebrow="SORT THE TOUCHLINE / 16 TILES" title="FIND THE CONNECTION." description="Sixteen footballers. Four hidden football connections — nationality, position, league or career era. Find all four sets." number="06" mode={mode} setMode={m=>{setMode(m);reset(m);}}>
+ return <Frame account={account} game="connections" eyebrow="SORT THE TOUCHLINE / 16 TILES" title="FIND THE CONNECTION." description="Sixteen footballers. Four hidden football connections — clubs, nationality, position, league, club count or career era. Find all four sets." number="06" mode={mode} setMode={m=>{setMode(m);reset(m);}}>
  {done&&mode==="daily"?<Success title="GROUPS FOUND." detail="Today's Connections board is complete. Go again in unlimited practice." button="PRACTICE" onAgain={()=>{setMode("practice");reset("practice");}}/>:
   <Card className="connections-game">
    <div className="arc-game-meta"><span>GROUPS FOUND {found.length}/4</span><b>MISTAKES {mistakes}/4</b></div>
@@ -632,7 +738,7 @@ function ConnectionsPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
 }
 
 type GridDifficulty="EASY"|"HARD";
-type GridKind="PREM_PREM"|"PREM_EUROPE"|"PREM_NATION";
+type GridKind="PREM_PREM"|"PREM_EUROPE"|"PREM_NATION"|"NATION_PREM";
 const GRID_LEVELS:GridDifficulty[]=["EASY","HARD"];
 const GRID_ATTEMPTS:Record<GridDifficulty,number>={EASY:8,HARD:5};
 const GRID_VARIANT_TARGET=260;
@@ -640,6 +746,7 @@ type GridPuzzleView={
  clueSignature:string;
  rows:string[];
  columns:string[];
+ rowKind:"club"|"nation";
  columnKind:"nation"|"club";
  answers:GridArchivePlayer[][][];
  solutions:GridArchivePlayer[];
@@ -697,7 +804,7 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
   const answers=board.answers.map(row=>row.map(cell=>cell.map(id=>byId.get(String(id))).filter((player):player is GridArchivePlayer=>Boolean(player))));
   const solutions=board.solutionIds.map(id=>byId.get(String(id))).filter((player):player is GridArchivePlayer=>Boolean(player));
   if(answers.length!==4||answers.some(row=>row.length!==4||row.some(cell=>cell.length===0))||solutions.length!==16)return null;
-  return {clueSignature:board.clueSignature,rows:board.rows,columns:board.columns,columnKind:board.columnKind,answers,solutions};
+  return {clueSignature:board.clueSignature,rows:board.rows,columns:board.columns,rowKind:board.rowKind??(board.kind==="NATION_PREM"?"nation":"club"),columnKind:board.columnKind,answers,solutions};
  },[data,playerPool,difficulty,kind,mode,seed]);
  const boardSignature=puzzle?gridBoardHistoryKey(difficulty,puzzle.clueSignature):"";
  useEffect(()=>{
@@ -757,7 +864,7 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
   if(next.length===16)finish(nextScore);
  };
  const shareResult=async()=>{
-  const summary="PLAYGROUND FOOTBALL GRID · "+difficulty+" · "+({PREM_PREM:"PREM × PREM",PREM_EUROPE:"PREM × EUROPE",PREM_NATION:"PREM × NATIONS"}[kind])+" · "+opened.length+"/16 cells · "+score+" points";
+  const summary="PLAYGROUND FOOTBALL GRID · "+difficulty+" · "+({PREM_PREM:"PREM × PREM",PREM_EUROPE:"PREM × EUROPE",PREM_NATION:"PREM × NATIONS",NATION_PREM:"NATIONS × PREM"}[kind])+" · "+opened.length+"/16 cells · "+score+" points";
   try{if(navigator.share)await navigator.share({title:"PLAYGROUND Football Grid",text:summary});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(summary);setGridNotice("Your grid result has been copied to the clipboard.");}}
   catch{/* sharing may be cancelled */}
  };
@@ -770,16 +877,16 @@ function GridPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:nu
  const activeCandidates=active!==null&&puzzle?puzzle.answers[Math.floor(active/4)][active%4]:[];
  const suggestions=query.length>=2?activeCandidates.filter(player=>!usedPlayerIds.includes(player.archiveId)&&[player.name,player.fullName,player.surname].some(value=>normalise(value).includes(query)))
   .sort((a,b)=>Number(!normalise(a.name).startsWith(query))-Number(!normalise(b.name).startsWith(query))||a.name.localeCompare(b.name)):[];
- return <Frame account={account} game="football-grid" eyebrow="THE EDITORIAL FOOTBALL PUZZLE / 4 × 4" title="FOOTBALL GRID." description="English Premier League clubs against each other, Europe’s biggest sides or international nations. Past and present players. Sixteen different footballers." number="07" mode={mode} setMode={m=>{setMode(m);reset(m);}}>
+ return <Frame account={account} game="football-grid" eyebrow="THE EDITORIAL FOOTBALL PUZZLE / 4 × 4" title="FOOTBALL GRID." description="Premier League clubs against each other, Europe’s biggest sides, nations against clubs or clubs against nations. Past and present players. Sixteen different footballers." number="07" mode={mode} setMode={m=>{setMode(m);reset(m);}}>
  {done&&mode==="daily"?<Success title="TODAY'S GRID IS COMPLETE." detail="Your daily result is saved. Play unlimited practice from the full archive board catalogue." button="PRACTICE GRID" onAgain={()=>{setMode("practice");reset("practice");}}/>:
   <Card className="grid-game grid-editorial">
    <div className="grid-editorial-hero"><div><small>THE FOOTBALL KNOWLEDGE TEST</small><h2>FOOTBALL GRID <em>4 × 4</em></h2><p>CONNECT THE CLUBS AND NATIONS</p></div><span className="grid-hero-mark">PG / 07<br/>{data?.manifest.targetPerCombination??260} VERIFIED BOARDS<br/>PER VARIANT</span></div>
-   <div className="grid-mode-row"><button className={kind==="PREM_PREM"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_PREM")}>PREM × PREM</button><button className={kind==="PREM_EUROPE"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_EUROPE")}>PREM × EUROPE</button><button className={kind==="PREM_NATION"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_NATION")}>PREM × NATIONS</button></div>
+   <div className="grid-mode-row"><button className={kind==="PREM_PREM"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_PREM")}>PREM × PREM</button><button className={kind==="PREM_EUROPE"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_EUROPE")}>PREM × EUROPE</button><button className={kind==="PREM_NATION"?"active":""} onClick={()=>reset(mode,difficulty,"PREM_NATION")}>PREM × NATIONS</button><button className={kind==="NATION_PREM"?"active":""} onClick={()=>reset(mode,difficulty,"NATION_PREM")}>NATIONS × PREM</button></div>
    <div className="grid-difficulty">{GRID_LEVELS.map(level=><button key={level} className={difficulty===level?"active":""} onClick={()=>reset(mode,level,kind)}>{level==="EASY"?"EASY / STANDARD":"HARD"}</button>)}</div><p className="arc-muted">{difficulty==="EASY"?"Familiar Premier League clubs and well-known players from across the full career archive.":"Harder-to-spot past and present Premier League players, with rarer European and international links."}</p>
    <div className="grid-editorial-stats"><span><small>SCORE</small><b>{score.toLocaleString("en-GB")} PTS</b></span><span><small>ATTEMPTS</small><b>{attempts}/{maxAttempts}</b></span><span><small>CELLS</small><b>{opened.length}/16</b></span><span><small>ARCHIVE</small><b>{data?data.manifest.archivePlayerCount.toLocaleString("en-GB")+" PLAYERS":"LOADING"}</b></span></div>
    {loading&&!data?<div className="grid-loading"><motion.div animate={{rotate:360}} transition={{duration:1.5,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>OPENING THE FULL PLAYER ARCHIVE</b><span>Loading the compact, pre-verified grid catalogue built from all {"60,711"} source players. The 300 MB raw shard set is not sent to your phone.</span></div>:
     puzzle?<><div className="grid-editorial-entry">{active!==null?<><div><small>SELECTED INTERSECTION · {activeCandidates.length} VALID ARCHIVE ANSWERS</small><b>{puzzle.rows[Math.floor(active/4)]} × {puzzle.columns[active%4]}</b></div><input value={guess} onChange={e=>setGuess(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")check();}} placeholder="Type a player's name…" autoComplete="off"/>{suggestions.length>0&&<div className="grid-autocomplete">{suggestions.map(player=><button key={player.archiveId} type="button" onClick={()=>setGuess(player.name)}>{player.name}<small>{player.nationality||"Nationality not listed"} · {player.club?"Current club: "+player.club:"Current club not listed"}</small></button>)}</div>}<button className="arc-button" onClick={check} disabled={!guess.trim()}>SUBMIT ↗</button><button className="arc-quiet" onClick={revealHint}>HINT −100</button></>:<p>SELECT ANY EMPTY SQUARE TO START · PLAYER SEARCH APPEARS HERE</p>}</div>
-     <div className="grid-editorial-board"><div className="grid-corner">PLAYER<br/>↓</div>{puzzle.columns.map(column=><div className="grid-col-head" key={column}>{puzzle.columnKind==="nation"?<CountryFlag name={column}/>:<ClubBadge name={column} size={30}/>}<span>{column}</span></div>)}{puzzle.rows.map((row,ri)=><Fragment key={row}><div className="grid-row-head"><ClubBadge name={row} size={32}/><span>{row}</span></div>{puzzle.columns.map((column,ci)=>{const id=ri*4+ci;const doneCell=opened.includes(id);const count=puzzle.answers[ri][ci].length;return <button key={id} className={"grid-cell "+(doneCell?"filled ":"")+(active===id?"active":"")} disabled={doneCell||finished} onClick={()=>{setActive(id);setGuess("");setGridNotice("");}}><small>{puzzle.rows[ri]} × {column}</small><b>{values[id]||"?"}</b>{doneCell&&<i>{hintUsed.includes(id)?"HINT":"+"+Math.min(150,Math.max(10,Math.round(150/Math.sqrt(count))))+" PTS"}</i>}</button>;})}</Fragment>)}</div>
+     <div className="grid-editorial-board"><div className="grid-corner">PLAYER<br/>↓</div>{puzzle.columns.map(column=><div className="grid-col-head" key={column}>{puzzle.columnKind==="nation"?<CountryFlag name={column}/>:<ClubBadge name={column} size={30}/>}<span>{column}</span></div>)}{puzzle.rows.map((row,ri)=><Fragment key={row}><div className="grid-row-head">{puzzle.rowKind==="nation"?<CountryFlag name={row}/>:<ClubBadge name={row} size={32}/>}<span>{row}</span></div>{puzzle.columns.map((column,ci)=>{const id=ri*4+ci;const doneCell=opened.includes(id);const count=puzzle.answers[ri][ci].length;return <button key={id} className={"grid-cell "+(doneCell?"filled ":"")+(active===id?"active":"")} disabled={doneCell||finished} onClick={()=>{setActive(id);setGuess("");setGridNotice("");}}><small>{puzzle.rows[ri]} × {column}</small><b>{values[id]||"?"}</b>{doneCell&&<i>{hintUsed.includes(id)?"HINT":"+"+Math.min(150,Math.max(10,Math.round(150/Math.sqrt(count))))+" PTS"}</i>}</button>;})}</Fragment>)}</div>
      {gridNotice&&<div className="arc-feedback"><b>{gridNotice.startsWith("Correct")?"CORRECT ANSWER":"GRID UPDATE"}</b><p>{gridNotice}</p></div>}
      <div className="grid-editorial-actions"><button onClick={()=>setShowSolutions(v=>!v)}>SOLUTIONS / {showSolutions?"HIDE":"REVEAL"}</button><button onClick={()=>{if(active!==null)revealHint();else setGridNotice("Select an empty square first to reveal its answer.");}}>HINT</button><button onClick={shareResult}>SHARE RESULT ↗</button><button onClick={()=>reset(mode,difficulty,kind)}>NEW GRID ↻</button></div>
      {showSolutions&&<div className="grid-solution-list"><b>VALID ASSIGNED ANSWERS FOR THIS GRID</b>{puzzle.solutions.map((player,i)=><div key={i}><b>{player.name}</b><small>{puzzle.rows[Math.floor(i/4)]} × {puzzle.columns[i%4]}</small></div>)}</div>}
@@ -801,7 +908,7 @@ const LADDER_METRICS:{id:LadderMetric;label:string;short:string}[]=[
  {id:"caps",label:"International caps",short:"INTERNATIONAL CAPS"}
 ];
 function makeLadderSet(players:GamePlayer[],metric:LadderMetric,difficulty:LadderDifficulty,seed:number):LadderEntry[]{
- const eligible=players.map(p=>({id:p.archiveId,name:p.name,value:metric==="leagueGoals"?p.leagueGoals:metric==="careerApps"?p.careerApps:metric==="careerGoals"?p.careerGoals:p.caps??-1,coverage:metric==="leagueGoals"?p.leagueGoalSeasons:metric==="caps"?p.caps??0:p.statSeasons}))
+ const eligible=players.map(p=>({id:p.archiveId,name:p.name,value:(metric==="leagueGoals"?p.leagueGoals:metric==="careerApps"?p.careerApps:metric==="careerGoals"?p.careerGoals:p.caps)??-1,coverage:metric==="leagueGoals"?p.leagueGoalSeasons:metric==="caps"?p.caps??0:p.statSeasons}))
    .filter(p=>p.value>=0&&(metric!=="leagueGoals"||p.coverage>=2));
  if(eligible.length<5)return [];
  const thresholds:{min:number;max:number}={EASY:{min:.45,max:1},STANDARD:{min:.22,max:.6},HARD:{min:.08,max:.32},EXTREME:{min:0,max:.16}}[difficulty];
@@ -872,15 +979,28 @@ function RevealPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const {players:archivePlayers,loading,error,retry}=useArchivePlayers(true,mode==="daily"?ARCHIVE_POOL_SEED:ARCHIVE_POOL_SEED+":"+practiceSeed,1600);
  const pool=useMemo(()=>archivePlayers.map(archivePlayerToGamePlayer).filter(p=>p.nationality!=="Unlisted"&&p.clubs.length>=2),[archivePlayers]);
  const target=pool.length?pool[hashSeed(seed+":target")%pool.length]:null;
- const clues=target?[
-   {label:"Nationality",value:target.nationality},
-   {label:"Position",value:target.position||"Position not recorded"},
-   {label:"Career path",value:target.clubs.join(" → ")},
-   {label:"Career record",value:target.lastYear!==null?target.firstYear+"–"+target.lastYear:"Career dates incomplete"},
-   {label:"Recorded appearances",value:target.careerApps.toLocaleString("en-GB")},
-   {label:"Recorded goals",value:target.careerGoals.toLocaleString("en-GB")}
- ].filter(c=>Boolean(c.value)): [];
- const score=Math.max(0,1000-(Math.max(0,reveal-1)*100)-tries*45);
+ const clues=target?(()=>{
+   const base=[
+     {label:"Nationality",value:target.nationality},
+     {label:"Position",value:target.position||"Position not recorded"},
+     {label:"Career path",value:target.clubs.join(" → ")},
+     {label:"Career record",value:target.firstYear!==null&&target.lastYear!==null?target.firstYear+"–"+target.lastYear:"Career dates incomplete"},
+     {label:"Recorded appearances",value:target.careerApps===null?"Not recorded":target.careerApps.toLocaleString("en-GB")},
+     {label:"Recorded goals",value:target.careerGoals===null?"Not recorded":target.careerGoals.toLocaleString("en-GB")}
+   ];
+   const sourced:{label:string;value:string}[]=[];
+   const award=target.individualAwards?.find(row=>row.award&&row.year!=null);
+   if(award)sourced.push({label:"SOURCE-LISTED AWARD RECORD",
+     value:String(award.award).replace(/_/g," ")+" · "+award.year+" · source rank "+(award.rank??"not stated")});
+   const scorer=target.topScorerRecords?.find(row=>row.competition&&row.season);
+   if(scorer)sourced.push({label:"TOP-SCORER TABLE LISTING",
+     value:String(scorer.competition)+" · "+String(scorer.season)+" · rank "+(scorer.rank??"not stated")+" · "+(scorer.goals??"not stated")+" goals"});
+   const squad=target.nationalTitles?.find(row=>row.competition&&row.year!=null);
+   if(squad)sourced.push({label:"TOURNAMENT SQUAD LISTING",
+     value:String(squad.competition)+" · "+squad.year+" · listed in winning squad; appearance not confirmed"});
+   return [...base,...sourced].filter(clue=>Boolean(clue.value));
+ })():[];
+ const score=Math.max(0,1000-reveal*100-tries*45);
  const restart=(newMode:Mode=mode)=>{
    if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
    setReveal(0);setGuess("");setTries(0);setEnd(false);setWon(false);
@@ -888,7 +1008,7 @@ function RevealPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const submit=(e:FormEvent)=>{
    e.preventDefault();if(end||!guess.trim()||!target)return;
    const next=tries+1;setTries(next);
-   if(acceptedName(guess,[target.name,target.surname,...target.aliases])){setWon(true);setEnd(true);if(mode==="daily")onDaily("the-reveal",score);}
+   if(acceptedName(guess,[target.name,target.surname,...target.aliases])){setWon(true);setEnd(true);if(mode==="daily")onDaily("the-reveal",Math.max(0,1000-reveal*100-next*45));}
    else if(next>=8){setEnd(true);if(mode==="daily")onDaily("the-reveal",0);}
    setGuess("");
  };
@@ -925,11 +1045,11 @@ function FiveOhOnePage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  const pool=useMemo(()=>{
    const mapped=archivePlayers.map(archivePlayerToGamePlayer).map(p=>({
      id:p.archiveId,name:p.name,
-     value:metric==="leagueGoals"?p.leagueGoals:(p.caps??-1),
+     value:metric==="leagueGoals"?(p.leagueGoals??-1):(p.caps??-1),
      label:metric==="leagueGoals"?"RECORDED LEAGUE GOALS":"INTERNATIONAL CAPS",
      coverage:metric==="leagueGoals"?p.leagueGoalSeasons:(p.caps??0)
    })).filter(p=>p.value>0&&(metric!=="leagueGoals"||p.coverage>=2));
-   return mapped.length>=8?mapped:LEAGUE_GOALS.map(p=>({id:p.name,name:p.name,value:p.value,label:"PREMIER LEAGUE GOALS",coverage:1}));
+   return mapped.length>=8?mapped:(metric==="leagueGoals"?LEAGUE_GOALS.map(p=>({id:p.name,name:p.name,value:p.value,label:"PREMIER LEAGUE GOALS",coverage:1})):[]);
  },[archivePlayers,metric]);
  const maxValue=difficulty==="EASY"?300:difficulty==="STANDARD"?220:difficulty==="HARD"?130:80;
  const options=useMemo(()=>{
@@ -974,7 +1094,7 @@ function FiveOhOnePage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
    </div>
    <div className="checkout-turn"><div><small>THIS VISIT</small><b>{turnPicks.length} / 3 DARTS</b></div><div className="checkout-dart-slots">{[0,1,2].map(i=><div className={turnPicks[i]?"hit":""} key={i}><small>DART {i+1}</small><b>{turnPicks[i]?turnPicks[i].value:"—"}</b></div>)}</div><div className="checkout-turn-total"><small>VISIT TOTAL</small><strong>{currentVisitTotal}</strong></div></div>
    {loading&&pool.length===0?<div className="grid-loading"><motion.div animate={{rotate:360}} transition={{duration:1.4,repeat:Infinity,ease:"linear"}}>⚽</motion.div><b>SCOUTING THE DARTS POOL</b><span>Collecting players with recorded statistics.</span></div>:
-    <><div className="arc-game-meta"><span>CHOOSE A PLAYER AS YOUR NEXT DART</span><b>{options.length} OPTIONS</b></div><div className="checkout-cards">{options.map(p=><button key={p.id} disabled={turnPicks.length===3||finish||runBanked||bust} onClick={()=>pick(p)}><small>{p.name}</small><b>{p.value.toLocaleString("en-GB")}</b><i>{p.label}</i></button>)}</div></>}
+    <><div className="arc-game-meta"><span>CHOOSE A PLAYER AS YOUR NEXT DART</span><b>{options.length} OPTIONS</b></div>{options.length===0?<div className="arc-feedback"><b>NOT ENOUGH RECORDED CAPS</b><p>The archive does not currently contain enough distinct, source-recorded senior cap totals for this darts pool. No Premier League goals have been substituted for international caps.</p><button className="arc-quiet" onClick={retry}>RETRY PLAYER DATA</button></div>:<div className="checkout-cards">{options.map(p=><button key={p.id} disabled={turnPicks.length===3||finish||runBanked||bust} onClick={()=>pick(p)}><small>{p.name}</small><b>{p.value.toLocaleString("en-GB")}</b><i>{p.label}</i></button>)}</div>}</>}
    {bust&&<div className="arc-feedback"><b>BUST — VISIT WIPED.</b><p>Your total stays at {turnStart}. The three darts in that visit score zero.</p><button className="arc-button" onClick={()=>setBust(false)}>RESET DARTS ↗</button></div>}
    {visitEnded&&!finish&&<div className="arc-feedback"><b>VISIT COMPLETE · {currentVisitTotal} POINTS</b><p>You are now on {remaining}. Start the next visit when you're ready.</p><button className="arc-button" onClick={nextVisit}>NEXT VISIT ↗</button></div>}
    {(finish||runBanked)&&<div className="arc-feedback"><b>{remaining===0?"CHECKOUT!":"RUN BANKED."} · {score}/1000</b><p>{remaining===0?"Exactly zero — perfect finish.":"You finished "+remaining+" away from zero after "+busts+" busts."}</p><button className="arc-button" onClick={()=>reset(mode)}>ANOTHER RUN ↗</button></div>}
@@ -1061,7 +1181,7 @@ function LinkUpPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score:
  const submit=(name:string)=>{
    if(end||!q)return;
    setGuess(name);
-   const key=normalise(name);const correct=[q.answer.name,q.answer.surname,...q.answer.aliases].some(alias=>normalise(alias)===key);
+   const correct=answerMatches(name,q.answer,pool);
    const next=tries+1;setTries(next);
    if(correct||next>= (difficulty==="EXTREME"?3:5)){
      setWon(correct);setEnd(true);
@@ -1214,7 +1334,7 @@ function makeDynamicStrandsPack(players:GamePlayer[],seed:number,difficulty:"EAS
    const familiarity=(p:GamePlayer)=>{const bigClubs=["Liverpool","Manchester United","Manchester City","Arsenal","Chelsea","Tottenham","Barcelona","Real Madrid","Bayern Munich","Juventus","AC Milan","Inter"];return (p.clubs.some(c=>bigClubs.includes(c))?2:0)+(p.nationality==="England"?1:0)+(p.active?1:0)+(p.clubs.length>=4?1:0);};
    const rankedMembers=[...group.members].sort((a,b)=>{
      const familiarityDelta=difficulty==="EASY"?familiarity(b)-familiarity(a):difficulty==="MEDIUM"?0:familiarity(a)-familiarity(b);
-     const experienceDelta=difficulty==="EXTREME"?(a.careerApps-b.careerApps):0;
+     const experienceDelta=difficulty==="EXTREME"?((a.careerApps??0)-(b.careerApps??0)):0;
      return familiarityDelta||experienceDelta||hashSeed(a.archiveId+seed)-hashSeed(b.archiveId+seed);
    });
    const orderedMembers=rankedMembers;
@@ -1650,17 +1770,18 @@ function ScoutSignalPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
  } as GamePlayer)),[]);
  const pool=archived.length>=2?archived:staticPool;
  const target=pool[hashSeed(seed+":target")%pool.length];
- type SignalKey="nationality"|"careerClub"|"latestClub"|"position"|"league"|"ageBand";
+ type SignalKey="nationality"|"careerClub"|"latestClub"|"position"|"league"|"capsBand";
  const sharedClubs=(p:GamePlayer)=>p.clubs.filter(c=>target.clubs.some(t=>normalise(t)===normalise(c)));
+ const capsBand=(value:number)=>value===0?"0":value<5?"1–4":value<20?"5–19":value<50?"20–49":value<100?"50–99":"100+";
  const category=(key:SignalKey,p:GamePlayer)=>{
    if(key==="nationality")return Boolean(p.nationality&&p.nationality!=="Unlisted")&&p.nationality===target.nationality;
    if(key==="careerClub")return sharedClubs(p).length>0;
    if(key==="latestClub")return Boolean(p.club&&p.club!=="Unknown club")&&normalise(p.club)===normalise(target.club);
    if(key==="position")return Boolean(p.position)&&p.position===target.position;
    if(key==="league")return Boolean(p.league&&p.league!=="Unlisted")&&p.league===target.league;
-   return p.ageBand===target.ageBand&&p.ageBand!=="Unknown";
+   return p.caps!==null&&target.caps!==null&&capsBand(p.caps)===capsBand(target.caps);
  };
- const attrs:[SignalKey,string][]=[["nationality","NATION"],["careerClub","SHARED CLUB"],["latestClub","LATEST CLUB"],["position","POSITION"],["league","LEAGUE"],["ageBand","AGE BAND"]];
+ const attrs:[SignalKey,string][]=[["nationality","NATION"],["careerClub","SHARED CLUB"],["latestClub","LATEST CLUB"],["position","POSITION"],["league","LEAGUE"],["capsBand","SENIOR CAPS"]];
  const valueFor=(key:SignalKey,p:GamePlayer)=>{
    if(key==="nationality")return <span className="scout-value"><CountryFlag name={p.nationality}/><small>{p.nationality}</small></span>;
    if(key==="careerClub"){
@@ -1670,7 +1791,7 @@ function ScoutSignalPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
    if(key==="latestClub")return <span className="scout-value"><ClubBadge name={p.club} size={21}/><small>{p.club}</small></span>;
    if(key==="position")return <small>{p.position}</small>;
    if(key==="league")return <small>{p.league}</small>;
-   return <small>{p.ageBand}</small>;
+   return <small>{p.caps===null?"NOT RECORDED":capsBand(p.caps)}</small>;
  };
  const submit=(e:FormEvent)=>{
    e.preventDefault();
@@ -1694,7 +1815,7 @@ function ScoutSignalPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
    <div className="scout-target-note"><span>SCOUTING TARGET</span><b>IDENTITY HIDDEN</b><small>{archived.length>=2?archived.length.toLocaleString("en-GB")+" ARCHIVE PLAYERS IN THIS DRAW":"STARTER PLAYER LIST / ARCHIVE UNAVAILABLE"}</small></div>
    <div className="scout-column-head"><span>YOUR GUESS</span>{attrs.map(([,label])=><span key={label}>{label}</span>)}</div>
    <div className="scout-rows">{history.map(p=><motion.div className="scout-row" layout key={p.archiveId} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-     <b>{p.name}</b>{attrs.map(([key,label])=><span key={label} className={category(key,p)?"lit":"scout-cell"} title={label+": "+(key==="careerClub"?sharedClubs(p).join(", ")||"No shared club":key==="latestClub"?p.club:key==="nationality"?p.nationality:key==="position"?p.position:key==="league"?p.league:p.ageBand)}>{valueFor(key,p)}</span>)}
+     <b>{p.name}</b>{attrs.map(([key,label])=><span key={label} className={category(key,p)?"lit":"scout-cell"} title={label+": "+(key==="careerClub"?sharedClubs(p).join(", ")||"No shared club":key==="latestClub"?p.club:key==="nationality"?p.nationality:key==="position"?p.position:key==="league"?p.league:p.caps===null?"Not recorded":capsBand(p.caps))}>{valueFor(key,p)}</span>)}
    </motion.div>)}</div>
    <form className="arc-guess-form" onSubmit={submit}><input list="scout-players" value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Try a full name or surname…"/><datalist id="scout-players">{pool.map(p=><option key={p.archiveId} value={p.name}/>)}</datalist><button className="arc-button" disabled={!archiveGuess(guess,pool)||end}>SCAN PLAYER ↗</button></form>
    <p className="arc-muted">A shared club is a club listed in both careers. Latest club uses the archive's latest listed career spell; it is not a live transfer feed.</p>
@@ -1733,7 +1854,10 @@ export function ArcadeApp(){
   "strands":<StrandsPage account={account} onDaily={onDaily}/>,
   "scout-signal":<ScoutSignalPage account={account} onDaily={onDaily}/>,
   "tournament-nation":<TournamentNationPage account={account} onDaily={onDaily}/>,
-  "timed-quiz":<QuickQuizPage account={account} onDaily={onDaily}/>
+  "timed-quiz":<QuickQuizPage account={account} onDaily={onDaily}/>,
+  "the-undercard":<UndercardPage dailyDone={account.daily[utcDay()]?.["the-undercard"]!==undefined} dailyScore={account.daily[utcDay()]?.["the-undercard"]??0} onDailyComplete={score=>onDaily("the-undercard",score)}/>,
+  "teammate-bridge":<TeammateBridgePage dailyDone={account.daily[utcDay()]?.["teammate-bridge"]!==undefined} dailyScore={account.daily[utcDay()]?.["teammate-bridge"]??0} onDailyComplete={score=>onDaily("teammate-bridge",score)}/>,
+  "mystery-player":<MysteryPlayerPage dailyDone={account.daily[utcDay()]?.["mystery-player"]!==undefined} dailyScore={account.daily[utcDay()]?.["mystery-player"]??0} onDailyComplete={score=>onDaily("mystery-player",score)}/>
  };
  return <MotionConfig reducedMotion="user">{pages[path]??<HomePage account={account}/>}</MotionConfig>;
 }

@@ -49,7 +49,11 @@ function archivePlayerToCareerFile(raw:ArchiveGamePlayer):Player{
    stats,
    caps:raw.caps??null,
    internationalGoals:raw.internationalGoals??null,
+   youthCaps:raw.youthCaps??null,
+   youthInternationalGoals:raw.youthInternationalGoals??null,
+   youthTeams:raw.youthNationalTeams??[],
    teams:raw.nationalTeams??[],
+   aliases:Array.from(new Set((raw.aliases??[]).map(alias=>typeof alias==="string"?alias:String(alias.title??"")).filter(Boolean))),
    wikipediaUrl:article?"https://en.wikipedia.org/wiki/"+encodeURIComponent(article.replace(/ /g,"_")):raw.id.startsWith("Q")?"https://www.wikidata.org/wiki/"+raw.id:"",
    statsScope:"Wikipedia senior-career club-spell totals (unverified; may include more than league appearances)",
    hasEflCareer:raw.hasEflCareer,
@@ -241,6 +245,7 @@ function careerHint(p:Player):Hint[]{
   {id:"surnameInitial",label:"Surname initial",cost:100,value:surnameInitial||"Initial not recorded",available:!!surnameInitial},
   {id:"age",label:"Current age",cost:110,value:age?age+" years old":"Full birth date not recorded",available:!!age},
   {id:"international",label:"International caps",cost:150,value:p.caps===null?"International caps not recorded":fmt(p.caps)+(p.statsScope?" senior caps (source unverified)":" senior international caps"),available:p.caps!==null},
+  {id:"youthInternational",label:"Youth international record",cost:130,value:p.youthCaps==null?"Youth-team caps not recorded":fmt(p.youthCaps)+" youth caps"+(p.youthTeams?.length?" · "+p.youthTeams.join(", "):"")+" (separate from senior caps)",available:p.youthCaps!=null},
   {id:"nationality",label:"Nationality",cost:200,value:p.nationality||"Nationality not recorded",available:!!p.nationality,flag:!!p.nationality}
  ];
 }
@@ -385,7 +390,7 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     if(!player){setEnrichment(null);return;}
     let live=true;setEnrichmentLoading(true);setEnrichment(null);
     getCareerFileV2Enrichment(player.id).then(value=>{if(live)setEnrichment(value);})
-      .catch(()=>{if(live)setEnrichment({seasons:[],honours:[],teammates:[]});})
+      .catch(()=>{if(live)setEnrichment({seasons:[],honours:[],teammates:[],transfers:[]});})
       .finally(()=>{if(live)setEnrichmentLoading(false);});
     return()=>{live=false;};
   },[player?.id]);
@@ -400,15 +405,28 @@ export default function CareerFile2Page({dailyDone=false,onDailyComplete}:{daily
     const latest=[...enrichment.seasons].sort((a,b)=>b.season.localeCompare(a.season))[0];
     const shirt=latest?.shirtNumber;
     const honourText=enrichment.honours.slice(0,5).map(item=>item.kind==="NATIONAL_TITLE"
-      ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (squad listing, appearance not confirmed)"
+      ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (winning-squad listing; appearance not confirmed)"
       : item.kind==="CLUB_TITLE"
-        ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (club honour, individual medal not confirmed)"
+        ? item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail+" (squad list; medal not confirmed)"
         : item.label.replace(/_/g," ")+" "+item.year+" · "+item.detail).join("\n");
+    const recentTransfer=enrichment.transfers[0];
+    const transferFee=recentTransfer?.feeKind==="undisclosed"?"Fee marked undisclosed by source"
+      :recentTransfer?.feeKind==="free"?"Recorded as a free transfer"
+      :recentTransfer?.feeKind==="loan"||recentTransfer?.kind==="loan"?"Loan; no transfer fee implied"
+      :recentTransfer?.feeKind==="swap"?"Swap recorded; no cash fee implied"
+      :recentTransfer?.feeText?"Source fee: "+recentTransfer.feeText
+      :"Fee not stated in source";
+    const transferText=recentTransfer
+      ? recentTransfer.from+" → "+recentTransfer.to+" · "+(recentTransfer.season||"season not recorded")+(recentTransfer.window?" "+recentTransfer.window:"")+(recentTransfer.movedOn?" · "+recentTransfer.movedOn:"")+" · "+transferFee+
+        (!recentTransfer.feeText&&recentTransfer.feeAmount!==null&&recentTransfer.feeCurrency?" · source amount "+recentTransfer.feeAmount+" "+recentTransfer.feeCurrency:"")+
+        (recentTransfer.feeEurApprox!==null?" · estimated €"+Math.round(recentTransfer.feeEurApprox).toLocaleString("en-GB")+" (approximate source conversion)":"")
+      : "No QID-linked transfer record found";
     const notable=["cristiano ronaldo","lionel messi","wayne rooney","zlatan ibrahimovic","thierry henry","david beckham","ronaldinho","zinedine zidane","kaka","luis suarez","sergio ramos","xavi","andres iniesta","andrea pirlo","steven gerrard","frank lampard","didier drogba","samuel eto'o","neymar","karim benzema","gareth bale","paul scholes","ryan giggs","rio ferdinand","carlos tevez"];
     const teammate=enrichment.teammates.find(item=>notable.includes(item.name.toLocaleLowerCase()))??enrichment.teammates.find(item=>item.name&&item.club&&item.season);
     return [...base,
       {id:"shirtNumber",label:"Shirt number",cost:100,value:shirt===null||shirt===undefined?"Shirt number not recorded":"No. "+shirt+" · "+(latest?.club??"Club not recorded")+" · "+(latest?.season??"Season not recorded"),available:shirt!==null&&shirt!==undefined},
       {id:"sharedSquad",label:"Shared squad clue",cost:140,value:teammate?teammate.name+" · "+teammate.club+" · "+teammate.season:"No shared squad clue recorded",available:!!teammate},
+      {id:"transferHistory",label:"Transfer history",cost:160,value:transferText,available:!!recentTransfer},
       {id:"honours",label:"Honours & awards",cost:180,value:honourText||"No sourced honours or award records found",available:!!honourText}
     ];
   },[player,enrichment]);

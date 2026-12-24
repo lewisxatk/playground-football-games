@@ -21,7 +21,7 @@ if(!canCompleteGridAfterPick(completedCellRegression,1,[sampleA.archiveId],sampl
 const root=path.resolve("public/data/football-grid");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
 const fail=message=>{console.error("Football Grid catalogue audit failed: "+message);process.exitCode=1;};
-const expected=["EASY:PREM_PREM","EASY:PREM_EUROPE","EASY:PREM_NATION","HARD:PREM_PREM","HARD:PREM_EUROPE","HARD:PREM_NATION"];
+const expected=["EASY:PREM_PREM","EASY:PREM_EUROPE","EASY:PREM_NATION","EASY:NATION_PREM","HARD:PREM_PREM","HARD:PREM_EUROPE","HARD:PREM_NATION","HARD:NATION_PREM"];
 if(manifest.format!=="playground-football-grid-catalogue-v1")throw new Error("Unsupported Football Grid catalogue format.");
 if(manifest.source!=="OpenFootballBase-Data"||manifest.dataLicence!=="CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0") {
   throw new Error("Football Grid source attribution or data licence is missing.");
@@ -46,6 +46,9 @@ for(const board of data.boards){
   const key=board.difficulty+":"+board.kind;
   counts.set(key,(counts.get(key)??0)+1);
   if(!expected.includes(key))throw new Error("Unexpected board combination: "+key);
+  const expectedRowKind=board.kind==="NATION_PREM"?"nation":"club";
+  const expectedColumnKind=board.kind==="PREM_NATION"?"nation":"club";
+  if(board.rowKind!==expectedRowKind||board.columnKind!==expectedColumnKind)throw new Error("Grid axis direction does not match variant "+board.id);
   if(!Array.isArray(board.rows)||board.rows.length!==4||!Array.isArray(board.columns)||board.columns.length!==4) {
     throw new Error("Board does not have four row and four column clues: "+board.id);
   }
@@ -99,5 +102,5 @@ const report={
   verifiedAt:new Date().toISOString()
 };
 fs.mkdirSync("reports",{recursive:true});
-fs.writeFileSync("reports/football-grid-board-audit.json",JSON.stringify(report,null,2)+"\\n");
+fs.writeFileSync("reports/football-grid-board-audit.json",JSON.stringify(report,null,2)+"\n");
 console.log(JSON.stringify(report,null,2));
