@@ -223,48 +223,67 @@ export function TeammateBridgePage({dailyDone,dailyScore,onDailyComplete}:Expans
  </ExpansionFrame>;
 }
 
+const PREMIER_LEAGUE_CLUB_KEYS = new Set([
+ "arsenal","astonvilla","birminghamcity","blackburnrovers","blackpool","boltonwanderers",
+ "bournemouth","bradfordcity","brentford","brightonandhovealbion","brighton",
+ "burnley","cardiffcity","charltonathletic","chelsea","coventrycity","crystalpalace",
+ "derbycounty","everton","fulham","huddersfieldtown","hullcity","ipswichtown",
+ "leedsunited","leicestercity","liverpool","lutontown","manchestercity",
+ "manchesterunited","middlesbrough","newcastleunited","norwichcity","nottinghamforest",
+ "oldhamathletic","portsmouth","queensparkrangers","qpr","reading","sheffieldunited",
+ "sheffieldwednesday","southampton","stoke city","stoke city","sunderland","swanseacity",
+ "tottenhamhotspur","watford","westbromwichalbion","westhamunited","wiganathletic",
+ "wimbledon","wolves","wolverhamptonwanderers"
+].map(normalise));
+function isPremierLeaguePlayer(player:ArchiveGamePlayer){
+ return (player.spells??[]).some(spell=>PREMIER_LEAGUE_CLUB_KEYS.has(normalise(spell.club??"")));
+}
 export function MysteryPlayerPage({dailyDone,dailyScore,onDailyComplete}:ExpansionProps) {
  const {players,loading,error,retry}=useExpansionPool("mysteryPlayer");
  const [mode,setMode]=useState<Mode>("daily"),[practiceSeed,setPracticeSeed]=useState("mystery-1"),[guess,setGuess]=useState(""),[revealed,setRevealed]=useState(0),[attempts,setAttempts]=useState(0),[feedback,setFeedback]=useState(""),[finished,setFinished]=useState(false),[won,setWon]=useState(false);
  const seed=mode==="daily"?"MYSTERY:"+dayKey():"MYSTERY:"+practiceSeed;
- const pool=useMemo(()=>players.filter(p=>p.name&&p.nationality&&p.position&&p.spells?.length>=2),[players]);
+ // Every answer must have a recorded spell at a club that has played in the Premier League.
+ const pool=useMemo(()=>players.filter(p=>p.name&&p.nationality&&p.position&&p.spells?.length>=1&&isPremierLeaguePlayer(p)),[players]);
  const target=useMemo(()=>freshPracticeChoice(pool,seed,p=>p.id,"playground.mystery-player.practice-history.v1",mode),[pool,seed,mode]);
  useEffect(()=>{if(mode==="practice"&&finished&&target)savePracticeHistory("playground.mystery-player.practice-history.v1",target.id);},[mode,finished,target]);
  const clues=useMemo(()=>{
   if(!target)return [];
-  const spells=[...target.spells].sort((a,b)=>(a.startYear??9999)-(b.startYear??9999));
+  const spells=(target.spells??[]).filter(spell=>PREMIER_LEAGUE_CLUB_KEYS.has(normalise(spell.club??""))).sort((a,b)=>(a.startYear??9999)-(b.startYear??9999));
   const first=spells[0],last=spells.at(-1);
-  return [
+  const available=[
    {label:"NATIONALITY",value:target.nationality},
    {label:"POSITION",value:target.position},
-   {label:"FIRST RECORDED CLUB",value:first?.club??"Not recorded"},
-   {label:"LATEST RECORDED CLUB",value:last?.club??"Not recorded"},
+   {label:"PREMIER LEAGUE CLUB",value:first?.club??"Not recorded"},
+   {label:"ANOTHER PL CLUB",value:last?.club??first?.club??"Not recorded"},
    {label:"CAREER SPAN",value:first?.startYear&&last?.endYear?first.startYear+"–"+last.endYear:"Dates incomplete"},
    {label:"RECORDED LEAGUE APPEARANCES",value:target.leagueAppearanceRows&&target.leagueAppearances!==null&&Number.isFinite(target.leagueAppearances)?target.leagueAppearances.toLocaleString("en-GB"):"Not available"}
-  ];
- },[target]);
- const score=Math.max(100,1000-revealed*120-attempts*80);
+  ].filter(clue=>clue.value&&clue.value!=="Not recorded"&&clue.value!=="Dates incomplete"&&clue.value!=="Not available");
+  return seededShuffle(available,seed+":"+target.id+":clue-order");
+ },[target,seed]);
+ const freeClues=3;
+ const visibleCount=Math.min(clues.length,freeClues+revealed);
+ const score=Math.max(100,1000-revealed*100-attempts*80);
  const finish=(success:boolean,finalScore=score)=>{
   setWon(success);setFinished(true);if(mode==="daily"&&!dailyDone)onDailyComplete(finalScore);
  };
  const submit=()=>{
   if(!guess.trim()||!target||finished)return;
   if(answerMatches(guess,target,pool)){finish(true);setFeedback("Player identified.");}
-  else {const next=attempts+1;setAttempts(next);setFeedback("Not quite. Check the clues and try again.");if(next>=5)finish(false,Math.max(100,1000-revealed*120-next*80));}
+  else {const next=attempts+1;setAttempts(next);setFeedback("Not quite. Check the clues and try again.");if(next>=5)finish(false,Math.max(100,1000-revealed*100-next*80));}
   setGuess("");
  };
  const restart=(nextMode:Mode)=>{
   setMode(nextMode);setGuess("");setRevealed(0);setAttempts(0);setFeedback("");setFinished(false);setWon(false);
   if(nextMode==="practice")setPracticeSeed("mystery-"+Math.random().toString(36).slice(2));
  };
- return <ExpansionFrame title="MYSTERY PLAYER." eyebrow="PLAYER IDENTIFICATION / PROGRESSIVE CLUES" description="One footballer. Six archive clues. Five guesses. Identify the player before the full career file is revealed.">
+ return <ExpansionFrame title="MYSTERY PLAYER." eyebrow="PREMIER LEAGUE / PLAYER IDENTIFICATION" description="One Premier League footballer. Three free clues. Five guesses. Work out the player before spending points on extra information.">
   <ModeTabs mode={mode} setMode={restart} dailyDone={dailyDone}/>
-  {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S PLAYER IS LOCKED." detail="Your daily mystery has already been completed. Switch to practice for another player." score={dailyScore??score} onAgain={()=>restart("practice")}/>:
+  {dailyDone&&mode==="daily"?<CompletePanel title="TODAY'S PLAYER IS LOCKED." detail="Your daily mystery has already been completed. Switch to practice for another Premier League player." score={dailyScore??score} onAgain={()=>restart("practice")}/>:
   loading&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
   error&&players.length===0?<LoadingPanel error={error} retry={retry}/>:
-  !target?<section className="arc-card exp-panel"><h2>PLAYER FILE UNAVAILABLE</h2><p>The current archive sample does not contain enough complete player profiles to build a fair mystery. No unsupported clue will be shown.</p><button className="arc-button" onClick={retry}>RETRY ARCHIVE ↗</button></section>:
+  !target?<section className="arc-card exp-panel"><h2>PLAYER FILE UNAVAILABLE</h2><p>The current archive sample does not contain enough verified Premier League player profiles to build a fair mystery. No unsupported clue will be shown.</p><button className="arc-button" onClick={retry}>RETRY ARCHIVE ↗</button></section>:
   finished?<CompletePanel title={won?"PLAYER IDENTIFIED.":"FILE REVEALED."} detail={target.name+" · "+target.nationality+" · "+target.position} score={score} onAgain={()=>restart(mode)}/>:
-  <section className="arc-card exp-panel"><div className="arc-game-meta"><span>{mode==="daily"?"DAILY PLAYER FILE":"PRACTICE / UNLIMITED"}</span><b>{5-attempts} GUESSES LEFT</b></div><div className="exp-mystery-card"><span>?</span><small>IDENTITY REDACTED / PLAYGROUND SCOUTING FILE</small></div><div className="exp-scoreline"><span>AVAILABLE SCORE</span><strong>{score.toLocaleString("en-GB")} PTS</strong></div><div className="exp-clues">{clues.slice(0,revealed).map((clue,i)=><motion.div key={clue.label} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}><span>{String(i+1).padStart(2,"0")}</span><b>{clue.label}</b><strong>{clue.value}</strong></motion.div>)}</div><div className="exp-mystery-actions"><span>{clues.length-revealed} CLUES HIDDEN</span><button className="arc-quiet" disabled={revealed>=clues.length} onClick={()=>setRevealed(v=>Math.min(clues.length,v+1))}>REVEAL NEXT CLUE −120 PTS</button></div><form className="exp-answer-form" onSubmit={e=>{e.preventDefault();submit();}}><input value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Player full name or unique surname…" autoComplete="off"/><button className="arc-button" disabled={!guess.trim()}>IDENTIFY ↗</button></form>{feedback&&<div className="arc-feedback"><p>{feedback}</p></div>}<p className="arc-muted">Career clues come from dated archive records. Missing statistics remain unavailable, not zero. Appearance totals are shown only where source rows exist.</p></section>}
+  <section className="arc-card exp-panel"><div className="arc-game-meta"><span>{mode==="daily"?"DAILY PREMIER LEAGUE FILE":"PRACTICE / UNLIMITED"}</span><b>{5-attempts} GUESSES LEFT</b></div><div className="exp-mystery-card"><span>?</span><small>PREMIER LEAGUE / IDENTITY REDACTED</small></div><div className="exp-scoreline"><span>AVAILABLE SCORE</span><strong>{score.toLocaleString("en-GB")} PTS</strong></div><div className="exp-clues">{clues.slice(0,visibleCount).map((clue,i)=><motion.div key={clue.label} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}><span>{String(i+1).padStart(2,"0")}</span><b>{clue.label}</b><strong>{clue.value}</strong>{i<freeClues&&<em>FREE</em>}</motion.div>)}</div><div className="exp-mystery-actions"><span>{Math.max(0,clues.length-visibleCount)} CLUES HIDDEN · FIRST 3 FREE</span><button className="arc-quiet" disabled={visibleCount>=clues.length} onClick={()=>setRevealed(v=>v+1)}>REVEAL EXTRA CLUE −100 PTS</button></div><form className="exp-answer-form" onSubmit={e=>{e.preventDefault();submit();}}><input value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Player full name or unique surname…" autoComplete="off"/><button className="arc-button" disabled={!guess.trim()}>IDENTIFY ↗</button></form>{feedback&&<div className="arc-feedback"><p>{feedback}</p></div>}<p className="arc-muted">All answers have a recorded Premier League club spell. The three opening clues are free and randomly ordered each round. Extra clues cost points; wrong guesses also reduce your score.</p></section>}
  </ExpansionFrame>;
 }
 
