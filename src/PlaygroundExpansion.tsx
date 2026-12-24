@@ -225,13 +225,13 @@ export function TeammateBridgePage({dailyDone,dailyScore,onDailyComplete}:Expans
 
 const PREMIER_LEAGUE_CLUB_KEYS = new Set([
  "arsenal","astonvilla","birminghamcity","blackburnrovers","blackpool","boltonwanderers",
- "bournemouth","bradfordcity","brentford","brightonandhovealbion","brighton",
+ "bournemouth","afcbournemouth","bradfordcity","brentford","brightonandhovealbion","brightonhovealbion","brightonhovealbionfc","brighton",
  "burnley","cardiffcity","charltonathletic","chelsea","coventrycity","crystalpalace",
  "derbycounty","everton","fulham","huddersfieldtown","hullcity","ipswichtown",
  "leedsunited","leicestercity","liverpool","lutontown","manchestercity",
  "manchesterunited","middlesbrough","newcastleunited","norwichcity","nottinghamforest",
  "oldhamathletic","portsmouth","queensparkrangers","qpr","reading","sheffieldunited",
- "sheffieldwednesday","southampton","stoke city","stoke city","sunderland","swanseacity",
+ "sheffieldwednesday","southampton","stokecity","sunderland","swanseacity",
  "tottenhamhotspur","watford","westbromwichalbion","westhamunited","wiganathletic",
  "wimbledon","wolves","wolverhamptonwanderers"
 ].map(normalise));
