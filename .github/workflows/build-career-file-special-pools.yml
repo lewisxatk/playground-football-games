@@ -2,7 +2,7 @@ name: Build Career File special-player archive
 
 on:
   push:
-    branches: [main]
+    branches: [main, "audit/**"]
     paths:
       - scripts/build-career-file-special-pools.py
       - .github/workflows/build-career-file-special-pools.yml
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -39,7 +39,7 @@ jobs:
             echo "The special-player archive is already up to date."
           else
             git commit -m "Build Career File special-player archive"
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
