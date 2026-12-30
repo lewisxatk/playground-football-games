@@ -1706,6 +1706,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));
  const [index,setIndex]=useState(0);const [chosen,setChosen]=useState("");const [locked,setLocked]=useState(false);
  const [score,setScore]=useState(0);const [seconds,setSeconds]=useState(10);const [typed,setTyped]=useState("");const [typingDone,setTypingDone]=useState(false);const [finished,setFinished]=useState(false);
+ const [responses,setResponses]=useState<{id:string;question:string;answer:string;selected:string;explanation:string;source:string;correct:boolean;timedOut:boolean}[]>([]);
  const done=account.daily[utcDay()]?.["timed-quiz"]!==undefined;
  const seed=mode==="daily"?"QUIZ:"+utcDay():"QUIZ:PRACTICE:"+practiceSeed+":"+difficulty;
  const {bank,loading,error,retry}=useQuestionBank();
@@ -1715,7 +1716,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  const questionSeconds=QUIZ_TIME[activeTier];
  const progress=question?typed.length/question.question.length:0;
  useEffect(()=>{
-  setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);
+  setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);setResponses([]);
  },[difficulty,mode,practiceSeed]);
  useEffect(()=>{
   if(!question||finished)return;
@@ -1730,14 +1731,16 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  },[question?.id,finished]);
  useEffect(()=>{
   if(!typingDone||locked||finished)return;
-  if(seconds<=0){setLocked(true);setChosen("");return;}
+  if(seconds<=0){setLocked(true);setChosen("");setResponses(previous=>[...previous,{id:question.id,question:question.question,answer:question.answer,selected:"",explanation:question.explanation,source:question.source,correct:false,timedOut:true}]);return;}
   const timer=window.setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);
   return()=>window.clearTimeout(timer);
  },[typingDone,locked,finished,seconds]);
  const choose=(value:string)=>{
-  if(!typingDone||locked||finished||!question)return;
+  if(!typingDone||locked||finished||!question||seconds<=0)return;
+  const correct=value===question.answer;
+  setResponses(previous=>[...previous,{id:question.id,question:question.question,answer:question.answer,selected:value,explanation:question.explanation,source:question.source,correct,timedOut:false}]);
   setChosen(value);setLocked(true);
-  if(value===question.answer){
+  if(correct){
    const speedBonus=Math.max(0,Math.ceil((seconds/questionSeconds)*50));
    setScore(v=>v+QUIZ_POINTS[question.tier]+speedBonus);
   }
@@ -1747,7 +1750,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
   setIndex(v=>v+1);
  };
  const restart=(newMode:Mode=mode,newDifficulty:QuizDifficulty=difficulty)=>{
-  setDifficulty(newDifficulty);setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);
+  setDifficulty(newDifficulty);setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);setResponses([]);
   if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
  };
  const standardCount=questions.length;
@@ -1756,7 +1759,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
   loading&&!bank?<Card className="quiz-loading"><motion.div animate={{scale:[1,1.08,1],rotate:[0,12,-12,0]}} transition={{duration:1.4,repeat:Infinity}}>⚽</motion.div><b>THE QUIZMASTER IS PICKING THE QUESTIONS</b><span>CHECKING THE VALIDATED QUESTION ARCHIVE…</span></Card>:
   error||!bank?<Card className="arc-feedback"><b>QUESTION BANK UNAVAILABLE</b><p>{error||"The validated football question bank could not be opened."}</p><button className="arc-button" onClick={retry}>RETRY QUESTION BANK ↗</button></Card>:
   !questions.length?<Card className="arc-feedback"><b>NOT ENOUGH DISTINCT QUESTIONS</b><p>This round could not be built without repeating a player. Retry the question archive or start a fresh practice round.</p><button className="arc-button" onClick={()=>{retry();restart(mode);}}>RETRY QUESTION BANK ↗</button></Card>:
-  finished?<Success title="FULL-TIME." detail={"You scored "+score+" points across "+standardCount+" questions."} button="NEW QUIZ" onAgain={()=>restart(mode)}/>:
+  finished?<><Success title="FULL-TIME." detail={"You scored "+score+" points and answered "+responses.filter(response=>response.correct).length+" of "+standardCount+" questions correctly."} button="NEW QUIZ" onAgain={()=>restart(mode)}/><Card className="quiz-review"><div className="arc-game-meta"><b>YOUR ANSWER REVIEW</b><span>{responses.filter(response=>response.correct).length} CORRECT / {responses.length-responses.filter(response=>response.correct).length} MISSED</span></div>{responses.map((response,i)=><div className="quiz-review-row" key={response.id}><div><b>{String(i+1).padStart(2,"0")} · {response.correct?"CORRECT":"MISSED"}</b><p>{response.question}</p></div><div className="quiz-review-answer"><span>YOUR ANSWER</span><strong>{response.timedOut?"TIME EXPIRED":response.selected}</strong><span>CORRECT ANSWER</span><strong>{response.answer}</strong></div><p>{response.explanation}</p><small>{response.source}</small></div>)}</Card></>:
   <Card className="quiz-game">
    <div className="grid-difficulty">{QUIZ_LEVELS.map(level=><button key={level} disabled={mode==="daily"} className={mode==="daily"?"":difficulty===level?"active":""} onClick={()=>restart(mode,level)}>{level==="MEDIUM"?"MEDIUM / STANDARD":level}</button>)}</div>
    <div className="arc-game-meta"><span>{mode==="daily"?"5 EASY · 5 MEDIUM · 5 HARD · 2 EXTREME":"1,100 QUESTIONS IN THIS TIER"}</span><b>QUESTION {index+1} / {questions.length}</b></div>
