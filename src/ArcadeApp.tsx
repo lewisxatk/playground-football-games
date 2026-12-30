@@ -230,29 +230,26 @@ function HomePage({account}:{account:Account}){
   const done=todayGames(account);
   const featuredIds=["footle","football-grid","career-file","timed-quiz"];
   const featured=featuredIds.map(id=>GAME_LINKS.find(game=>game.id===id)).filter((game):game is typeof GAME_LINKS[number]=>Boolean(game));
-  const today=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/London"}).toUpperCase();
+  const categories=[
+    {title:"Daily games",intro:"A fresh challenge to come back to each day.",ids:["footle","football-grid","career-file","timed-quiz"]},
+    {title:"Player knowledge",intro:"Careers, clues, connections and scouting.",ids:["mystery-player","career-file-2","scout-signal","the-undercard","teammate-bridge","tournament-nation"]},
+    {title:"Football puzzles",intro:"Patterns, rankings, squad-building and more.",ids:["connections","strands","the-reveal","link-up","missing-xi","ladder","lowball","the-climb","draft-xi","football-501"]}
+  ];
+  const today=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/London"});
   const featureCopy:Record<string,string>={
     footle:"Identify the footballer in six surname guesses.",
-    "football-grid":"Sixteen squares. Fill every connection.",
-    "career-file":"Trace the career. Work out the player.",
-    "timed-quiz":"Seventeen questions. One daily score."
+    "football-grid":"Fill the grid with players who fit every connection.",
+    "career-file":"Follow a player's career and work out who it is.",
+    "timed-quiz":"Test your football knowledge against the clock."
   };
-  const categories=[
-    {title:"DAILY PICKS",note:"The daily fixtures",intro:"Fresh challenges, ready when you are.",ids:["footle","football-grid","career-file","timed-quiz"]},
-    {title:"PLAYER FILES",note:"Know your footballers",intro:"Careers, clues, connections and scouting.",ids:["mystery-player","career-file-2","scout-signal","the-undercard","teammate-bridge","tournament-nation"]},
-    {title:"PUZZLES & CHALLENGES",note:"Different ways to play",intro:"Patterns, rankings, survival and football knowledge.",ids:["connections","strands","the-reveal","link-up","missing-xi","ladder","lowball","the-climb","draft-xi","football-501"]}
-  ];
-  const gameArt:Record<string,string>={
-    footle:"WORD", "football-grid":"GRID", "career-file":"FILE", "timed-quiz":"QUIZ",
-    "mystery-player":"CLUE", "career-file-2":"ARCHIVE", "scout-signal":"SCOUT",
-    "the-undercard":"RADAR", "teammate-bridge":"LINK", "tournament-nation":"NATION",
-    connections:"GROUP", strands:"STRANDS", "the-reveal":"REVEAL", "link-up":"LINK",
-    "missing-xi":"XI", ladder:"ORDER", lowball:"HIGH / LOW", "the-climb":"LEVEL",
-    "draft-xi":"SQUAD", "football-501":"501"
-  };
-  const GameGlyph=({id}:{id:string})=><span className={"arc-game-glyph arc-game-glyph--"+id} aria-hidden="true"><i/><i/><i/><i/><b>{gameArt[id]??"PLAY"}</b></span>;
   const ArrowUpRight=({className=""}:{className?:string})=><svg className={"arc-arrow-icon "+className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg>;
-  return <div className="arc-shell arc-home arc-home-editorial arc-home-ice">
+  const MiniPreview=({id}:{id:string})=>{
+    if(id==="footle") return <div className="arc-mini-preview arc-mini-footle" aria-hidden="true"><div>{["F","O","O","T","?"].map((x,i)=><i key={i}>{x}</i>)}</div><div>{["L","E","?","?","?"].map((x,i)=><i key={i}>{x}</i>)}</div></div>;
+    if(id==="football-grid") return <div className="arc-mini-preview arc-mini-grid" aria-hidden="true">{Array.from({length:16},(_,i)=><i key={i}>{i===5?"PL":i===10?"ENG":""}</i>)}</div>;
+    if(id==="career-file") return <div className="arc-mini-preview arc-mini-career" aria-hidden="true"><div><b>CAREER HISTORY</b><span>CLUB / SEASON</span></div>{["2009 — 2012","2012 — 2016","2016 — 2020"].map(x=><i key={x}><span/>{x}<b/></i>)}</div>;
+    return <div className="arc-mini-preview arc-mini-quiz" aria-hidden="true"><b>QUICK QUESTION</b><strong>Which club won the title?</strong><i/><i/><i/></div>;
+  };
+  return <div className="arc-shell arc-home arc-home-editorial arc-home-ice arc-home-clean">
     <TopBar account={account}/>
     <main className="arc-home-main">
       <div className="arc-home-datebar"><span>PLAYGROUND / FOOTBALL, PLAYED DIFFERENTLY</span><b>{today}</b><span>YOUR NEXT CHALLENGE STARTS HERE</span></div>
@@ -265,10 +262,10 @@ function HomePage({account}:{account:Account}){
             <a className="arc-button" href="/footle">TAKE TODAY'S CHALLENGE <ArrowUpRight/></a>
             <a className="arc-text-link" href="#all-games">EXPLORE THE GAMES <span className="arc-down-mark" aria-hidden="true"/></a>
           </div>
-          <div className="arc-home-proof"><span><b>{GAME_LINKS.length}</b> WAYS TO PLAY</span><span><b>01</b> DAILY CHALLENGES</span><span><b>∞</b> PRACTICE WHENEVER</span></div>
+          <div className="arc-home-proof"><span><b>{GAME_LINKS.length}</b> WAYS TO PLAY</span><span><b>DAILY</b> NEW CHALLENGES</span><span><b>ANYTIME</b> PRACTICE GAMES</span></div>
         </div>
         <motion.a className="arc-home-feature" href="/footle" aria-label="Play today's Footle" whileHover={{y:-5}} whileTap={{scale:.985}}>
-          <div className="arc-home-feature-top"><span>PLAYGROUND DAILY / 001</span><span>WORD GAME · SIX GUESSES</span></div>
+          <div className="arc-home-feature-top"><span>PLAYGROUND DAILY</span><span>WORD GAME · SIX GUESSES</span></div>
           <div className="arc-home-feature-art" aria-hidden="true">
             <div className="arc-footle-art-heading"><span>THE FOOTBALLER</span><strong>YOU KNOW<br/>THE NAME.</strong></div>
             <div className="arc-footle-letterboard"><i/><i/><i/><i/><i/><i/></div>
@@ -280,44 +277,39 @@ function HomePage({account}:{account:Account}){
       </motion.section>
 
       <motion.section className="arc-daily-strip" aria-label="Your daily record" initial={{opacity:0,y:20}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}} transition={{duration:.55}}>
-        <div><small>TODAY'S PROGRESS</small><strong>{String(done).padStart(2,"0")}<i> / {GAME_LINKS.length}</i></strong><span>DAILY CHALLENGES PLAYED</span></div>
+        <div><small>TODAY'S PROGRESS</small><strong>{done}<i> / {GAME_LINKS.length}</i></strong><span>DAILY CHALLENGES PLAYED</span></div>
         <div><small>CURRENT STREAK</small><strong>{account.streak}<i> DAYS</i></strong><span>BEST: {account.bestStreak} DAYS</span></div>
         <div><small>PLAYER PROFILE</small><strong className="nickname-stat">{account.nickname}</strong><span>YOUR LOCAL PLAYER CARD</span></div>
         <a href="/locker-room">YOUR FULL RECORD <ArrowUpRight/></a>
       </motion.section>
 
-      <section id="all-games" className="arc-game-directory arc-game-library">
+      <section id="all-games" className="arc-game-directory arc-game-library arc-clean-library">
         <motion.div className="arc-section-title arc-library-heading" initial={{opacity:0,y:22}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.25}} transition={{duration:.55}}>
-          <div><span>THE PLAYGROUND INDEX <i> / 01</i></span><h2>PICK YOUR<br/><em>NEXT CHALLENGE.</em></h2></div>
-          <p>Twenty ways to test what you know. Find a daily fixture, open a player file or take on something different.</p>
+          <div><span>THE GAME COLLECTION</span><h2>FIND YOUR<br/><em>GAME.</em></h2></div>
+          <p>Twenty ways to test what you know. Pick a daily challenge, explore a player's career or try something completely different.</p>
         </motion.div>
         <div className="arc-library-featured">
-          <div className="arc-library-section-label"><span>THE DAILY LINE-UP</span><b>04 FEATURED GAMES</b></div>
+          <div className="arc-library-section-label"><span>FEATURED GAMES</span><b>START WITH A FAVOURITE</b></div>
           <div className="arc-featured-games">
-            {featured.map((game,i)=><motion.a href={"/"+game.id} key={game.id} className={"arc-feature-card arc-feature-card--"+game.id} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:.45,delay:i*.055}} whileHover={{y:-4}} whileTap={{scale:.99}}>
-              <div className="arc-feature-card-head"><span>0{i+1} / DAILY FEATURE</span><span>{game.tag}</span></div>
-              <div className="arc-feature-card-art"><GameGlyph id={game.id}/><span className="arc-card-art-caption">PLAYGROUND / {String(i+1).padStart(2,"0")}</span></div>
+            {featured.map(game=><motion.a href={"/"+game.id} key={game.id} className={"arc-feature-card arc-feature-card--"+game.id} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{duration:.4}} whileHover={{y:-3}} whileTap={{scale:.99}}>
+              <div className="arc-feature-card-head"><span>{game.tag}</span><span>FEATURED</span></div>
+              <div className="arc-feature-card-art"><MiniPreview id={game.id}/></div>
               <div className="arc-feature-card-copy"><div><h3>{game.title}</h3><p>{featureCopy[game.id]??game.sub}</p></div><span className="arc-feature-play">PLAY <ArrowUpRight/></span></div>
             </motion.a>)}
           </div>
         </div>
-        <div className="arc-library-directory-head"><div><span>THE COMPLETE COLLECTION</span><strong>{String(GAME_LINKS.length).padStart(2,"0")} GAMES</strong></div><p>Browse by the kind of football challenge you're in the mood for.</p></div>
+        <div className="arc-library-directory-head"><div><span>ALL GAMES</span><strong>{GAME_LINKS.length} GAMES</strong></div><p>Choose a collection and find your next challenge.</p></div>
         <div className="arc-library-categories">
-          {categories.map((category,groupIndex)=>{
+          {categories.map(category=>{
             const games=category.ids.map(id=>GAME_LINKS.find(game=>game.id===id)).filter((game):game is typeof GAME_LINKS[number]=>Boolean(game));
-            return <section className={"arc-library-category arc-library-category--"+groupIndex} key={category.title}>
-              <header className="arc-library-category-head"><div><span>0{groupIndex+1} / COLLECTION</span><h3>{category.title}</h3><p>{category.intro}</p></div><b>{String(games.length).padStart(2,"0")} GAMES</b></header>
+            return <section className="arc-library-category" key={category.title}>
+              <header className="arc-library-category-head"><div><h3>{category.title}</h3><p>{category.intro}</p></div></header>
               <div className="arc-library-game-list">
-                {games.map(game=>{
-                  const index=GAME_LINKS.findIndex(item=>item.id===game.id)+1;
-                  return <motion.a href={"/"+game.id} key={game.id} className={"arc-library-game arc-library-game--"+game.id} initial={{opacity:0,y:10}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.12}} transition={{duration:.3}}>
-                    <span className="arc-library-game-number">{String(index).padStart(2,"0")}</span>
-                    <GameGlyph id={game.id}/>
-                    <span className="arc-library-game-copy"><strong>{game.title}</strong><small>{game.sub}</small></span>
-                    <span className="arc-library-game-tag">{game.tag}</span>
-                    <span className="arc-library-game-action">OPEN <ArrowUpRight/></span>
-                  </motion.a>;
-                })}
+                {games.map(game=><motion.a href={"/"+game.id} key={game.id} className={"arc-library-game arc-library-game--"+game.id} initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.12}} transition={{duration:.25}}>
+                  <span className="arc-library-game-copy"><strong>{game.title}</strong><small>{game.sub}</small></span>
+                  <span className="arc-library-game-tag">{game.tag}</span>
+                  <span className="arc-library-game-action"><ArrowUpRight/></span>
+                </motion.a>)}
               </div>
             </section>;
           })}
