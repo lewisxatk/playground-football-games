@@ -882,6 +882,11 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [x] Verify byte size and SHA-256 for static player shards and compact mobile pools before parsing; validate manifest filenames, checksums, shard byte counts and aggregate player count.
 - [x] Bump the static-player cache namespace so previously cached, unverified shard samples cannot bypass the new integrity check.
 - [x] Add CI regression tests for valid assets, checksum mismatch and byte-length mismatch.
+- [x] Add bounded asset-fetch timeouts, retry recovery for failed manifest promises and safe IndexedDB cache-miss handling.
+- [x] Validate compact game-pool manifest entries and required pool names.
+- [x] Make the special-player-pool refresh workflow safe to run on an isolated audit branch.
+- [ ] Restore a valid public/authorised upstream release source; verify both generated archives use the same release and digest.
+- [ ] Complete real-data browser QA on iPhone Safari and desktop.
 - [x] Improve Lowball pair fairness by matching players with similar recorded-season coverage and showing each player's recorded-season count.
 - [x] Add a Quick Quiz final review showing the user's answer, correct answer, explanation, source and timeout status for each question.
 - [x] Fix Career File v1 daily-completion callback identity so banking the score no longer resets the just-won round.
