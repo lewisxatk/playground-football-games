@@ -318,11 +318,13 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
   const [round,setRound]=useState(0);
   const [note,setNote]=useState("");
   const [copied,setCopied]=useState(false);
+  const dailyDoneRef=useRef(dailyDone);
+  useEffect(()=>{dailyDoneRef.current=dailyDone;},[dailyDone]);
   const seen=useRef<Set<string>>(loadRecentCareerIds());
   const staticPlayers=useRef<Map<string,Player>>(new Map());
 
   const newPlayer=useCallback(async(deck:Candidate[],selectedMode:Mode)=>{
-    const dailyDraw=!dailyDone;
+    const dailyDraw=!dailyDoneRef.current;
     const today=getPlaygroundDayKey();
     // Stable per-day seed keeps the daily category fixed across reloads.
     const dailySeed="PLAYGROUND-CAREER-FILE:"+today+":"+selectedMode+":MIXED";
@@ -417,7 +419,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
       }
       throw new Error("This draw did not contain a complete player file. Choose Next Player to draw again. "+lastProblem);
     }finally{setLoadingPlayer(false);}
-  },[dailyDone]);
+  },[]);
   useEffect(()=>{
     let live=true;setBusy(true);setError("");
     setPlayer(null);setRows([]);setOpened([]);setUnlockedClubs([]);setRevealed([]);
