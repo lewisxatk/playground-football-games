@@ -9,6 +9,7 @@
     "build": "npm run build:pages",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b",
+    "test:daily-clock": "node --experimental-strip-types --test tests/dailyClock.test.ts",
     "validate:data": "node scripts/validate-data.mjs",
     "build:questions": "node scripts/build-question-bank.mjs",
     "build:football-grid": "node scripts/build-football-grid.mjs",
