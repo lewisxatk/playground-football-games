@@ -1942,6 +1942,13 @@ function ScoutSignalPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
  </Frame>;
 }
 
+function NotFoundPage({account}:{account:Account}) {
+ return <div className="arc-shell arc-not-found"><TopBar account={account}/><main className="arc-main">
+  <GameHeading eyebrow="THE PLAYGROUND / ROUTE NOT FOUND" title="OFF THE BOARD." description="That page is not one of today's fixtures. The games are still here." number="404"/>
+  <Card className="arc-feedback"><b>NO GAME FILE AT THIS ADDRESS</b><p>Check the link or head back to the game directory. Your local player record is unchanged.</p><div className="arc-game-foot"><a className="arc-button" href="/">BACK TO PLAYGROUND ↗</a><a className="arc-quiet" href="/#all-games">BROWSE ALL GAMES</a></div></Card>
+ </main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>THE DAILY CHANGES AT 12:00 GMT</span><a href="/locker-room">LOCKER ROOM ↗</a></footer></div>;
+}
+
 export function ArcadeApp(){
  const [account,setAccount]=useState<Account>(loadAccount);
  useEffect(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(account));}catch{/* keep the session usable if storage is unavailable */}},[account]);
@@ -1974,5 +1981,5 @@ export function ArcadeApp(){
   "teammate-bridge":<TeammateBridgePage dailyDone={account.daily[utcDay()]?.["teammate-bridge"]!==undefined} dailyScore={account.daily[utcDay()]?.["teammate-bridge"]??0} onDailyComplete={score=>onDaily("teammate-bridge",score)}/>,
   "mystery-player":<MysteryPlayerPage dailyDone={account.daily[utcDay()]?.["mystery-player"]!==undefined} dailyScore={account.daily[utcDay()]?.["mystery-player"]??0} onDailyComplete={score=>onDaily("mystery-player",score)}/>
  };
- return <MotionConfig reducedMotion="user">{pages[path]??<HomePage account={account}/>}</MotionConfig>;
+ return <MotionConfig reducedMotion="user">{pages[path]??(path==="home"?<HomePage account={account}/>:<NotFoundPage account={account}/>)}</MotionConfig>;
 }
