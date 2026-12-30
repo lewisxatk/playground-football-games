@@ -879,6 +879,11 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [x] Remove project-scoped authentication from public upstream release requests and correct the malformed special-pool workflow token configuration.
 - [x] Add an explicit not-found page instead of silently rendering the homepage for unknown routes.
 - [x] Publish the full findings and per-game/database upgrade plan in docs/PLAYGROUND_FULL_SITE_AUDIT_AND_UPGRADES.md.
+- [x] Verify byte size and SHA-256 for static player shards and compact mobile pools before parsing; validate manifest filenames, checksums, shard byte counts and aggregate player count.
+- [x] Bump the static-player cache namespace so previously cached, unverified shard samples cannot bypass the new integrity check.
+- [x] Add CI regression tests for valid assets, checksum mismatch and byte-length mismatch.
+- [ ] Verify the refreshed upstream archive on the audit branch and confirm every generated dataset shares one release ID.
+- [ ] Measure the actual mobile transfer/parse cost and replace the remaining multi-shard browser sample with per-game compact pools.
 - [ ] Re-run and verify upstream data refresh workflows; investigate upstream release availability if the API still returns 404.
 - [ ] Complete live iPhone Safari and desktop interaction/accessibility acceptance for all 20 games.
 - [ ] Implement the per-game data integrity, scoring and regression-test programme in batches.
