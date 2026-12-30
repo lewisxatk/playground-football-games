@@ -200,3 +200,11 @@ These are the upgrades I would make based on the current implementation and data
 
 
 Audit implementation note: the unknown-route fallback now renders a deliberate 404 page with clear links back to the game directory instead of silently sending visitors to the homepage.
+
+## Supplemental audit — player asset integrity
+
+The shared archive loader previously trusted the manifest's SHA-256 values but parsed the downloaded player shard and compact mobile-pool JSON without verifying the downloaded bytes against those values. A valid-looking but truncated, stale or mismatched asset could therefore be accepted if its shape still passed the structural checks.
+
+**Implemented on the audit branch:** static player shards and compact Off Radar / Mystery Player / Teammate Bridge pools now verify exact byte size and SHA-256 using Web Crypto before JSON parsing. The player-shard manifest is also rejected unless filenames, byte counts, checksum formats and the sum of shard record counts agree with the declared archive count. This check is performed before the assets enter the IndexedDB cache.
+
+**Validation still required:** CI must confirm the TypeScript build and existing data validators pass; the preview must be exercised on a secure browser context. The full 66k-player payload remains large, so checksum verification improves integrity but does not solve the separate mobile transfer-size problem. Game-specific compact pools for the remaining archive-driven games remain a priority.
