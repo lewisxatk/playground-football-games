@@ -1025,3 +1025,9 @@
  .arc-home-ice .arc-library-game-copy strong{font-size:13px}
  .arc-home-ice .arc-library-game-copy small{font-size:9px}
 }
+
+/* Final alignment: the menu has no decorative trailing arrow column. */
+.arc-home-editorial .arc-menu-group a{grid-template-columns:20px minmax(0,1fr) auto}
+.arc-home-editorial .arc-menu-group a>i{display:none}
+.arc-home-ice .arc-feature-card--football-grid .arc-game-glyph>b{font-size:0}
+.arc-home-ice .arc-feature-card--football-grid .arc-game-glyph>b:after{content:"16";font:700 clamp(86px,11vw,142px)/.8 var(--type-display);letter-spacing:-.13em}
