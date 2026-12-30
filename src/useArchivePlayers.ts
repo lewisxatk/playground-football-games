@@ -6,6 +6,17 @@ const memoryPools = new Map<string, Promise<ArchiveGamePlayer[]>>();
 const DB_NAME = "playground-football-cache";
 const STORE_NAME = "player-pools";
 const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+const ASSET_TIMEOUT_MS = 20_000;
+
+async function fetchAsset(url:string,cache:RequestCache):Promise<Response>{
+  const controller=new AbortController();
+  const timer=window.setTimeout(()=>controller.abort(),ASSET_TIMEOUT_MS);
+  try{return await fetch(url,{cache,signal:controller.signal});}
+  catch(error){
+    if(error instanceof DOMException&&error.name==="AbortError")throw new Error("Football data request timed out. Check your connection and retry.");
+    throw error;
+  }finally{window.clearTimeout(timer);}
+}
 
 // Keep game samples stable and safe: a duplicate ID or explicitly ambiguous
 // identity must never become a second answer card or silently merge namesakes.
@@ -25,7 +36,7 @@ function identitySafePlayers(players: ArchiveGamePlayer[]): ArchiveGamePlayer[] 
 function openCache(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
   return new Promise(resolve => {
-    const request = indexedDB.open(DB_NAME, 1);
+    const request = indexedDB.open(DB_NAME, 2);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
@@ -40,7 +51,9 @@ async function readCache(key: string): Promise<ArchiveGamePlayer[] | null> {
   const db = await openCache();
   if (!db) return null;
   return new Promise(resolve => {
-    const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(key);
+    let request:IDBRequest;
+    try{request=db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(key);}
+    catch{db.close();resolve(null);return;}
     request.onsuccess = () => {
       const saved = request.result as { at:number; players:ArchiveGamePlayer[] } | undefined;
       resolve(saved && Date.now()-saved.at<CACHE_TTL && Array.isArray(saved.players) ? saved.players : null);
@@ -85,11 +98,11 @@ function seededHash(value:string):number{
 
 async function getStaticIndex():Promise<StaticPlayerIndex|null>{
   if(!staticIndexPromise){
-    staticIndexPromise=fetch("/data/player-shards/manifest.json",{cache:"force-cache"})
+    staticIndexPromise=fetchAsset("/data/player-shards/manifest.json","no-cache")
       .then(async response=>{
         if(!response.ok)return null;
         const index=await response.json() as StaticPlayerIndex;
-        if(index.source!=="OpenFootballBase-Data"||!index.sourceRelease||!index.sourceAssetSha256||
+        if(index.source!=="OpenFootballBase-Data"||!index.sourceRelease||!/^[a-f0-9]{64}$/.test(index.sourceAssetSha256)||
           !Array.isArray(index.shards)||index.shards.length<32||
           !Number.isFinite(index.playerCount)||index.shardCount!==index.shards.length||
           index.shards.some(shard=>!/^players-\d{3}\.json$/.test(shard.file)||!Number.isInteger(shard.count)||shard.count<0||
@@ -117,7 +130,7 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
   const cached=await readCache(cacheKey);
   if(cached)return identitySafePlayers(cached).slice(0,limit);
   const payloads=await Promise.all(selected.map(async shard=>{
-    const response=await fetch("/data/player-shards/"+shard.file,{cache:"force-cache"});
+    const response=await fetchAsset("/data/player-shards/"+shard.file,"force-cache");
     if(!response.ok)throw new Error("Static player shard could not be loaded ("+response.status+").");
     const payload=await verifiedJsonBytes(response,shard.bytes,shard.sha256,"Static player shard "+shard.file) as {source?:string;releaseTag?:string;licence?:string;players?:ArchiveGamePlayer[]};
     const rows=payload.players;
@@ -155,12 +168,13 @@ const poolFilename:Record<MobileGamePoolName,string>={undercard:"undercard",myst
 async function getMobileGamePoolManifest():Promise<MobileGamePoolManifest>{
   if(!mobileGamePoolManifestPromise){
     mobileGamePoolManifestPromise=(async()=>{
-      const response=await fetch("/data/game-pools/manifest.json",{cache:"no-cache"});
+      const response=await fetchAsset("/data/game-pools/manifest.json","no-cache");
       if(!response.ok)throw new Error("The compact mobile player manifest is not published yet.");
       const manifest=await response.json() as MobileGamePoolManifest;
       if(manifest.format!=="playground-mobile-game-pool-manifest"||manifest.version!==2||
         manifest.source!=="OpenFootballBase-Data"||!manifest.sourceRelease||
-        !manifest.sourceAssetSha256||!manifest.pools)
+        !/^[a-f0-9]{64}$/.test(manifest.sourceAssetSha256)||!manifest.pools||
+        !["undercard","mysteryPlayer","teammateBridge"].every(name=>Object.prototype.hasOwnProperty.call(manifest.pools,name)))
         throw new Error("The compact mobile player manifest is invalid.");
       return manifest;
     })().catch(error=>{mobileGamePoolManifestPromise=null;throw error;});
@@ -178,9 +192,9 @@ export async function getCompactGamePlayers(poolName:MobileGamePoolName):Promise
     const prefix=poolFilename[poolName];
     if(!entry||!entry.file||!new RegExp("^players-"+prefix+"-[a-f0-9]{16}\\.json$").test(entry.file)||
       !/^[a-f0-9]{64}$/.test(entry.sha256)||!Number.isInteger(entry.bytes)||entry.bytes<1||!Number.isInteger(entry.count)||
-      !Number.isInteger(entry.eligibleCount))
+      !Number.isInteger(entry.eligibleCount)||entry.eligibleCount<entry.count||entry.count<1||entry.bytes<1)
       throw new Error("The "+poolName+" mobile player pool entry is invalid.");
-    const response=await fetch("/data/game-pools/"+entry.file,{cache:"force-cache"});
+    const response=await fetchAsset("/data/game-pools/"+entry.file,"force-cache");
     if(!response.ok)throw new Error("The "+poolName+" player data could not be loaded ("+response.status+").");
     const payload=await verifiedJsonBytes(response,entry.bytes,entry.sha256,"The "+poolName+" player pool") as {format?:string;version?:number;pool?:string;sourceRelease?:string;sourceAssetSha256?:string;players?:ArchiveGamePlayer[]};
     if(payload.format!=="playground-mobile-game-pool"||payload.version!==2||payload.pool!==poolName||
@@ -250,6 +264,9 @@ export function useArchivePlayers(enabled = true, seed = "PLAYGROUND-GAMES-2026-
 
   const retry = useCallback(() => {
     memoryPools.delete(key);
+    staticIndexPromise=null;
+    mobileGamePoolManifestPromise=null;
+    mobileGamePoolPromises.clear();
     setPlayers([]);
     setError("");
     setAttempt(value => value + 1);
