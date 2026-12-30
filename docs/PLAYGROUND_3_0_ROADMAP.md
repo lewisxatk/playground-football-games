@@ -138,6 +138,10 @@ Phase 3 implementation and automated release gates are complete on the feature b
 
 Added `src/phase4-premium.css` as a dedicated visual layer imported after the existing arcade stylesheet. It intentionally reuses the existing palette and typography rather than introducing an unrelated theme or external font dependency. The first pass concentrates on the homepage, navigation, daily status strip, game discovery cards, responsive layout, focus states and reduced-motion behaviour. Existing gameplay components and data contracts are left intact.
 
+
+- [x] Add individual accent signatures and subtle panel treatments for the arcade routes (Footle, Football Grid, Mystery Player, Quick Quiz, Strands, Connections, The Reveal, Scout Signal, Off Radar and supporting modes) while retaining shared layout rules.
+- [ ] Review custom Career File 1 and Career File 2.0 surfaces separately because they use dedicated page components and stylesheets rather than the shared arcade frame.
+
 **Acceptance note:** a successful build/deployment is not a substitute for manual visual and gameplay testing. Phase 4 remains in progress until route-by-route checks and owner acceptance are complete.
 
 
