@@ -74,7 +74,7 @@ type StaticPlayerIndex = {
   shards?: { file:string; count:number; bytes:number; sha256:string }[];
 };
 
-async function verifiedJsonBytes(response:Response,expectedBytes:number,expectedSha256:string,label:string):Promise<unknown>{
+export async function verifiedJsonBytes(response:Response,expectedBytes:number,expectedSha256:string,label:string):Promise<unknown>{
   const bytes=await response.arrayBuffer();
   if(bytes.byteLength!==expectedBytes)throw new Error(label+" has an unexpected file size.");
   if(!globalThis.crypto?.subtle)throw new Error("This browser cannot verify the football data integrity. Please use an up-to-date browser.");
@@ -121,7 +121,7 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
     selected.push(shard);count+=shard.count;
   }
   if(!selected.length||count<Math.min(limit,500))return null;
-  const cacheKey = `static-identity-safe-v2:${index.sourceAssetSha256}:${selected.map(shard => shard.file).join(",")}:${seed}:${limit}`;
+  const cacheKey = `static-identity-safe-v3:${index.sourceAssetSha256}:${selected.map(shard => shard.file).join(",")}:${seed}:${limit}`;
   const cached=await readCache(cacheKey);
   if(cached)return identitySafePlayers(cached).slice(0,limit);
   const payloads=await Promise.all(selected.map(async shard=>{
@@ -185,7 +185,7 @@ export async function getCompactGamePlayers(poolName:MobileGamePoolName):Promise
     const entry=manifest.pools?.[poolName];
     const prefix=poolFilename[poolName];
     if(!entry||!entry.file||!new RegExp("^players-"+prefix+"-[a-f0-9]{16}\\.json$").test(entry.file)||
-      !entry.sha256||!Number.isInteger(entry.bytes)||!Number.isInteger(entry.count)||
+      !/^[a-f0-9]{64}$/.test(entry.sha256)||!Number.isInteger(entry.bytes)||entry.bytes<1||!Number.isInteger(entry.count)||
       !Number.isInteger(entry.eligibleCount))
       throw new Error("The "+poolName+" mobile player pool entry is invalid.");
     const response=await fetch("/data/game-pools/"+entry.file,{cache:"force-cache"});
