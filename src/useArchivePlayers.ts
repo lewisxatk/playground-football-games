@@ -71,8 +71,18 @@ type StaticPlayerIndex = {
   warnings?: string[];
   playerCount?: number;
   shardCount?: number;
-  shards?: { file:string; count:number; sha256:string }[];
+  shards?: { file:string; count:number; bytes:number; sha256:string }[];
 };
+
+async function verifiedJsonBytes(response:Response,expectedBytes:number,expectedSha256:string,label:string):Promise<unknown>{
+  const bytes=await response.arrayBuffer();
+  if(bytes.byteLength!==expectedBytes)throw new Error(label+" has an unexpected file size.");
+  if(!globalThis.crypto?.subtle)throw new Error("This browser cannot verify the football data integrity. Please use an up-to-date browser.");
+  const digest=await globalThis.crypto.subtle.digest("SHA-256",bytes);
+  const actual=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+  if(actual!==expectedSha256)throw new Error(label+" failed its SHA-256 integrity check.");
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
 let staticIndexPromise:Promise<StaticPlayerIndex|null>|null=null;
 
 function seededHash(value:string):number{
@@ -89,7 +99,10 @@ async function getStaticIndex():Promise<StaticPlayerIndex|null>{
         const index=await response.json() as StaticPlayerIndex;
         if(index.source!=="OpenFootballBase-Data"||!index.sourceRelease||!index.sourceAssetSha256||
           !Array.isArray(index.shards)||index.shards.length<32||
-          !Number.isFinite(index.playerCount)||index.shardCount!==index.shards.length)return null;
+          !Number.isFinite(index.playerCount)||index.shardCount!==index.shards.length||
+          index.shards.some(shard=>!/^players-\\d{3}\\.json$/.test(shard.file)||!Number.isInteger(shard.count)||shard.count<0||
+            !Number.isInteger(shard.bytes)||shard.bytes<1||!/^[a-f0-9]{64}$/.test(shard.sha256))||
+          index.shards.reduce((sum,shard)=>sum+shard.count,0)!==index.playerCount)return null;
         return index;
       }).catch(()=>null);
   }
@@ -114,7 +127,7 @@ async function loadStaticPlayerShard(seed:string,limit:number):Promise<ArchiveGa
   const payloads=await Promise.all(selected.map(async shard=>{
     const response=await fetch("/data/player-shards/"+shard.file,{cache:"force-cache"});
     if(!response.ok)throw new Error("Static player shard could not be loaded ("+response.status+").");
-    const payload=await response.json() as {source?:string;releaseTag?:string;licence?:string;players?:ArchiveGamePlayer[]};
+    const payload=await verifiedJsonBytes(response,shard.bytes,shard.sha256,"Static player shard "+shard.file) as {source?:string;releaseTag?:string;licence?:string;players?:ArchiveGamePlayer[]};
     const rows=payload.players;
     if(payload.source!=="OpenFootballBase-Data"||payload.releaseTag!==index.sourceRelease||
       payload.licence!=="CC BY-SA 4.0"||!Array.isArray(rows)||rows.length!==shard.count)
@@ -177,7 +190,7 @@ export async function getCompactGamePlayers(poolName:MobileGamePoolName):Promise
       throw new Error("The "+poolName+" mobile player pool entry is invalid.");
     const response=await fetch("/data/game-pools/"+entry.file,{cache:"force-cache"});
     if(!response.ok)throw new Error("The "+poolName+" player data could not be loaded ("+response.status+").");
-    const payload=await response.json() as {format?:string;version?:number;pool?:string;sourceRelease?:string;sourceAssetSha256?:string;players?:ArchiveGamePlayer[]};
+    const payload=await verifiedJsonBytes(response,entry.bytes,entry.sha256,"The "+poolName+" player pool") as {format?:string;version?:number;pool?:string;sourceRelease?:string;sourceAssetSha256?:string;players?:ArchiveGamePlayer[]};
     if(payload.format!=="playground-mobile-game-pool"||payload.version!==2||payload.pool!==poolName||
       payload.sourceRelease!==manifest.sourceRelease||payload.sourceAssetSha256!==manifest.sourceAssetSha256||
       !Array.isArray(payload.players)||payload.players.length!==entry.count)
