@@ -871,3 +871,27 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [ ] Manual owner acceptance on iPhone Safari and desktop; compare Career File 1 and 2.0 before selecting a preferred version. Keep production `main` untouched until this is accepted.
 
 **Scope note:** Phase 3 implementation, generated data and automated build/validation gates are complete on the feature branch. Physical iPhone Safari and desktop acceptance remains an owner test; Career File 1 stays the fallback and Career File 2.0 remains separate.
+
+## 2026-12-30 — Full-site audit and upgrade programme
+- [x] Source audit of all 20 game routes, shared navigation/account state, player archive, generated pools and CI workflows.
+- [x] Correct shared matchday boundary to 12:00 GMT across arcade games, expansion games, Career File v1/v2 and Locker Room history.
+- [x] Add deterministic matchday-boundary tests to CI.
+- [x] Remove project-scoped authentication from public upstream release requests and correct the malformed special-pool workflow token configuration.
+- [x] Add an explicit not-found page instead of silently rendering the homepage for unknown routes.
+- [x] Publish the full findings and per-game/database upgrade plan in docs/PLAYGROUND_FULL_SITE_AUDIT_AND_UPGRADES.md.
+- [x] Verify byte size and SHA-256 for static player shards and compact mobile pools before parsing; validate manifest filenames, checksums, shard byte counts and aggregate player count.
+- [x] Bump the static-player cache namespace so previously cached, unverified shard samples cannot bypass the new integrity check.
+- [x] Add CI regression tests for valid assets, checksum mismatch and byte-length mismatch.
+- [x] Add bounded asset-fetch timeouts, retry recovery for failed manifest promises and safe IndexedDB cache-miss handling.
+- [x] Validate compact game-pool manifest entries and required pool names.
+- [x] Make the special-player-pool refresh workflow safe to run on an isolated audit branch.
+- [ ] Restore a valid public/authorised upstream release source; verify both generated archives use the same release and digest.
+- [ ] Complete real-data browser QA on iPhone Safari and desktop.
+- [x] Improve Lowball pair fairness by matching players with similar recorded-season coverage and showing each player's recorded-season count.
+- [x] Add a Quick Quiz final review showing the user's answer, correct answer, explanation, source and timeout status for each question.
+- [x] Fix Career File v1 daily-completion callback identity so banking the score no longer resets the just-won round.
+- [ ] Verify the refreshed upstream archive on the audit branch and confirm every generated dataset shares one release ID.
+- [ ] Measure the actual mobile transfer/parse cost and replace the remaining multi-shard browser sample with per-game compact pools.
+- [ ] Re-run and verify upstream data refresh workflows; investigate upstream release availability if the API still returns 404.
+- [ ] Complete live iPhone Safari and desktop interaction/accessibility acceptance for all 20 games.
+- [ ] Implement the per-game data integrity, scoring and regression-test programme in batches.

@@ -20,6 +20,7 @@ import {
   STRANDS_THEME_LIBRARY, isStrandsBonusWord, strandsScoutHint,
   type StrandsHintTier
 } from "./strandsEngine";
+import { getNextPlaygroundReset, getPlaygroundDayKey } from "./dailyClock";
 import "./arcade.css";
 import "./phase4-premium.css";
 import "./homepage-editorial.css";
@@ -71,7 +72,7 @@ const GAME_LINKS = [
 ] as const;
 type GameId = typeof GAME_LINKS[number]["id"];
 const normalise = (v:string) => v.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
-const utcDay = () => new Date().toISOString().slice(0,10);
+const utcDay = getPlaygroundDayKey
 const previousDay = (day:string) => { const d=new Date(day+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()-1); return d.toISOString().slice(0,10); };
 const hashSeed = (s:string) => { let h=2166136261; for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0; };
 function rng(seed:number){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
@@ -214,11 +215,11 @@ function GameHeading({eyebrow,title,description,number}:{eyebrow:string;title:st
   return <div className="arc-page-heading"><div className="arc-eyebrow"><span/>{eyebrow}</div><div className="arc-heading-line"><div><h1>{title}</h1><p>{description}</p></div><div className="arc-file-no"><small>GAME FILE</small><b>{number}</b></div></div></div>;
 }
 function ModeSwitch({mode,setMode,complete}:{mode:Mode;setMode:(m:Mode)=>void;complete:boolean}){
-  return <div className="arc-mode-switch"><button className={mode==="daily"?"active":""} onClick={()=>setMode("daily")}>TODAY'S CHALLENGE {complete?"✓":""}</button><button className={mode==="practice"?"active":""} onClick={()=>setMode("practice")}>PRACTICE / UNLIMITED</button><span>DAILY CLOCK · 00:00 GMT</span></div>;
+  return <div className="arc-mode-switch"><button className={mode==="daily"?"active":""} onClick={()=>setMode("daily")}>TODAY'S CHALLENGE {complete?"✓":""}</button><button className={mode==="practice"?"active":""} onClick={()=>setMode("practice")}>PRACTICE / UNLIMITED</button><span>DAILY CLOCK · 12:00 GMT</span></div>;
 }
 function Frame({account,children,game,eyebrow,title,description,number,mode,setMode}:{account:Account;children:ReactNode;game:GameId;eyebrow:string;title:string;description:string;number:string;mode:Mode;setMode:(m:Mode)=>void}){
   const done=account.daily[utcDay()]?.[game]!==undefined;
-  return <div className={"arc-shell arc-"+game}><TopBar account={account}/><motion.main className="arc-main" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:.32,ease:"easeOut"}}><GameHeading eyebrow={eyebrow} title={title} description={description} number={number}/><ModeSwitch mode={mode} setMode={setMode} complete={done}/>{children}</motion.main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>THE DAILY CHANGES AT 00:00 GMT · DAILY SCORES & STREAK SAVED ON THIS DEVICE</span><a href="/locker-room">LOCKER ROOM ↗</a></footer></div>;
+  return <div className={"arc-shell arc-"+game}><TopBar account={account}/><motion.main className="arc-main" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:.32,ease:"easeOut"}}><GameHeading eyebrow={eyebrow} title={title} description={description} number={number}/><ModeSwitch mode={mode} setMode={setMode} complete={done}/>{children}</motion.main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>THE DAILY CHANGES AT 12:00 GMT · DAILY SCORES & STREAK SAVED ON THIS DEVICE</span><a href="/locker-room">LOCKER ROOM ↗</a></footer></div>;
 }
 function useMode(){return useState<Mode>("daily");}
 function Success({title,detail,button,onAgain}:{title:string;detail:string;button:string;onAgain:()=>void}){
@@ -372,7 +373,7 @@ function AccountPage({account,setAccount}:{account:Account;setAccount:(a:Account
   <Card><small className="arc-card-kicker">02 / TODAY'S SCORECARD · {utcDay()} GMT</small><div className="arc-score-list">{GAME_LINKS.map(g=><div key={g.id}><span>{g.title}</span><b>{account.daily[utcDay()]?.[g.id]!==undefined?account.daily[utcDay()][g.id]+" PTS":"NOT PLAYED"}</b></div>)}</div></Card>
   <Card><small className="arc-card-kicker">03 / YOUR RECORD</small><div className="arc-record-grid">{GAME_LINKS.map(g=><div key={g.id}><span>{g.title}</span><strong>{account.totals[g.id]??0}</strong><small>COMPLETIONS</small></div>)}</div></Card>
   <Card className="arc-save-tools"><small className="arc-card-kicker">04 / BACK UP YOUR PLAYER CARD</small><p className="arc-muted">Export a small JSON backup to move your nickname, streak and game history to another phone or browser. Importing a save replaces the current local player card.</p><div className="arc-save-actions"><button className="arc-button" type="button" onClick={exportSave}>EXPORT LOCAL SAVE ↓</button><label className="arc-button arc-import-button">IMPORT SAVE ↑<input type="file" accept="application/json,.json" onChange={importSave}/></label></div>{saveMessage&&<p className="arc-save-message" role="status">{saveMessage}</p>}</Card>
-  <p className="arc-muted">Daily streaks roll over at exactly 00:00 GMT (UTC), not local phone midnight. Practice rounds do not affect your streak. Clearing browser data can erase this local save; export a backup before changing devices.</p>
+  <p className="arc-muted">Daily streaks roll over at exactly 12:00 GMT (UTC), not local phone midnight. Practice rounds do not affect your streak. Clearing browser data can erase this local save; export a backup before changing devices.</p>
  </main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>YOUR GAME. YOUR SAVE.</span><a href="/">BACK TO ARCADE ↑</a></footer></div>;
 }
 
@@ -409,11 +410,22 @@ function LowballPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
        const high=Math.max(randomized[i].value,randomized[j].value);
        const low=Math.min(randomized[i].value,randomized[j].value);
        if(high===low&&level<3)continue;
+       // Avoid comparing totals built from radically different amounts of recorded data.
+       if(Math.abs(randomized[i].seasons-randomized[j].seasons)>3)continue;
        const gap=(high-low)/Math.max(1,high);
        if(gap>=minGap&&(level===3?gap<=.04:gap<maxGap)){
          selectedPair=[randomized[i],randomized[j]];
          break;
        }
+     }
+   }
+   if(!selectedPair&&randomized.length>=2){
+     // If a tier has no pair inside the preferred coverage window, use the
+     // closest available season-coverage match rather than arbitrary first rows.
+     let closestGap=Infinity;
+     for(let i=0;i<randomized.length;i++)for(let j=i+1;j<randomized.length;j++){
+       const coverageGap=Math.abs(randomized[i].seasons-randomized[j].seasons);
+       if(coverageGap<closestGap){closestGap=coverageGap;selectedPair=[randomized[i],randomized[j]];}
      }
    }
    return selectedPair??(randomized.length>=2?[randomized[0],randomized[1]]:[fallbackPool[0],fallbackPool[1]]);
@@ -442,16 +454,16 @@ function LowballPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    if(newMode==="practice"){setPracticeSeed(String(Math.floor(Math.random()*1e12)));}
  };
  return <Frame account={account} game="lowball" eyebrow="STAT FACE-OFF / QUICK FIRE" title="WHO'S GOT MORE?" description="Two players. One number. Pick the bigger recorded league goal total. Your streak gets harder every five correct answers." number="01" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
-  {done&&mode==="daily"?<Success title="DAILY DONE." detail="Today's ten-duel challenge is banked. Practice runs are unlimited." button="PRACTICE" onAgain={()=>{setMode("practice");restart("practice");}}/>:
+  {done&&mode==="daily"&&!runDone?<Success title="DAILY DONE." detail="Today's ten-duel challenge is banked. Practice runs are unlimited." button="PRACTICE" onAgain={()=>{setMode("practice");restart("practice");}}/>:
    poolLoading&&archivePlayers.length===0?<Card className="lb-panel lb-loading"><motion.div className="lb-loading-ball" animate={{y:[0,-12,0],rotate:[0,180,360]}} transition={{duration:1.2,repeat:Infinity,ease:"easeInOut"}}>⚽</motion.div><b>SCOUTING THE ARCHIVE</b><p>Building a fresh pool of footballers and recorded stats…</p><span>THE FIRST LOAD CAN TAKE A LITTLE LONGER. NEXT VISITS USE A LOCAL CACHE.</span></Card>:
    runDone?<Success title={pick===null?"RUN COMPLETE.":"STREAK ENDED."} detail={"You reached "+step+" correct in a row and banked "+score+" points."} button="NEW RUN" onAgain={()=>restart(mode)}/>:
    <Card className="lb-panel">
     <div className="arc-game-meta"><span>{mode==="daily"?"DAILY DUEL "+(step+1)+" / 10":"STREAK "+step+" · "+levelNames[level]}</span><motion.b key={score} initial={{opacity:0,y:8,scale:.9}} animate={{opacity:1,y:0,scale:1}} transition={{type:"spring",stiffness:320,damping:18}}>{score} PTS</motion.b></div>
     <div className="lb-streak-meter">{[0,1,2,3].map(i=><span key={i} className={i<=level?"on":""}>{i===0?"EASY":i===1?"MED":i===2?"HARD":"EXTREME"}</span>)}</div>
     <div className="lb-vs">
-     <div className="lb-player"><small>PLAYER A</small><strong>{pair[0].name}</strong><span>{pick!==null&&<motion.span initial={{opacity:0,y:12,scale:.92}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.3}}>{pair[0].value.toLocaleString("en-GB")} GOALS</motion.span>}{pick===null?"— — —":""}</span><i>{pair[0].club}</i></div>
+     <div className="lb-player"><small>PLAYER A</small><strong>{pair[0].name}</strong><span>{pick!==null&&<motion.span initial={{opacity:0,y:12,scale:.92}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.3}}>{pair[0].value.toLocaleString("en-GB")} GOALS</motion.span>}{pick===null?"— — —":""}</span><i>{pair[0].club}</i><small className="lb-coverage">{pair[0].seasons} RECORDED SEASONS</small></div>
      <div className="lb-vs-mark">VS</div>
-     <div className="lb-player"><small>PLAYER B</small><strong>{pair[1].name}</strong><span>{pick!==null&&<motion.span initial={{opacity:0,y:12,scale:.92}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.3}}>{pair[1].value.toLocaleString("en-GB")} GOALS</motion.span>}{pick===null?"— — —":""}</span><i>{pair[1].club}</i></div>
+     <div className="lb-player"><small>PLAYER B</small><strong>{pair[1].name}</strong><span>{pick!==null&&<motion.span initial={{opacity:0,y:12,scale:.92}} animate={{opacity:1,y:0,scale:1}} transition={{duration:.3}}>{pair[1].value.toLocaleString("en-GB")} GOALS</motion.span>}{pick===null?"— — —":""}</span><i>{pair[1].club}</i><small className="lb-coverage">{pair[1].seasons} RECORDED SEASONS</small></div>
     </div>
     <div className="lb-actions">{pair.map((p,i)=><button key={p.id} onClick={()=>choose(i)} disabled={pick!==null} className={pick===null?"":i===correct?"correct":"wrong"}>MORE GOALS ↗</button>)}</div>
     {pick!==null&&<motion.div className={"arc-feedback "+(pick===correct?"quiz-goal":"quiz-miss")} initial={{opacity:0,y:14,scale:.97}} animate={{opacity:1,y:0,scale:1}} transition={{type:"spring",stiffness:240,damping:22}}><b>{pick===correct?"YOU CALLED IT. ⚽":"STREAK OVER."}</b><p>{pair[correct].name} has {pair[correct].value.toLocaleString("en-GB")} recorded league goals in the source records.</p><button className="arc-button" onClick={pick===correct?next:()=>{if(mode==="daily")onDaily("lowball",score);setRunDone(true);}}>{pick===correct?(mode==="daily"&&step===9?"BANK DAILY SCORE":"NEXT DUEL"):"SEE RUN RESULT"} ↗</button></motion.div>}
@@ -1694,6 +1706,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  const [practiceSeed,setPracticeSeed]=useState(()=>String(Math.floor(Math.random()*1e12)));
  const [index,setIndex]=useState(0);const [chosen,setChosen]=useState("");const [locked,setLocked]=useState(false);
  const [score,setScore]=useState(0);const [seconds,setSeconds]=useState(10);const [typed,setTyped]=useState("");const [typingDone,setTypingDone]=useState(false);const [finished,setFinished]=useState(false);
+ const [responses,setResponses]=useState<{id:string;question:string;answer:string;selected:string;explanation:string;source:string;correct:boolean;timedOut:boolean}[]>([]);
  const done=account.daily[utcDay()]?.["timed-quiz"]!==undefined;
  const seed=mode==="daily"?"QUIZ:"+utcDay():"QUIZ:PRACTICE:"+practiceSeed+":"+difficulty;
  const {bank,loading,error,retry}=useQuestionBank();
@@ -1703,7 +1716,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  const questionSeconds=QUIZ_TIME[activeTier];
  const progress=question?typed.length/question.question.length:0;
  useEffect(()=>{
-  setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);
+  setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);setResponses([]);
  },[difficulty,mode,practiceSeed]);
  useEffect(()=>{
   if(!question||finished)return;
@@ -1718,14 +1731,16 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  },[question?.id,finished]);
  useEffect(()=>{
   if(!typingDone||locked||finished)return;
-  if(seconds<=0){setLocked(true);setChosen("");return;}
+  if(seconds<=0){setLocked(true);setChosen("");setResponses(previous=>[...previous,{id:question.id,question:question.question,answer:question.answer,selected:"",explanation:question.explanation,source:question.source,correct:false,timedOut:true}]);return;}
   const timer=window.setTimeout(()=>setSeconds(v=>Math.max(0,v-1)),1000);
   return()=>window.clearTimeout(timer);
  },[typingDone,locked,finished,seconds]);
  const choose=(value:string)=>{
-  if(!typingDone||locked||finished||!question)return;
+  if(!typingDone||locked||finished||!question||seconds<=0)return;
+  const correct=value===question.answer;
+  setResponses(previous=>[...previous,{id:question.id,question:question.question,answer:question.answer,selected:value,explanation:question.explanation,source:question.source,correct,timedOut:false}]);
   setChosen(value);setLocked(true);
-  if(value===question.answer){
+  if(correct){
    const speedBonus=Math.max(0,Math.ceil((seconds/questionSeconds)*50));
    setScore(v=>v+QUIZ_POINTS[question.tier]+speedBonus);
   }
@@ -1735,16 +1750,16 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
   setIndex(v=>v+1);
  };
  const restart=(newMode:Mode=mode,newDifficulty:QuizDifficulty=difficulty)=>{
-  setDifficulty(newDifficulty);setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);
+  setDifficulty(newDifficulty);setIndex(0);setChosen("");setLocked(false);setScore(0);setSeconds(10);setTyped("");setTypingDone(false);setFinished(false);setResponses([]);
   if(newMode==="practice")setPracticeSeed(String(Math.floor(Math.random()*1e12)));
  };
  const standardCount=questions.length;
  return <Frame account={account} game="timed-quiz" eyebrow={mode==="daily"?"17 QUESTIONS / FOUR DIFFICULTIES":"15 QUESTIONS / CHOOSE YOUR LEVEL"} title="THE QUICK QUIZ." description="Pure football knowledge. Multiple-choice and Odd One Out rounds, a ticking clock and no second go." number="16" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
- {done&&mode==="daily"?<Success title="FULL-TIME." detail="Today's 17-question challenge has been banked. Unlimited practice is ready." button="PRACTICE QUIZ" onAgain={()=>{setMode("practice");restart("practice");}}/>:
+ {done&&mode==="daily"&&!finished?<Success title="FULL-TIME." detail="Today's 17-question challenge has been banked. Unlimited practice is ready." button="PRACTICE QUIZ" onAgain={()=>{setMode("practice");restart("practice");}}/>:
   loading&&!bank?<Card className="quiz-loading"><motion.div animate={{scale:[1,1.08,1],rotate:[0,12,-12,0]}} transition={{duration:1.4,repeat:Infinity}}>⚽</motion.div><b>THE QUIZMASTER IS PICKING THE QUESTIONS</b><span>CHECKING THE VALIDATED QUESTION ARCHIVE…</span></Card>:
   error||!bank?<Card className="arc-feedback"><b>QUESTION BANK UNAVAILABLE</b><p>{error||"The validated football question bank could not be opened."}</p><button className="arc-button" onClick={retry}>RETRY QUESTION BANK ↗</button></Card>:
   !questions.length?<Card className="arc-feedback"><b>NOT ENOUGH DISTINCT QUESTIONS</b><p>This round could not be built without repeating a player. Retry the question archive or start a fresh practice round.</p><button className="arc-button" onClick={()=>{retry();restart(mode);}}>RETRY QUESTION BANK ↗</button></Card>:
-  finished?<Success title="FULL-TIME." detail={"You scored "+score+" points across "+standardCount+" questions."} button="NEW QUIZ" onAgain={()=>restart(mode)}/>:
+  finished?<><Success title="FULL-TIME." detail={"You scored "+score+" points and answered "+responses.filter(response=>response.correct).length+" of "+standardCount+" questions correctly."} button="NEW QUIZ" onAgain={()=>restart(mode)}/><Card className="quiz-review"><div className="arc-game-meta"><b>YOUR ANSWER REVIEW</b><span>{responses.filter(response=>response.correct).length} CORRECT / {responses.length-responses.filter(response=>response.correct).length} MISSED</span></div>{responses.map((response,i)=><div className="quiz-review-row" key={response.id}><div><b>{String(i+1).padStart(2,"0")} · {response.correct?"CORRECT":"MISSED"}</b><p>{response.question}</p></div><div className="quiz-review-answer"><span>YOUR ANSWER</span><strong>{response.timedOut?"TIME EXPIRED":response.selected}</strong><span>CORRECT ANSWER</span><strong>{response.answer}</strong></div><p>{response.explanation}</p><small>{response.source}</small></div>)}</Card></>:
   <Card className="quiz-game">
    <div className="grid-difficulty">{QUIZ_LEVELS.map(level=><button key={level} disabled={mode==="daily"} className={mode==="daily"?"":difficulty===level?"active":""} onClick={()=>restart(mode,level)}>{level==="MEDIUM"?"MEDIUM / STANDARD":level}</button>)}</div>
    <div className="arc-game-meta"><span>{mode==="daily"?"5 EASY · 5 MEDIUM · 5 HARD · 2 EXTREME":"1,100 QUESTIONS IN THIS TIER"}</span><b>QUESTION {index+1} / {questions.length}</b></div>
@@ -1941,13 +1956,18 @@ function ScoutSignalPage({account,onDaily}:{account:Account;onDaily:(id:GameId,s
  </Frame>;
 }
 
+function NotFoundPage({account}:{account:Account}) {
+ return <div className="arc-shell arc-not-found"><TopBar account={account}/><main className="arc-main">
+  <GameHeading eyebrow="THE PLAYGROUND / ROUTE NOT FOUND" title="OFF THE BOARD." description="That page is not one of today's fixtures. The games are still here." number="404"/>
+  <Card className="arc-feedback"><b>NO GAME FILE AT THIS ADDRESS</b><p>Check the link or head back to the game directory. Your local player record is unchanged.</p><div className="arc-game-foot"><a className="arc-button" href="/">BACK TO PLAYGROUND ↗</a><a className="arc-quiet" href="/#all-games">BROWSE ALL GAMES</a></div></Card>
+ </main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>THE DAILY CHANGES AT 12:00 GMT</span><a href="/locker-room">LOCKER ROOM ↗</a></footer></div>;
+}
+
 export function ArcadeApp(){
  const [account,setAccount]=useState<Account>(loadAccount);
  useEffect(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(account));}catch{/* keep the session usable if storage is unavailable */}},[account]);
  useEffect(()=>{
-   const now=new Date();
-   const nextMidnight=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1);
-   const timer=window.setTimeout(()=>window.location.reload(),Math.max(1000,nextMidnight-Date.now()+50));
+   const timer=window.setTimeout(()=>window.location.reload(),Math.max(1000,getNextPlaygroundReset()+50-Date.now()));
    return ()=>window.clearTimeout(timer);
  },[]);
  const onDaily=(game:GameId,score:number)=>setAccount(prev=>awardDaily(prev,game,score));
@@ -1975,5 +1995,5 @@ export function ArcadeApp(){
   "teammate-bridge":<TeammateBridgePage dailyDone={account.daily[utcDay()]?.["teammate-bridge"]!==undefined} dailyScore={account.daily[utcDay()]?.["teammate-bridge"]??0} onDailyComplete={score=>onDaily("teammate-bridge",score)}/>,
   "mystery-player":<MysteryPlayerPage dailyDone={account.daily[utcDay()]?.["mystery-player"]!==undefined} dailyScore={account.daily[utcDay()]?.["mystery-player"]??0} onDailyComplete={score=>onDaily("mystery-player",score)}/>
  };
- return <MotionConfig reducedMotion="user">{pages[path]??<HomePage account={account}/>}</MotionConfig>;
+ return <MotionConfig reducedMotion="user">{pages[path]??(path==="home"?<HomePage account={account}/>:<NotFoundPage account={account}/>)}</MotionConfig>;
 }

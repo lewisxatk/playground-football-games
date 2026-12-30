@@ -9,6 +9,7 @@
     "build": "npm run build:pages",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b",
+    "test:daily-clock": "node --experimental-strip-types --test tests/dailyClock.test.ts",
     "validate:data": "node scripts/validate-data.mjs",
     "build:questions": "node scripts/build-question-bank.mjs",
     "build:football-grid": "node scripts/build-football-grid.mjs",
@@ -25,7 +26,8 @@
     "build:footle": "node scripts/build-footle-dictionary.mjs",
     "validate:footle": "node scripts/validate-footle-dictionary.mjs",
     "build:pages": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:footle && npm run validate:footle && tsc -b && vite build && npm run audit:football-grid && npm run validate:published-assets && npm run audit:content-distribution",
-    "audit:content-distribution": "node scripts/audit-content-distribution.mjs"
+    "audit:content-distribution": "node scripts/audit-content-distribution.mjs",
+    "test:player-data-integrity": "node --experimental-strip-types --test tests/playerDataIntegrity.test.ts"
   },
   "dependencies": {
     "react": "^19.1.0",

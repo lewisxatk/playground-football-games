@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { getCompactGamePlayers, getStaticArchivePlayers, type MobileGamePoolName } from "./useArchivePlayers";
+import { getPlaygroundDayKey, getPlaygroundDaysAgo } from "./dailyClock";
 import type { ArchiveGamePlayer } from "./careerFileData";
 
 type ExpansionProps = { dailyDone: boolean; dailyScore?: number; onDailyComplete: (score: number) => void };
@@ -27,7 +28,7 @@ function freshPracticeChoice<T>(items:T[],seed:string,key:(item:T)=>string,histo
  return items[start];
 }
 
-const dayKey = () => new Date().toISOString().slice(0, 10);
+const dayKey = getPlaygroundDayKey
 const normalise = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 function hash(value: string) { let h=2166136261; for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);} return h>>>0; }
 function seededShuffle<T>(items:T[], seed:string):T[] { const result=[...items]; let s=hash(seed)||1; for(let i=result.length-1;i>0;i--){s=(s*1664525+1013904223)>>>0;const j=s%(i+1);[result[i],result[j]]=[result[j],result[i]];} return result; }
@@ -63,7 +64,7 @@ function useExpansionPool(poolName:MobileGamePoolName) {
  return {players,loading,error,retry};
 }
 function ExpansionFrame({title,eyebrow,description,children}:{title:string;eyebrow:string;description:string;children:React.ReactNode}) {
- return <div className="arc-shell arc-expansion"><header className="arc-top"><a className="arc-brand" href="/">PLAY<span>GROUND</span><b>®</b></a><div className="arc-top-center">FOOTBALL / DAILY ARCADE</div><div className="arc-top-right"><a className="arc-streak-pill" href="/locker-room">LOCKER ROOM ↗</a><a className="arc-menu-button" href="/">ALL GAMES</a></div></header><main className="arc-main"><div className="arc-page-heading"><div className="arc-eyebrow"><span/>{eyebrow}</div><div className="arc-heading-line"><div><h1>{title}</h1><p>{description}</p></div></div></div>{children}</main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>DAILY CHALLENGES RESET AT 00:00 GMT</span><a href="/locker-room">LOCKER ROOM ↗</a></footer></div>;
+ return <div className="arc-shell arc-expansion"><header className="arc-top"><a className="arc-brand" href="/">PLAY<span>GROUND</span><b>®</b></a><div className="arc-top-center">FOOTBALL / DAILY ARCADE</div><div className="arc-top-right"><a className="arc-streak-pill" href="/locker-room">LOCKER ROOM ↗</a><a className="arc-menu-button" href="/">ALL GAMES</a></div></header><main className="arc-main"><div className="arc-page-heading"><div className="arc-eyebrow"><span/>{eyebrow}</div><div className="arc-heading-line"><div><h1>{title}</h1><p>{description}</p></div></div></div>{children}</main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>DAILY CHALLENGES RESET AT 12:00 GMT</span><a href="/locker-room">LOCKER ROOM ↗</a></footer></div>;
 }
 function ModeTabs({mode,setMode,dailyDone}:{mode:Mode;setMode:(mode:Mode)=>void;dailyDone:boolean}) {
  return <div className="arc-mode-switch"><button className={mode==="daily"?"active":""} onClick={()=>setMode("daily")}>TODAY'S CHALLENGE {dailyDone?"✓":""}</button><button className={mode==="practice"?"active":""} onClick={()=>setMode("practice")}>PRACTICE / UNLIMITED</button><span>UTC / {dayKey()}</span></div>;
@@ -290,7 +291,7 @@ export function MysteryPlayerPage({dailyDone,dailyScore,onDailyComplete}:Expansi
 type LockerGame={id:string;title:string};
 type CollectionCard={id:string;name:string;nationality:string;position:string;club:string;appearances:number|null;rarity:"COMMON"|"UNCOMMON"|"RARE"|"ICON"};
 type LockerAccount={nickname:string;createdAt:string;streak:number;bestStreak:number;daily:Record<string,Record<string,number>>;totals:Record<string,number>};
-function utcDaysAgo(offset:number){const d=new Date();d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-offset);return d.toISOString().slice(0,10);}
+const utcDaysAgo = getPlaygroundDaysAgo
 function completionCount(account:LockerAccount){return Object.values(account.totals).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);}
 function totalPoints(account:LockerAccount){return Object.values(account.daily).reduce((sum,day)=>sum+Object.values(day).reduce((n,value)=>n+(Number(value)||0),0),0);}
 export function LockerRoomDashboard({account,games}:{account:LockerAccount;games:readonly LockerGame[]}) {

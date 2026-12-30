@@ -17,6 +17,7 @@ import shutil
 import tarfile
 import tempfile
 import unicodedata
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -35,15 +36,26 @@ def normalized_identity_text(value: Any) -> str:
 
 
 def request_json(url: str) -> dict[str, Any]:
-    # Use the workflow token for GitHub API calls; unauthenticated runner IPs
-    # can exhaust the shared public rate limit during repeated archive refreshes.
+    # The upstream archive is public. Do not send this repository scoped
+    # GITHUB_TOKEN to another owner; it can turn public lookups into 401/404s.
+    # These scheduled refreshes run infrequently, so anonymous API access is fine.
     headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        headers["Authorization"] = "Bearer " + token
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as response:
-        return json.loads(response.read())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", "replace")[:500]
+        if error.code == 404:
+            raise RuntimeError(
+                "The public OpenFootballBase-Data latest-release endpoint returned HTTP 404. "
+                "No player data were changed. Check that the upstream repository is public and "
+                "has a published GitHub Release with the expected archive asset. "
+                f"Endpoint: {url}. GitHub response: {detail}"
+            ) from error
+        raise RuntimeError(
+            f"Upstream release lookup failed with HTTP {error.code} at {url}: {detail}"
+        ) from error
 
 
 def download_verified(url: str, path: Path, expected_sha256: str) -> None:

@@ -2,7 +2,7 @@ name: Generate compact player shards and mobile game pool
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "audit/**"]
     paths:
       - "scripts/build_player_shards.py"
       - "scripts/build-question-bank.mjs"
@@ -49,8 +49,6 @@ jobs:
         run: python -m pip install --disable-pip-version-check duckdb==1.4.3
 
       - name: Build and validate compact player shards
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python scripts/build_player_shards.py --output public/data/player-shards --shard-size 1000
           python scripts/build_club_archive.py
