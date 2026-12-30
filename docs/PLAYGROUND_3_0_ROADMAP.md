@@ -121,6 +121,27 @@ Phase 3 implementation and automated release gates are complete on the feature b
 
 ## Phase 4 — visual and interaction system
 
+**Status: first implementation batch committed; automated preview validation pending and owner visual acceptance outstanding.**
+
+- [x] Preserve and formalise the warm chalk, ink black, pitch green and signal orange design language in a dedicated premium visual layer.
+- [x] Upgrade the home hero into a stronger matchday-front-cover composition with editorial scale, pitch graphic framing and a clearer primary action.
+- [x] Improve the daily record strip, game directory hierarchy, game-card depth and hover/tap feedback.
+- [x] Apply a consistent premium navigation, focus-visible and interaction treatment across arcade routes.
+- [x] Add responsive iPhone layouts for the home hero, daily strip, game directory and footer.
+- [x] Add a shared reduced-motion override and keep animation effects short and interaction-led.
+- [ ] Review every individual game route for distinct art direction and any game-specific visual regressions.
+- [ ] Complete loading, empty, offline, retry and error-state coverage across all games.
+- [ ] Run the complete CI/build and verify the Cloudflare Pages preview for the final Phase 4 batch.
+- [ ] Owner checks the preview on iPhone Safari and desktop before any production decision.
+
+### Phase 4 implementation notes — first batch
+
+Added `src/phase4-premium.css` as a dedicated visual layer imported after the existing arcade stylesheet. It intentionally reuses the existing palette and typography rather than introducing an unrelated theme or external font dependency. The first pass concentrates on the homepage, navigation, daily status strip, game discovery cards, responsive layout, focus states and reduced-motion behaviour. Existing gameplay components and data contracts are left intact.
+
+**Acceptance note:** a successful build/deployment is not a substitute for manual visual and gameplay testing. Phase 4 remains in progress until route-by-route checks and owner acceptance are complete.
+
+
+
 - [ ] Preserve the warm chalk, ink black, pitch green and signal orange design language.
 - [ ] Improve the home page, game discovery, daily challenge hierarchy and mobile navigation.
 - [ ] Give each game a distinct visual identity rather than reusing one generic template.
