@@ -102,7 +102,7 @@ async function getStaticIndex():Promise<StaticPlayerIndex|null>{
       .then(async response=>{
         if(!response.ok)return null;
         const index=await response.json() as StaticPlayerIndex;
-        if(index.source!=="OpenFootballBase-Data"||!index.sourceRelease||!/^[a-f0-9]{64}$/.test(index.sourceAssetSha256)||
+        if(index.source!=="OpenFootballBase-Data"||!index.sourceRelease||!index.sourceAssetSha256||!/^[a-f0-9]{64}$/.test(index.sourceAssetSha256)||
           !Array.isArray(index.shards)||index.shards.length<32||
           !Number.isFinite(index.playerCount)||index.shardCount!==index.shards.length||
           index.shards.some(shard=>!/^players-\d{3}\.json$/.test(shard.file)||!Number.isInteger(shard.count)||shard.count<0||
@@ -172,7 +172,7 @@ async function getMobileGamePoolManifest():Promise<MobileGamePoolManifest>{
       if(!response.ok)throw new Error("The compact mobile player manifest is not published yet.");
       const manifest=await response.json() as MobileGamePoolManifest;
       if(manifest.format!=="playground-mobile-game-pool-manifest"||manifest.version!==2||
-        manifest.source!=="OpenFootballBase-Data"||!manifest.sourceRelease||
+        manifest.source!=="OpenFootballBase-Data"||!manifest.sourceRelease||!manifest.sourceAssetSha256||
         !/^[a-f0-9]{64}$/.test(manifest.sourceAssetSha256)||!manifest.pools||
         !["undercard","mysteryPlayer","teammateBridge"].every(name=>Object.prototype.hasOwnProperty.call(manifest.pools,name)))
         throw new Error("The compact mobile player manifest is invalid.");
