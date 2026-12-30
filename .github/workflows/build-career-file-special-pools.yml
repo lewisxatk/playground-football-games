@@ -29,8 +29,6 @@ jobs:
       - name: Install DuckDB
         run: python -m pip install --upgrade pip duckdb==1.4.3
       - name: Generate the prebuilt EFL and world pools
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: python scripts/build-career-file-special-pools.py
       - name: Commit generated archive
         run: |
