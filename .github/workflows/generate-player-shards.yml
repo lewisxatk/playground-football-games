@@ -2,7 +2,7 @@ name: Generate compact player shards and mobile game pool
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "audit/**"]
     paths:
       - "scripts/build_player_shards.py"
       - "scripts/build-question-bank.mjs"
