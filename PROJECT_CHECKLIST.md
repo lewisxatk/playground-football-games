@@ -884,6 +884,7 @@ The code integration, branch dependency cleanup, build-order correction and depl
 - [x] Add CI regression tests for valid assets, checksum mismatch and byte-length mismatch.
 - [x] Improve Lowball pair fairness by matching players with similar recorded-season coverage and showing each player's recorded-season count.
 - [x] Add a Quick Quiz final review showing the user's answer, correct answer, explanation, source and timeout status for each question.
+- [x] Fix Career File v1 daily-completion callback identity so banking the score no longer resets the just-won round.
 - [ ] Verify the refreshed upstream archive on the audit branch and confirm every generated dataset shares one release ID.
 - [ ] Measure the actual mobile transfer/parse cost and replace the remaining multi-shard browser sample with per-game compact pools.
 - [ ] Re-run and verify upstream data refresh workflows; investigate upstream release availability if the API still returns 404.
