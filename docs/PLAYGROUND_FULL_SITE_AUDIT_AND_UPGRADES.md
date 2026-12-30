@@ -57,8 +57,9 @@ These are the upgrades I would make based on the current implementation and data
 
 ### 01 — Lowball
 - Current: ten daily higher/lower duels, escalating difficulty, based on recorded league goals; uses an archive pool and a labelled starter fallback.
-- Risk: players' totals can have very different season/competition coverage; a raw career total is not automatically a fair comparison. A fallback list is a different data source from the archive pool.
-- Upgrade: show the exact stat scope and coverage on reveal; compare like-for-like (same competition scope and a minimum recorded-season threshold); separate PL-only and global modes; add appearances, assists and caps as optional stat packs only where coverage is adequate; add tie rules and audit every generated pair for meaningful difficulty.
+- Risk: player totals can have different season/competition coverage; a raw career total is not automatically a fair comparison. A fallback list is a different source from the archive pool.
+- Implemented on the audit branch: pair selection now prefers players with season coverage within three recorded seasons; when a tier has no pair in that window it chooses the closest available coverage match. Each player card shows how many seasons the displayed total covers.
+- Still outstanding: show a fuller source/competition scope on reveal; separate PL-only and global modes; add other stat packs only where coverage is adequate; add tie rules and audit every generated pair for meaningful difficulty.
 
 ### 02 — The Climb
 - Current: five-question survival run, three lives, selectable difficulty and the shared question bank.
