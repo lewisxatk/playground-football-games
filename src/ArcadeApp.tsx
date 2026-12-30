@@ -244,10 +244,10 @@ function HomePage({account}:{account:Account}){
   };
   const ArrowUpRight=({className=""}:{className?:string})=><svg className={"arc-arrow-icon "+className} viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg>;
   const MiniPreview=({id}:{id:string})=>{
-    if(id==="footle") return <div className="arc-mini-preview arc-mini-footle" aria-hidden="true"><div>{["F","O","O","T","?"].map((x,i)=><i key={i}>{x}</i>)}</div><div>{["L","E","?","?","?"].map((x,i)=><i key={i}>{x}</i>)}</div></div>;
-    if(id==="football-grid") return <div className="arc-mini-preview arc-mini-grid" aria-hidden="true">{Array.from({length:16},(_,i)=><i key={i}>{i===5?"PL":i===10?"ENG":""}</i>)}</div>;
-    if(id==="career-file") return <div className="arc-mini-preview arc-mini-career" aria-hidden="true"><div><b>CAREER HISTORY</b><span>CLUB / SEASON</span></div>{["2009 — 2012","2012 — 2016","2016 — 2020"].map(x=><i key={x}><span/>{x}<b/></i>)}</div>;
-    return <div className="arc-mini-preview arc-mini-quiz" aria-hidden="true"><b>QUICK QUESTION</b><strong>Which club won the title?</strong><i/><i/><i/></div>;
+    if(id==="footle") return <div className="arc-game-preview arc-preview-footle" aria-hidden="true"><div className="arc-preview-kicker">GUESS THE PLAYER</div><div className="arc-preview-tiles">{["F","O","O","T","?"].map((x,i)=><span key={i}>{x}</span>)}</div><div className="arc-preview-caption">SIX GUESSES TO GET IT RIGHT</div></div>;
+    if(id==="football-grid") return <div className="arc-game-preview arc-preview-grid" aria-hidden="true"><div className="arc-preview-kicker">COMPLETE THE GRID</div><div className="arc-preview-cells">{Array.from({length:16},(_,i)=><span key={i}>{i===5?"PL":i===10?"ENG":""}</span>)}</div><div className="arc-preview-caption">ONE PLAYER PER SQUARE</div></div>;
+    if(id==="career-file") return <div className="arc-game-preview arc-preview-career" aria-hidden="true"><div className="arc-preview-kicker">PLAYER CAREER</div><div className="arc-preview-career-row"><b>2009–12</b><span>CLUB HISTORY</span><i/></div><div className="arc-preview-career-row"><b>2012–16</b><span>CLUB HISTORY</span><i/></div><div className="arc-preview-career-row"><b>2016–20</b><span>CLUB HISTORY</span><i/></div></div>;
+    return <div className="arc-game-preview arc-preview-quiz" aria-hidden="true"><div className="arc-preview-kicker">QUICK QUESTION</div><strong>Who won the league?</strong><div className="arc-preview-answer">A&nbsp;&nbsp; Manchester City</div><div className="arc-preview-answer">B&nbsp;&nbsp; Liverpool</div><div className="arc-preview-answer">C&nbsp;&nbsp; Arsenal</div></div>;
   };
   return <div className="arc-shell arc-home arc-home-editorial arc-home-ice arc-home-clean">
     <TopBar account={account}/>
