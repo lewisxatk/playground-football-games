@@ -19,6 +19,7 @@ jobs:
       # Fail fast on TypeScript before the slower full-archive grid generation.
       - run: npm run typecheck
       - run: npm run test:daily-clock
+      - run: npm run test:player-data-integrity
       - run: npm run build:mobile-game-pool
       - run: npm run validate:mobile-game-pool
       - name: Validate canonical club knowledge archive when generated
