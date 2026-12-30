@@ -35,12 +35,10 @@ def normalized_identity_text(value: Any) -> str:
 
 
 def request_json(url: str) -> dict[str, Any]:
-    # Use the workflow token for GitHub API calls; unauthenticated runner IPs
-    # can exhaust the shared public rate limit during repeated archive refreshes.
+    # The upstream archive is public. Do not send this repository scoped
+    # GITHUB_TOKEN to another owner; it can turn public lookups into 401/404s.
+    # These scheduled refreshes run infrequently, so anonymous API access is fine.
     headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        headers["Authorization"] = "Bearer " + token
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as response:
         return json.loads(response.read())

@@ -1,3 +1,4 @@
+import { getPlaygroundDayKey } from "./dailyClock";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { getArchiveGamePlayersByNames, getWikidataCareerPlayersByNames, type Candidate, type Player, type ArchiveGamePlayer, type CareerDifficulty, type PlayerPoolCategory } from "./careerFileData";
@@ -322,7 +323,7 @@ export default function CareerFilePage({dailyDone=false,onDailyComplete}:{dailyD
 
   const newPlayer=useCallback(async(deck:Candidate[],selectedMode:Mode)=>{
     const dailyDraw=!dailyDone;
-    const today=new Date().toISOString().slice(0,10);
+    const today=getPlaygroundDayKey();
     // Stable per-day seed keeps the daily category fixed across reloads.
     const dailySeed="PLAYGROUND-CAREER-FILE:"+today+":"+selectedMode+":MIXED";
     const slot=dailyDraw?Math.floor(Date.parse(today+"T00:00:00Z")/86400000)%100:seen.current.size%100;
