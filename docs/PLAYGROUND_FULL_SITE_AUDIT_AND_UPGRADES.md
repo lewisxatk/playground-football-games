@@ -215,3 +215,29 @@ The shared archive loader previously trusted the manifest's SHA-256 values but p
 ### Upstream refresh retest — 30 December 2026
 
 The refresh workflow was rerun on the isolated audit branch after removing the repository-scoped token. It still fails at `https://api.github.com/repos/florentfougeres/OpenFootballBase-Data/releases/latest` with HTTP 404, before any archive is downloaded or any generated file is changed. This confirms the remaining blocker is not the PLAYGROUND token configuration alone: the upstream public Releases endpoint is not returning a latest release to the runner. The workflow now emits an actionable error instead of an unhelpful raw traceback. The source owner/repository visibility or published-release availability must be resolved before new data can be generated. The committed 15 December dataset is retained unchanged and is not described as fresh.
+
+## Phase 1 — platform stabilisation close-out (30 December 2026)
+
+### Implemented in the isolated audit branch
+- Daily matchday remains noon UTC, with deterministic clock tests.
+- Career File v1 daily completion no longer changes the loader callback and resets the just-won round.
+- Player shard and compact game-pool bytes are checked against manifest size and SHA-256 before JSON parsing.
+- Player shard manifest filenames, checksums, byte counts and aggregate player count are validated; cache namespace was bumped.
+- Compact game-pool entries now require all three named pools, valid content hashes, positive counts/byte sizes, and eligible counts not below record counts.
+- Player asset requests now have a 20-second abort timeout and a user-readable retry message.
+- Static manifests are fetched with revalidation; retry clears the failed in-memory manifest/pool promises so a transient failure does not remain stuck for the life of the tab.
+- IndexedDB cache open/read failures are treated as cache misses rather than blocking the game.
+- Invalid routes render a deliberate 404 page.
+- The special-player-pool workflow can be run on the audit branch and pushes only to the selected branch, not main.
+- Upstream refresh failures now include actionable diagnostics.
+
+### Confirmed external blocker
+The configured upstream source is `florentfougeres/OpenFootballBase-Data`. On 30 December 2026, both the GitHub repository endpoint and its `releases/latest` endpoint returned HTTP 404 through GitHub's API. This is not a PLAYGROUND token issue: the repository itself is not publicly discoverable at that owner/name, so the release archive cannot be fetched anonymously. No replacement source or dataset was guessed, and no generated data was overwritten. The source owner/repository name or public visibility must be corrected by the data owner before a fresh release can be produced.
+
+### Still outstanding before Phase 1 can be called fully closed
+- Obtain a working, authorised upstream repository/release URL and a published archive with SHA-256.
+- Run both player-shard and special-player-pool refreshes successfully on the audit branch, verify they use the exact same release tag and asset digest, and run every data validator.
+- Confirm a complete browser preview with real data loads, retries and cache recovery on iPhone Safari and desktop.
+- Confirm the current full CI run for the latest audit head.
+
+**Status:** application-side stability work is implemented; upstream refresh and real-device acceptance remain blocked. Phase 1 is not represented as fully complete until those checks pass.
