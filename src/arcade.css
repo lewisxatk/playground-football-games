@@ -143,7 +143,7 @@
 .lb-streak-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:13px 0 2px}
 .lb-streak-meter span{padding:7px 4px;text-align:center;border-bottom:3px solid #d8d5c9;color:#9a9e91;font-size:7px;font-weight:900;letter-spacing:.08em}
 .lb-streak-meter span.on{border-color:var(--ao);color:var(--ai)}
-.lb-player i{font-size:8px;font-style:normal;color:#7c846e;font-weight:800}
+.lb-player i{font-size:8px;font-style:normal;color:#7c846e;font-weight:800}.lb-player .lb-coverage{font-size:10px;letter-spacing:.06em;color:#52677b;font-weight:700}
 .lb-data-note{display:flex;align-items:center;gap:8px;margin-top:15px;padding-top:11px;border-top:1px solid var(--line)}
 .lb-data-note>b{white-space:nowrap;font-size:7px;letter-spacing:.08em;color:#758249}
 .lb-data-note>span{font-size:8px;color:#858a7d;line-height:1.35}
