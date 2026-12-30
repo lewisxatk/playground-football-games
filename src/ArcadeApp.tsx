@@ -454,7 +454,7 @@ function LowballPage({account,onDaily}:{account:Account;onDaily:(id:GameId,score
    if(newMode==="practice"){setPracticeSeed(String(Math.floor(Math.random()*1e12)));}
  };
  return <Frame account={account} game="lowball" eyebrow="STAT FACE-OFF / QUICK FIRE" title="WHO'S GOT MORE?" description="Two players. One number. Pick the bigger recorded league goal total. Your streak gets harder every five correct answers." number="01" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
-  {done&&mode==="daily"?<Success title="DAILY DONE." detail="Today's ten-duel challenge is banked. Practice runs are unlimited." button="PRACTICE" onAgain={()=>{setMode("practice");restart("practice");}}/>:
+  {done&&mode==="daily"&&!runDone?<Success title="DAILY DONE." detail="Today's ten-duel challenge is banked. Practice runs are unlimited." button="PRACTICE" onAgain={()=>{setMode("practice");restart("practice");}}/>:
    poolLoading&&archivePlayers.length===0?<Card className="lb-panel lb-loading"><motion.div className="lb-loading-ball" animate={{y:[0,-12,0],rotate:[0,180,360]}} transition={{duration:1.2,repeat:Infinity,ease:"easeInOut"}}>⚽</motion.div><b>SCOUTING THE ARCHIVE</b><p>Building a fresh pool of footballers and recorded stats…</p><span>THE FIRST LOAD CAN TAKE A LITTLE LONGER. NEXT VISITS USE A LOCAL CACHE.</span></Card>:
    runDone?<Success title={pick===null?"RUN COMPLETE.":"STREAK ENDED."} detail={"You reached "+step+" correct in a row and banked "+score+" points."} button="NEW RUN" onAgain={()=>restart(mode)}/>:
    <Card className="lb-panel">
@@ -1755,7 +1755,7 @@ function QuickQuizPage({account,onDaily}:{account:Account;onDaily:(id:GameId,sco
  };
  const standardCount=questions.length;
  return <Frame account={account} game="timed-quiz" eyebrow={mode==="daily"?"17 QUESTIONS / FOUR DIFFICULTIES":"15 QUESTIONS / CHOOSE YOUR LEVEL"} title="THE QUICK QUIZ." description="Pure football knowledge. Multiple-choice and Odd One Out rounds, a ticking clock and no second go." number="16" mode={mode} setMode={m=>{setMode(m);restart(m);}}>
- {done&&mode==="daily"?<Success title="FULL-TIME." detail="Today's 17-question challenge has been banked. Unlimited practice is ready." button="PRACTICE QUIZ" onAgain={()=>{setMode("practice");restart("practice");}}/>:
+ {done&&mode==="daily"&&!finished?<Success title="FULL-TIME." detail="Today's 17-question challenge has been banked. Unlimited practice is ready." button="PRACTICE QUIZ" onAgain={()=>{setMode("practice");restart("practice");}}/>:
   loading&&!bank?<Card className="quiz-loading"><motion.div animate={{scale:[1,1.08,1],rotate:[0,12,-12,0]}} transition={{duration:1.4,repeat:Infinity}}>⚽</motion.div><b>THE QUIZMASTER IS PICKING THE QUESTIONS</b><span>CHECKING THE VALIDATED QUESTION ARCHIVE…</span></Card>:
   error||!bank?<Card className="arc-feedback"><b>QUESTION BANK UNAVAILABLE</b><p>{error||"The validated football question bank could not be opened."}</p><button className="arc-button" onClick={retry}>RETRY QUESTION BANK ↗</button></Card>:
   !questions.length?<Card className="arc-feedback"><b>NOT ENOUGH DISTINCT QUESTIONS</b><p>This round could not be built without repeating a player. Retry the question archive or start a fresh practice round.</p><button className="arc-button" onClick={()=>{retry();restart(mode);}}>RETRY QUESTION BANK ↗</button></Card>:
