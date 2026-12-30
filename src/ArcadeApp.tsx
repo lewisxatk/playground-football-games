@@ -21,6 +21,7 @@ import {
   type StrandsHintTier
 } from "./strandsEngine";
 import "./arcade.css";
+import "./phase4-premium.css";
 
 type Mode = "daily" | "practice";
 type Account = {
