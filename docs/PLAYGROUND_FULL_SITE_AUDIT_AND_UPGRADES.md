@@ -197,3 +197,6 @@ These are the upgrades I would make based on the current implementation and data
 - Never fabricate missing football statistics, player identities, line-ups, honours or transfers.
 - Do not silently replace a failed source pool with an unrelated one.
 - Do not claim browser/device acceptance until it has actually been exercised.
+
+
+Audit implementation note: the unknown-route fallback now renders a deliberate 404 page with clear links back to the game directory instead of silently sending visitors to the homepage.
