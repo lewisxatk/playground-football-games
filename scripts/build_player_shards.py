@@ -17,6 +17,7 @@ import shutil
 import tarfile
 import tempfile
 import unicodedata
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -40,8 +41,21 @@ def request_json(url: str) -> dict[str, Any]:
     # These scheduled refreshes run infrequently, so anonymous API access is fine.
     headers = {"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"}
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=60) as response:
-        return json.loads(response.read())
+    try:
+        with urllib.request.urlopen(req, timeout=60) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", "replace")[:500]
+        if error.code == 404:
+            raise RuntimeError(
+                "The public OpenFootballBase-Data latest-release endpoint returned HTTP 404. "
+                "No player data were changed. Check that the upstream repository is public and "
+                "has a published GitHub Release with the expected archive asset. "
+                f"Endpoint: {url}. GitHub response: {detail}"
+            ) from error
+        raise RuntimeError(
+            f"Upstream release lookup failed with HTTP {error.code} at {url}: {detail}"
+        ) from error
 
 
 def download_verified(url: str, path: Path, expected_sha256: str) -> None:
