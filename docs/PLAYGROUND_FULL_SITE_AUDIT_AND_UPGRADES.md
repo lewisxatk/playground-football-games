@@ -130,7 +130,8 @@ These are the upgrades I would make based on the current implementation and data
 
 ### 17 — The Quick Quiz
 - Current: 17 daily questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), timed answer windows and player/competition-result banks.
-- Upgrade: retain the 90/10 English/international mix where specified; improve EFL/PL/CL/World Cup/Euros category balance; add fact-level source links and explanations; validate answer options are plausible but unambiguous; add date/duplicate protection, timer pause/visibility handling and review mode. Avoid claiming a player stat is official when it is source-reported.
+- Implemented on the audit branch: every answer and timeout is recorded during a run; the final screen now shows correct/missed totals and a question-by-question review with the selected answer, correct answer, explanation and source.
+- Still outstanding: retain the 90/10 English/international mix where specified; improve EFL/PL/CL/World Cup/Euros category balance; add fact-level source links and explanations to every generated item; validate answer options are plausible but unambiguous; add date/duplicate protection and timer pause/visibility handling. Avoid claiming a player stat is official when it is source-reported.
 
 ### 18 — Off Radar (Undercard)
 - Current: five rounds of four players; choose the player with the fewest recorded league appearances; 1,800-player compact pool.
