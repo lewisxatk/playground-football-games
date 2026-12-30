@@ -20,15 +20,16 @@ A distinctive home for quick-fire football games, challenges and daily competiti
 ```sh
 npm install
 npm run dev
-npm run build
+npm run build        # fast frontend-only production build
+npm run build:full   # regenerate question banks, Football Grid and mobile pools, then build frontend
 ```
 
 ## Deployment
-Cloudflare Workers with Static Assets. Connect this repository to Workers Builds after the first frontend build is verified. Do not deploy over any existing Worker or production site until the target hostname and current game source are confirmed.
+Cloudflare Pages builds this repository with `npm run build` and publishes `dist/`. The frontend build intentionally does not regenerate football datasets. The separate player-shard workflow runs `npm run build:full`, validates the generated data and commits refreshed static pools. Keep production on `main`; test feature branches through Pages preview deployments.
 
 
 ## Development status
 
-The persistent, item-by-item implementation tracker and session handover is in [PROJECT_CHECKLIST.md](./PROJECT_CHECKLIST.md). Update it after every development batch; it is the source of truth for completed and outstanding work.
+The persistent, item-by-item implementation tracker and session handover is in [PROJECT_CHECKLIST.md](./PROJECT_CHECKLIST.md). Update it after every development batch; it is the source of truth for completed and outstanding work. The current recovery, new-game and data architecture programme is tracked in [PLAYGROUND 2.0 Recovery and Data Plan](./docs/PLAYGROUND_2_RECOVERY_AND_DATA_PLAN.md). The coordinated next-stage programme is tracked in [PLAYGROUND 3.0 Roadmap](./docs/PLAYGROUND_3_0_ROADMAP.md).
 
 Data sources, licences and coverage limitations are documented in [DATA_SOURCES.md](./DATA_SOURCES.md). The production site is deployed to Cloudflare Pages at https://playground-football-games.pages.dev.

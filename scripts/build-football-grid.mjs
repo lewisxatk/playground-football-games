@@ -6,7 +6,10 @@ import {buildGridPuzzle,archiveSeedHash,gridGenerationDiagnostics,displayNationL
 const root=path.resolve("public/data/player-shards");
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"manifest.json"),"utf8"));
 const sha256=value=>createHash("sha256").update(value).digest("hex");
-if(manifest.source!=="OpenFootballBase-Data"||manifest.dataLicence!=="CC BY-SA 4.0"||!manifest.sourceRelease||!manifest.sourceAssetSha256) {
+const validLicence = manifest.format==="playground-player-shards-v1"
+  ? manifest.dataLicence==="CC BY-SA 4.0"
+  : manifest.format==="playground-player-shards-v2" && String(manifest.dataLicence??"").startsWith("Mixed: CC BY-SA 4.0");
+if(manifest.source!=="OpenFootballBase-Data"||!validLicence||!manifest.sourceRelease||!manifest.sourceAssetSha256) {
   throw new Error("Player archive manifest is missing its source, release, licence or immutable asset hash.");
 }
 const shards=manifest.shards.map(shard=>{
@@ -83,7 +86,7 @@ for(const difficulty of ["EASY","HARD"]){
     if(counts.some(count=>count<2))sparseBoards++;
     const board={
       id:difficulty.toLowerCase()+"-"+kind.toLowerCase()+"-"+String(boards.length+1).padStart(3,"0"),
-      difficulty,kind,rows:puzzle.rows,columns:puzzle.columns,columnKind:puzzle.columnKind,
+      difficulty,kind,rows:puzzle.rows,columns:puzzle.columns,rowKind:puzzle.rowKind??"club",columnKind:puzzle.columnKind,
       answers:candidateIds,solutionIds,clueSignature,
       minimumCandidates:Math.min(...counts),
       maximumCandidates:Math.max(...counts)
@@ -103,6 +106,43 @@ for(const difficulty of ["EASY","HARD"]){
     minimumCandidates:Math.min(...boards.map(b=>b.minimumCandidates))
   });
  }
+}
+// Add the reverse Nations × Premier League Clubs orientation by transposing
+// verified PREM × NATIONS boards. This preserves the exact same candidate cells
+// and 16 unique assigned players, rather than generating or inventing new answers.
+const nationPremBoards = allBoards.filter(board => board.kind === "PREM_NATION").map((board, index) => {
+  const rows = [...board.columns];
+  const columns = [...board.rows];
+  const answers = Array.from({length:4}, (_, r) => Array.from({length:4}, (_, c) => board.answers[c][r]));
+  const solutionIds = Array.from({length:4}, (_, r) => Array.from({length:4}, (_, c) => board.solutionIds[c * 4 + r])).flat();
+  const clueSignature = "NATION_PREM|" + [...rows].map(value => String(value).toLowerCase()).sort().join(",") + "|" +
+    [...columns].map(value => String(value).toLowerCase()).sort().join(",");
+  return {
+    id: board.difficulty.toLowerCase() + "-nation-prem-" + String(index % targetPerCombination + 1).padStart(3, "0"),
+    difficulty: board.difficulty,
+    kind: "NATION_PREM",
+    rows,
+    columns,
+    rowKind: "nation",
+    columnKind: "club",
+    answers,
+    solutionIds,
+    clueSignature,
+    minimumCandidates: board.minimumCandidates,
+    maximumCandidates: board.maximumCandidates
+  };
+});
+for (const difficulty of ["EASY","HARD"]) {
+  const boards = nationPremBoards.filter(board => board.difficulty === difficulty);
+  if (boards.length !== targetPerCombination) throw new Error("Nations × Premier League catalogue is incomplete: " + difficulty + " has " + boards.length);
+  combinations.push({difficulty,kind:"NATION_PREM",count:boards.length});
+  allBoards.push(...boards);
+  results.push({
+    difficulty,kind:"NATION_PREM",target:targetPerCombination,boards:boards.length,
+    seedsTried:boards.length,failedSeeds:0,duplicateSeeds:0,invalidBoards:0,sparseBoards:0,
+    uniqueClueBoards:new Set(boards.map(board=>board.clueSignature)).size,
+    minimumCandidates:Math.min(...boards.map(board=>board.minimumCandidates))
+  });
 }
 const generatedAt=new Date().toISOString();
 const data={

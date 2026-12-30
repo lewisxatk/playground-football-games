@@ -1,6 +1,6 @@
 # PLAYGROUND — Master Build Checklist & Handover
 
-**Last audited:** 2026-11-28 13:40 UTC  
+**Last audited:** 2026-12-15 — PLAYGROUND 3.0 Phase 3 generated-data, validation and preview acceptance
 **Repository:** https://github.com/lewisxatk/playground-football-games  
 **Production:** https://playground-football-games.pages.dev  
 **Purpose:** This file is the persistent project memory and source of truth for implementation status. Update it at the end of every development batch. Do not mark a task complete merely because a route or visual mock-up exists; the behaviour must be implemented and build-tested.
@@ -14,10 +14,10 @@
 
 ## 0. Current verified baseline
 
-**Latest build-verified commit:** 'bb59a028051c23116ba09bf0500613396cc55ca0'  
-**Latest CI:** [46144352286](https://github.com/lewisxatk/playground-football-games/actions/runs/46144352286) passed (build job successful). The latest CI run verifies compilation/data validation, not a production deployment.  
-**Latest successful production deployment:** '080c98c9-1d0b-4d61-bf4a-6ffe734c6d8a'  
-**Build and deploy:** GitHub Actions run [45995395088](https://github.com/lewisxatk/playground-football-games/actions/runs/45995395088) passed; Cloudflare Pages build and deploy stages both succeeded. Preview: https://080c98c9.playground-football-games.pages.dev.
+**Latest verified code commit:** `54c7be282e90e9002ef602fe962d5716921ea712` — CI run [49669791252](https://github.com/lewisxatk/playground-football-games/actions/runs/49669791252) passed all type, data, mobile-pool, question-bank, Footle, Career File, Football Grid, distribution and published-asset checks.  
+**Latest generated-data commit:** `a63ded89f1e6070238606eaf04f15ec569c0b22d` — player refresh run [49669791380](https://github.com/lewisxatk/playground-football-games/actions/runs/49669791380) passed the full generation build and validators before committing the data-1.47.3 archive and 90/10 mobile pools.  
+**Latest successful feature preview:** https://dfc1778d.playground-football-games.pages.dev — Cloudflare Pages deployment `dfc1778d-4903-4bf7-926d-1f8d7d33eae6`, build and deploy stages passed for generated-data commit `a63ded8`.  
+**Production:** `main` and the canonical production deployment remain unchanged; Phase 3 is preview-only pending owner acceptance.
 
 - [x] Sixteen game routes and a 16-tile home directory exist: Lowball, The Climb, Draft XI, Career File, Footle, Connections, Football Grid, Ladder, The Reveal, Football 501, Link Up, Missing XI, Football Strands, Scout Signal, Tournament Nation and The Quick Quiz.
 - [x] The shared home/menu/navigation shell, unique per-game colour palettes and display-heading fonts, responsive layouts and Motion/CSS/SVG animation system are implemented.
@@ -688,3 +688,186 @@ At the end of every implementation update:
 - [x] Confirm the Cloudflare Pages production deployment completed successfully on commit `9230a601`.
 - [ ] Re-test Career File 2.0 on a 390px mobile viewport: EFL draw, world draw, all four levels, no stuck loader, and no horizontal overflow.
 - [ ] Confirm optional shirt-number, position, shared-squad and honours enrichment completes after the player is displayed.
+
+
+## PLAYGROUND 2.0 — new games, Locker Room and recovery (2026-12-14)
+
+**Feature branch:** `feat/playground-2-expansion-and-locker-room`
+
+- [x] Add Off Radar route: five rounds, four eligible players, unique lowest recorded league-appearance answer, rarity bonus, daily/practice modes.
+- [x] Add Teammate Bridge route: one/two intermediate links, built from overlapping recorded club-years with an explicit year-level evidence caveat, distinct from the existing single-player Link Up mechanic.
+- [x] Add Mystery Player route: progressive archive clues, five guesses, daily/practice modes, missing stats remain unavailable.
+- [x] Add Locker Room 2.0 dashboard: XP/levels, daily objectives, achievements, reward cards, streaks, weekly personal form, game mastery, personal leaderboard and recent daily archive.
+- [x] Add a persistent player-card album: earn a three-card pack for every five daily game completions, with unique cards and archive-based rarity bands.
+- [x] Include player album and opened-pack progress in local save export/import.
+- [x] Add shareable daily matchday challenge links with score/streak context.
+- [x] Cache the shared mobile manifest once and fetch only the selected game's content-addressed pool.
+- [x] Add three content-addressed compact mobile pools: Off Radar (1,800), Mystery Player (1,800) and Teammate Bridge (2,400), with canonical IDs, source IDs, aliases, identity confidence, club IDs and spell fact IDs.
+- [x] Make each new game fetch only its own compact pool, with a legacy shard fallback until the generated pools are published.
+- [x] Add per-game pool checksum, identity uniqueness and candidate-coverage validation to CI.
+- [x] Update the shard refresh workflow to generate and commit the mobile pool and run validators after dataset generation.
+- [x] Keep the existing site-wide design unchanged; new pages reuse current shared styles.
+- [x] Record the verified recovery state, canonical ID plan, mobile delivery architecture and release gates in `docs/PLAYGROUND_2_RECOVERY_AND_DATA_PLAN.md`.
+- [ ] Remove unused imports and pass strict TypeScript build.
+- [ ] Run all CI data-generation, data-validation, Football Grid audit and production build steps.
+- [x] Diagnose the 2026-12-07 shard workflow failure: data validation ran before `question-bank.json` was generated.
+- [x] Correct the shard workflow order so `npm run build` runs before data/Career File/Grid validation.
+- [ ] Re-run the corrected scheduled/manual shard workflow to publish the generated 65,317-player / 66-shard archive.
+- [ ] Verify the new Teammate Bridge route finds valid routes from the compact mobile pool; if coverage is too sparse, build prevalidated bridge packs during the data build.
+- [ ] Measure each per-game pool's compressed bytes and iPhone Safari cold/warm load performance.
+- [ ] After all existing games have compact pools, migrate the 359 MB raw archive from Git/Pages to Cloudflare R2 Standard; retain versioned manifest, CORS, immutable caching and rollback.
+- [ ] Verify the Undercard can generate five unique-answer rounds without treating missing stats as zero.
+- [ ] Verify Mystery Player clue availability and answer matching across ambiguous names.
+- [ ] Confirm Locker Room 2.0 preserves and migrates existing local save exports.
+- [ ] Confirm Cloudflare preview deployment now uses the fast frontend-only build and perform desktop/iPhone Safari acceptance.
+- [ ] Keep global leaderboards, accounts and cross-device sync disabled until a server-side authenticated score store and anti-cheat validation exist.
+- [ ] Do not deploy production until all release gates pass.
+
+**Recovery facts:** main was at `cfb1333` (2026-11-30); Pages production was successfully deployed from that commit. The 2026-12-07 scheduled player-shard workflow failed during its build/validation step; retrieve its full log before changing the generator. PR #2 contains a separate, unmerged CC0 knowledge-database implementation based on an unmerged branch; audit and selectively reuse it, do not merge wholesale.
+
+
+## PLAYGROUND 2.1 — design and motion refresh (2026-12-14)
+
+**Feature branch:** `feat/playground-2-expansion-and-locker-room`
+**Design/motion spec:** `docs/PLAYGROUND_2_1_DESIGN_AND_MOTION.md`
+
+- [x] Add progressive same-origin View Transitions for page navigation, with a graceful entrance fallback.
+- [x] Add subtle page entrances and staggered game-card arrivals.
+- [x] Refine arcade surfaces, card radii, borders, shadows, pill controls and sticky translucent navigation.
+- [x] Add responsive hover/press feedback, icon-card motion, success/reveal feedback and visible keyboard focus.
+- [x] Add Career File 1.0/2.0 page entrances, sticky header and answer/hint feedback motion.
+- [x] Respect `prefers-reduced-motion`; remove persistent pulsing from the Career File live indicator.
+- [x] Preserve both pre-design backup branches and keep production main untouched.
+- [ ] Confirm the latest CI workflow completes successfully (run 49326426245 was still in progress at the last check).
+- [ ] Confirm Cloudflare Pages preview completes for commit `62cc0b2` (deployment `90abf048` was queued at the last check).
+- [ ] Check Chrome and iPhone Safari page transitions and fallback behaviour.
+- [ ] Check iPhone 390px and desktop layouts, sticky navigation/menu, keyboard focus and reduced-motion settings.
+- [ ] Compare the refreshed site against both backup snapshots before release.
+
+**Release note:** this is a feature-branch design update only. It has not changed production `main`; do not merge until the build and manual acceptance checks pass. The 90% Premier League / 10% major-international content requirement remains tracked separately in GitHub issue #9 and must be implemented/audited before release.
+
+
+### 3.7 Footle — progressive clue upgrade (2026-12-14)
+- [x] Accept any five alphabetic letters as a guess; no longer require a surname from the answer pool.
+- [x] Preserve Wordle-style duplicate-letter evaluation, six attempts, keyboard feedback and mobile text entry.
+- [x] Add a free opening football clue based on the selected player's recorded career span or league.
+- [x] Add progressive nationality, position and club/career hints with a visible 75-point-per-hint scoring deduction.
+- [x] Keep target answers sourced from the archive where possible, with the existing curated starter player data as fallback.
+- [~] Implementation committed to the PLAYGROUND 2.0 feature branch; automated CI/build and deployed preview interaction checks are pending.
+- [ ] Verify daily target determinism, hint order/accuracy, scoring, practice resets and iPhone Safari keyboard behaviour before merge.
+
+
+### 3.8 Footle — motion and feedback pass (2026-12-14)
+- [x] Reuse the installed Motion package; add no animation dependency.
+- [x] Add animated clue scanning/reveal and a floating 75-point deduction indicator.
+- [x] Enhance the goal football with a short travelling/spinning entrance and a restrained confetti burst.
+- [x] Add a short miss wobble, keyboard press feedback and focus-visible states.
+- [x] Make Footle tiles responsive square cells on narrow screens.
+- [x] Add reduced-motion overrides and document reusable motion/performance guardrails.
+- [ ] Run TypeScript and production build; inspect any JSX/CSS regressions.
+- [ ] Confirm the new tile stagger/flip timing, clue animation, points indicator and goal celebration in-browser.
+- [ ] Test 390px iPhone Safari, desktop Chrome and reduced-motion mode.
+- [ ] Profile a full game on mobile; confirm no input lag, layout shift or excessive battery/memory use.
+- [ ] Keep this feature on the PLAYGROUND 2.0 feature branch until CI and manual acceptance pass.
+
+
+### 3.9 Footle — Wordle-style keyboard refresh (2026-12-14)
+- [x] Replace the cramped key layout with three inset QWERTY rows.
+- [x] Increase letter-key height and touch area; retain correct/present/absent colour states.
+- [x] Add dedicated ENTER and DELETE keys to the bottom row.
+- [x] Keep text-field and physical keyboard entry available as alternatives.
+- [x] Add touch feedback, accessible action labels, focus states and responsive iPhone sizing.
+- [ ] Typecheck and build the latest keyboard changes.
+- [ ] Test all letter keys, backspace, Enter, duplicate guesses, end-state disabling and iPhone Safari viewport fit.
+
+
+## 2026-12-14 — PLAYGROUND 3.0 Phase 1 integration and stability batch
+
+**Feature branch:** feat/playground-2-expansion-and-locker-room  
+**Latest code commit at the time of this entry:** 8644ab7d6566e7c3e6c1f789186a967cc9e20405  
+**Foundation PR:** #7 — https://github.com/lewisxatk/playground-football-games/pull/7  
+**Footle PR:** #11 — https://github.com/lewisxatk/playground-football-games/pull/11, squash-merged into the feature branch only at ba2f75bab19b52758086a8d1bf0dcb95a02359a5.
+
+### Completed engineering work
+- [x] Corrected data-generation sequence in the feature-branch player-shard workflow: generate mobile pools and question/competition banks before validators; then generate Football Grid data, build the app and audit the outputs.
+- [x] Added a published-output audit after Vite build. It checks the deployable dist/index.html, both manifests, all 66 raw player-shard assets, byte counts and SHA-256 checksums; it also checks the three compact game pools' schema, source release, player count, byte count and SHA-256.
+- [x] Included the published-output audit in build:full and the normal CI workflow.
+- [x] Extended PR CI triggers to include feature-branch targets, preserving checks for dependent feature PRs.
+- [x] Confirmed the current mobile pool contract: 65,465 source players across 66 raw shards; compact pools contain 1,800 Undercard, 1,800 Mystery Player and 2,400 Teammate Bridge records.
+- [x] Corrected Footle 2.0 TypeScript narrowing. Standalone run 49415719982 passed and the separate Footle Pages preview deployed.
+- [x] Integrated Footle 2.0 into the foundation feature branch without merging to main.
+- [x] Hardened Mystery Player's appearance clue against incomplete source totals.
+- [x] Reviewed overlapping PRs #1/#2/#4 and assigned non-compatible/dataset changes to later phase review. PR #2 is mixed-licence data, not a clean CC0-only replacement.
+
+### Combined verification
+- [~] Latest combined CI for commit 8644ab7d6566e7c3e6c1f789186a967cc9e20405: run 49417383346 was still in progress when this entry was written. It includes typecheck, pool generation/validation, question-bank generation, data validation, Career File pool validation, Football Grid build/audit, Vite build and the published-output audit.
+- [~] Latest Cloudflare preview for that commit: https://2071ed06.playground-football-games.pages.dev; deployment was still queued/building when this entry was written.
+- [!] Physical iPhone Safari and desktop interaction testing has not been performed in this development session. In particular, test Off Radar, Teammate Bridge, Mystery Player, five/six-letter Footle, and Locker Room card/packs persistence before production acceptance.
+- [x] Production main and the live production deployment were left unchanged.
+
+### Local-only Locker Room note
+The collection and packs-opened count are persisted in this browser's local storage. That is not account sync or cloud backup. Test refresh persistence and the export/import controls separately; do not describe the profile as a server account.
+
+### Phase 1 handover
+The code integration, branch dependency cleanup, build-order correction and deployable-data integrity checks are implemented. The final gate is the combined CI/Pages result followed by owner-led browser/device acceptance. Keep the production merge blocked until that acceptance is recorded.
+
+
+## 2026-12-14 — Footle board layout and Phase 2 editorial rule
+
+- [x] Fix Footle guess rows to use the answer's actual letter count as the CSS grid column count. Six-letter guesses now remain on one line instead of wrapping the final tile.
+- [x] Reduce and constrain tile sizing so five- and six-letter rows remain compact and centred on mobile.
+- [x] Record the Phase 2 content priority: Premier League past and present as the main focus; popular clubs and players from past and present; a smaller EFL contribution; other major/global football only where recognisable and useful.
+- [x] Require question-bank audits for answer verification, recognisability, duplicates, era balance and fair wording. Avoid padding question counts with obscure or weakly sourced trivia.
+
+
+## 2026-12-15 — PLAYGROUND 3.0 Phase 2 shared football knowledge
+
+- [x] Verify the latest OpenFootballBase-Data release (data-1.47.0, 15 December 2026), its actual table schema, SHA-256 publication and licence boundaries before implementing enrichment.
+- [x] Extend raw player shards with QID-based canonical identities, explicit unresolved name-only identities, QID-only aliases, player source IDs, source revision coverage and separate club IDs on career spells.
+- [x] Add separate senior/youth national caps and goals. Youth teams are excluded from senior totals.
+- [x] Import source-backed national season stats, individual awards/ranks, national tournament winning-squad listings, top-scorer rankings and transfer/loan records. Preserve source fee types and approximate EUR conversion caveats.
+- [x] Preserve missing appearances, goals and assists as null rather than converting unknown values into zero.
+- [x] Generate a distinct canonical club archive with source IDs, aliases, competition history and country/league context. Exclude logo/photo URLs with varying reuse rights.
+- [x] Reuse canonical player and club identities in compact game pools; keep unverified names out of cross-game QID enrichment.
+- [x] Extend Career File 2.0 with accurate award labels, squad-list caveats, top-scorer/transfer hints and separate youth-international information. Keep Career File 1 untouched as the backup.
+- [x] Add player/club data validators, published-asset integrity checks and GitHub Actions generation/validation steps.
+- [x] Update DATA_SOURCES.md with current release, field provenance, licence separation and data-quality caveats.
+- [ ] Run the actual upstream data extraction and publish v2 data manifests and archives.
+- [ ] Pass generated-data validators, full CI, Football Grid audit and Cloudflare Pages preview.
+- [ ] Owner acceptance on iPhone Safari and desktop. Production main and production deployment must remain unchanged until acceptance.
+
+**Important:** All completed code changes above are scoped to the feature branch. Source statistics and honours remain unverified source records; a winning-squad entry is not proof of playing time or a medal, and estimated EUR fees are approximate only.
+
+## 2026-12-15 — PLAYGROUND 3.0 Phase 3 game and content upgrades
+
+- [x] Replace sampled Footle answers with a generated 5/6-letter QID-linked surname answer deck and separate accepted-guess dictionary (builder, validator, runtime loader, retry states and published-asset checks added).
+- [x] Enforce a 90/10 English-football / recognisable major-international answer distribution and fail the Footle build if the minimum 500 verified-answer target cannot be met.
+- [x] Add Nations × Premier League Clubs to the existing Football Grid catalogue by transposing already validated Premier League × Nations boards. Keep sixteen distinct player solutions and audit both row/column axis labels.
+- [x] Expand Connections group categories using source-backed club, nationality, position, latest league, career start decade and career club-count facts.
+- [x] Upgrade Question Bank to version 5 and remove ambiguous or non-unique player identities before calculating answer-participant coverage.
+- [x] Clarify Quick Quiz competition labels and remove duplicate Climb difficulty text.
+- [x] Improve Reveal source clues with award/top-scorer/winning-squad wording and correct the free-clue score; never claim a squad list proves an appearance.
+- [x] Use senior international-cap comparison bands in Scout Signal; null caps remain unavailable.
+- [x] Prevent 501 international-caps mode from falling back to Premier League goals.
+- [x] Preserve Strands' 6×8 connected-letter format, progressive hint flow and drag/pointer control; it is a different ruleset from a 4×4 letter-grid game.
+- [x] Filter ambiguous/duplicate-name identities from archive-driven game samples and version the local cache key.
+- [x] Keep Career File 1 styling and route intact; keep Career File 2.0 separately selectable.
+- [x] Wire Footle generation and validation into build, CI and source refresh.
+- [ ] Pass final generation, all validators, Vite/TypeScript build and Cloudflare preview for the Phase 3 commit.
+- [ ] Manual owner acceptance on iPhone Safari and desktop; compare Career File 1 and 2.0 before selecting a preferred version.
+
+- [x] Add bounded recent-practice history to Footle, Connections, Off Radar, Mystery Player and Teammate Bridge without changing deterministic daily seeds.
+- [x] Add Connections' three-of-four "ONE AWAY" feedback and correct The Reveal's winning-guess score calculation.
+- [x] Make the standard Pages build generate question, competition, Football Grid and Footle assets before Vite, then audit the grid and published assets.
+- [x] Replace the old 75/25 player-answer mix with the issue #9 90/10 English-football / recognisable major-international rule in both Footle and every Quick Quiz tier.
+- [x] Generate the data-1.47.3 archive: 66,376 player records across 67 verified shards, 332 canonical clubs and refreshed mobile pools.
+- [x] Generate and validate Footle: 800 unique QID-backed answers (720 English / 80 major international) and 4,637 accepted guesses.
+- [x] Generate and validate Quick Quiz v5: 800 player questions per tier (720/80), 980 distinct player participants per tier, plus 300 separate competition-result questions per tier (1,200 total).
+- [x] Balance all shared mobile player pools independently: Undercard 1,620/180; Mystery Player 1,620/180; Teammate Bridge 2,160/240 (English/major international). Every pool has unique canonical identities and zero unclassified records.
+- [x] Regenerate Football Grid: 2,080 boards, 260 for each of eight difficulty/orientation combinations; 2,080 unique clue signatures and answer sets, no single-answer cells.
+- [x] Generate `reports/phase3-content-distribution.json`; Footle, all four Quick Quiz tiers, competition-result reporting and Football Grid checks pass with zero audit failures.
+- [x] Pass TypeScript, Vite, player/mobile pool, football knowledge, Career File special pools, Footle, question-bank, Football Grid, distribution and published-asset validators. CI run 49666654818 and player refresh run 49666654815 passed.
+- [x] Deploy the generated-data feature branch to Cloudflare preview: https://65d29e58.playground-football-games.pages.dev.
+- [ ] Manual owner acceptance on iPhone Safari and desktop; compare Career File 1 and 2.0 before selecting a preferred version. Keep production `main` untouched until this is accepted.
+
+**Scope note:** Phase 3 implementation, generated data and automated build/validation gates are complete on the feature branch. Physical iPhone Safari and desktop acceptance remains an owner test; Career File 1 stays the fallback and Career File 2.0 remains separate.

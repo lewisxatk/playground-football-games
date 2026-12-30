@@ -1,0 +1,32 @@
+{
+  "format": "playground-football-knowledge-manifest",
+  "version": 1,
+  "source": "OpenFootballBase-Data",
+  "sourceRelease": "data-1.47.3",
+  "sourceReleaseUrl": "https://github.com/florentfougeres/OpenFootballBase-Data/releases/tag/data-1.47.3",
+  "sourceAssetSha256": "9f46b5aca328f69802c96fddf3d716d12dcdee829e3735b388eafd8c36253f6a",
+  "generatedAt": "2026-12-15T22:47:38Z",
+  "clubCount": 332,
+  "clubsFile": {
+    "path": "clubs.json",
+    "bytes": 900123,
+    "sha256": "d1aa89f29a88793afbb718cdd19d31a890cb5e575830c212ff8a75098b7e7070"
+  },
+  "coverage": {
+    "englishPyramidLevels": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "europeanFirstDivisions": [
+      "ESP",
+      "ITA",
+      "DEU",
+      "FRA"
+    ],
+    "continentalCompetitions": [
+      "UEFA-CL"
+    ]
+  }
+}

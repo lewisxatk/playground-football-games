@@ -7,6 +7,7 @@ player's browser. Output is committed as public/data/career-file-special-pools.j
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import pathlib
 import shutil
@@ -15,6 +16,10 @@ import urllib.parse
 import urllib.request
 
 import duckdb
+
+from build_player_shards import RELEASES_API, request_json, download_verified, extract_release_tables
+
+CACHE = pathlib.Path(".cache/openfootballbase-data.tar.gz")
 
 DATA_SITE = "https://florentfougeres.github.io/OpenFootballBase/"
 MANIFEST_URL = urllib.parse.urljoin(DATA_SITE, "data/manifest.json")
@@ -82,35 +87,30 @@ def in_query(connection, sql_prefix: str, ids: list[str]):
 
 
 def main() -> None:
-    release = {}
-    try:
-        with request(RELEASE_API) as response:
-            release = json.loads(response.read().decode("utf-8"))
-    except Exception as error:
-        print("Release metadata lookup warning:", error)
-
-    with request(MANIFEST_URL) as response:
-        manifest = json.loads(response.read().decode("utf-8"))
+    release = request_json(RELEASES_API)
+    asset = next((item for item in release.get("assets", []) if item.get("name") == "openfootballbase-data.tar.gz"), None)
+    if asset is None:
+        raise RuntimeError("Latest upstream release has no expected data archive.")
+    digest = str(asset.get("digest") or "")
+    if not digest.startswith("sha256:"):
+        raise RuntimeError("Latest upstream release does not publish a SHA-256 checksum.")
+    expected = digest.split(":", 1)[1]
+    if not CACHE.exists() or hashlib.sha256(CACHE.read_bytes()).hexdigest().lower() != expected.lower():
+        download_verified(asset["browser_download_url"], CACHE, expected)
 
     with tempfile.TemporaryDirectory(prefix="playground-career-pools-") as temp:
-        data_dir = pathlib.Path(temp) / "data"
-        table_paths: dict[str, pathlib.Path] = {}
-        for table in TABLES:
-            entry = manifest.get("tables", {}).get(table)
-            if not entry or not entry.get("path"):
-                raise RuntimeError("OpenFootballBase manifest is missing table: " + table)
-            relative = str(entry["path"]).lstrip("/")
-            if relative.startswith("data/"):
-                relative = relative[5:]
-            local = data_dir / table / pathlib.Path(relative).name
-            url = urllib.parse.urljoin(DATA_SITE + "data/", relative)
-            print(f"Downloading {table}: {url}")
-            download(url, local)
-            table_paths[table] = local
-
+        manifest, extracted = extract_release_tables(CACHE, pathlib.Path(temp))
+        player_manifest_path = pathlib.Path("public/data/player-shards/manifest.json")
+        if player_manifest_path.exists():
+            player_manifest = json.loads(player_manifest_path.read_text(encoding="utf-8"))
+            if player_manifest.get("sourceRelease") != release.get("tag_name"):
+                raise RuntimeError("Career File pools and player shards must use the same upstream release.")
         connection = duckdb.connect(database=":memory:")
         connection.execute("SET threads=4")
-        for table, path in table_paths.items():
+        for table in TABLES:
+            path = extracted.get(table)
+            if path is None:
+                raise RuntimeError("Pinned upstream archive is missing table: " + table)
             literal = str(path).replace("'", "''")
             connection.execute(f"CREATE VIEW {table} AS SELECT * FROM read_parquet('{literal}')")
 
@@ -136,13 +136,13 @@ def main() -> None:
           FROM evidence GROUP BY player_qid
         ), career_totals AS (
           SELECT player_qid, any_value(player) AS name,
-            SUM(coalesce(apps,0)) AS appearances,
-            SUM(coalesce(goals,0)) AS goals,
+            SUM(apps) AS appearances,
+            SUM(goals) AS goals,
             COUNT(DISTINCT club_name) AS clubs
           FROM career
           WHERE coalesce(trim(player_qid),'')<>''
           GROUP BY player_qid
-          HAVING SUM(coalesce(apps,0))>=20
+          HAVING SUM(apps)>=20
             AND length(trim(any_value(player)))>1
             AND lower(trim(any_value(player))) NOT IN ('unknown','unknown player','unnamed','unnamed player','n/a','tbd')
         ), categorized AS (
@@ -200,10 +200,13 @@ def main() -> None:
         internationals = in_query(
             connection,
             "SELECT player_qid,"
-            "SUM(caps) FILTER (WHERE NOT regexp_matches(coalesce(team_name,''),'(?i)\\\\bU[- ]?(1[789]|2[0-3])\\\\b')) AS caps,"
-            "SUM(goals) FILTER (WHERE NOT regexp_matches(coalesce(team_name,''),'(?i)\\\\bU[- ]?(1[789]|2[0-3])\\\\b')) AS international_goals,"
-            "arg_max(team_name,caps) FILTER (WHERE NOT regexp_matches(coalesce(team_name,''),'(?i)\\\\bU[- ]?(1[789]|2[0-3])\\\\b')) AS senior_team,"
-            "list(team_name) FILTER (WHERE NOT regexp_matches(coalesce(team_name,''),'(?i)\\\\bU[- ]?(1[789]|2[0-3])\\\\b')) AS teams "
+            "SUM(caps) FILTER (WHERE coalesce(trim(team_name),'')<>'' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS caps,"
+            "SUM(caps) FILTER (WHERE regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS youth_caps,"
+            "SUM(goals) FILTER (WHERE coalesce(trim(team_name),'')<>'' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS international_goals,"
+            "SUM(goals) FILTER (WHERE regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS youth_international_goals,"
+            "arg_max(team_name,caps) FILTER (WHERE coalesce(trim(team_name),'')<>'' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS senior_team,"
+            "list(team_name) FILTER (WHERE coalesce(trim(team_name),'')<>'' AND NOT regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS teams,"
+            "list(team_name) FILTER (WHERE regexp_matches(coalesce(team_name,''),'(?i)(^|[^a-z0-9])(u[- ]?(1[0-9]|2[0-3])|under[- ]?(1[0-9]|2[0-3]))([^0-9]|$)')) AS youth_teams "
             "FROM national WHERE player_qid IN ({marks}) GROUP BY player_qid",
             ids,
         )
@@ -285,8 +288,8 @@ def main() -> None:
                 "clubs": clubs,
                 "spells": spells,
                 "currentClub": safe_text(current.get("club_name")),
-                "appearances": safe_int(candidate.get("appearances")) or 0,
-                "goals": safe_int(candidate.get("goals")) or 0,
+                "appearances": safe_int(candidate.get("appearances")),
+                "goals": safe_int(candidate.get("goals")),
                 "leagueAppearanceRows": 0,
                 "leagueGoalRows": 0,
                 "leagueAppearances": 0,
@@ -299,6 +302,9 @@ def main() -> None:
                 "lastYear": max(last_years) if last_years else None,
                 "caps": safe_int(international.get("caps")),
                 "internationalGoals": safe_int(international.get("international_goals")),
+                "youthCaps": safe_int(international.get("youth_caps")),
+                "youthInternationalGoals": safe_int(international.get("youth_international_goals")),
+                "youthNationalTeams": [safe_text(team) for team in (international.get("youth_teams") or []) if safe_text(team)],
                 "nationalRows": len(teams),
                 "nationalTeams": teams,
                 "birthDate": safe_text(birth.get("birth_date")),
@@ -322,8 +328,9 @@ def main() -> None:
             "meta": {
                 "source": "OpenFootballBase-Data",
                 "sourceUrl": "https://github.com/florentfougeres/OpenFootballBase-Data",
-                "sourceRelease": release.get("tag_name") or manifest.get("version") or manifest.get("meta", {}).get("version", ""),
-                "sourceDate": release.get("published_at") or manifest.get("meta", {}).get("sourceDate", ""),
+                "sourceRelease": release.get("tag_name"),
+                "sourceAssetSha256": expected,
+                "sourceDate": release.get("published_at") or release.get("created_at", ""),
                 "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "license": "CC BY-SA 4.0",
                 "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",

@@ -1,0 +1,70 @@
+{
+  "format": "playground-football-grid-catalogue-v1",
+  "source": "OpenFootballBase-Data",
+  "sourceRelease": "data-1.47.3",
+  "sourceReleaseUrl": "https://github.com/florentfougeres/OpenFootballBase-Data/releases/tag/data-1.47.3",
+  "sourceAssetSha256": "9f46b5aca328f69802c96fddf3d716d12dcdee829e3735b388eafd8c36253f6a",
+  "dataLicence": "CC BY-SA 4.0 (Wikipedia-derived text); Wikidata-derived fields are CC0",
+  "archivePlayerCount": 66376,
+  "candidateDirectoryCount": 66376,
+  "boardCount": 2080,
+  "targetPerCombination": 260,
+  "combinations": [
+    {
+      "difficulty": "EASY",
+      "kind": "PREM_PREM",
+      "count": 260
+    },
+    {
+      "difficulty": "EASY",
+      "kind": "PREM_EUROPE",
+      "count": 260
+    },
+    {
+      "difficulty": "EASY",
+      "kind": "PREM_NATION",
+      "count": 260
+    },
+    {
+      "difficulty": "HARD",
+      "kind": "PREM_PREM",
+      "count": 260
+    },
+    {
+      "difficulty": "HARD",
+      "kind": "PREM_EUROPE",
+      "count": 260
+    },
+    {
+      "difficulty": "HARD",
+      "kind": "PREM_NATION",
+      "count": 260
+    },
+    {
+      "difficulty": "EASY",
+      "kind": "NATION_PREM",
+      "count": 260
+    },
+    {
+      "difficulty": "HARD",
+      "kind": "NATION_PREM",
+      "count": 260
+    }
+  ],
+  "indexFile": "catalog-v1-20952ad892d8.json",
+  "indexSha256": "20952ad892d8ac97a6035385fe7eee68ce0857cc3947102df7bab320db09ada1",
+  "indexBytes": 12096791,
+  "generationPoolPlayers": 62932,
+  "ambiguousNamesExcluded": 3444,
+  "generatedAt": "2026-12-15T23:11:18.911Z",
+  "warnings": [
+    "Career infobox appearances/goals and national caps are unverified source values.",
+    "Career statistics by club/season/competition are only available for a subset of players and are also unverified.",
+    "Missing statistics remain null and must not be treated as verified zeroes.",
+    "Transfer records are incomplete; fee kinds, amounts and dates are retained only when the source publishes them. EUR conversions are approximate order-of-magnitude estimates.",
+    "Nationality and position come from the latest available squad record and may be blank.",
+    "Latest club league/country metadata describes the upstream club record, not necessarily the player's historical season.",
+    "Some unidentified players have name-based keys and cannot always be distinguished from namesakes.",
+    "Wikipedia-derived records are CC BY-SA 4.0; Wikidata-derived fields are CC0. Career spells retain page and revision provenance where available."
+  ]
+}

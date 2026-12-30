@@ -1,10 +1,22 @@
-name: Generate compact player shards
+name: Generate compact player shards and mobile game pool
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "scripts/build_player_shards.py"
+      - "scripts/build-question-bank.mjs"
+      - "scripts/build-footle-dictionary.mjs"
+      - "scripts/validate-footle-dictionary.mjs"
+      - "scripts/build-football-grid.mjs"
+      - "scripts/build-competition-question-bank.mjs"
+      - "scripts/build_club_archive.py"
+      - "scripts/build-career-file-special-pools.py"
+      - "scripts/validate-football-knowledge.mjs"
+      - "scripts/build_mobile_game_pool.py"
+      - "scripts/validate-mobile-game-pool.mjs"
+      - "scripts/refresh-player-data.trigger"
+      - "scripts/audit-content-distribution.mjs"
       - ".github/workflows/generate-player-shards.yml"
   schedule:
     - cron: "17 4 * * 1"
@@ -22,10 +34,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Check out main
+      - name: Check out selected branch
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 1
 
       - name: Set up Python
@@ -37,17 +49,30 @@ jobs:
         run: python -m pip install --disable-pip-version-check duckdb==1.4.3
 
       - name: Build and validate compact player shards
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python scripts/build_player_shards.py --output public/data/player-shards --shard-size 1000
+          python scripts/build_club_archive.py
+          python scripts/build-career-file-special-pools.py
           npm install
+          # Build every generated dataset before running validators that consume it.
+          # validate:data expects question-bank.json, which is produced by build:questions.
+          npm run build:full
           npm run validate:data
-          npm run build
+          npm run validate:footle
+          npm run validate:career-file-pools
+          npm run validate:mobile-game-pool
+          npm run validate:football-knowledge
+          npm run audit:football-grid
+          npm run audit:content-distribution
 
       - name: Commit updated shard set
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/player-shards
+          git add public/data/player-shards public/data/game-pools public/data/football-knowledge public/data/career-file-special-pools.json public/data/football-grid reports/football-grid-board-audit.json reports/phase3-content-distribution.json
+          git add -f public/data/question-bank.json public/data/footle-dictionary.json
           if git diff --cached --quiet; then
             echo "The latest upstream release produces no player shard changes."
           else
@@ -55,7 +80,7 @@ jobs:
             # Another source/code commit may land while the multi-minute archive
             # export runs. Rebase this generated-data commit rather than losing
             # the completed shards to a non-fast-forward push.
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi

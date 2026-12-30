@@ -1,12 +1,12 @@
 # PLAYGROUND data sources, attribution and coverage
 
-Last reviewed: 27 November 2026.
+Last reviewed: 15 December 2026.
 
 ## Player, club and career archive
 
-PLAYGROUND reads a sample from [OpenFootballBase-Data](https://github.com/florentfougeres/OpenFootballBase-Data) via its published Parquet files and manifest. The upstream project describes its source material as Wikipedia and Wikidata, with career and caps figures transcribed from player infoboxes and marked unverified.
+PLAYGROUND generates its shared player shards and canonical club archive from the latest checksum-verified [OpenFootballBase-Data](https://github.com/florentfougeres/OpenFootballBase-Data) release. The current generated build uses `data-1.47.0` (published 15 December 2026 at 08:36 UTC; archive SHA-256 `9f51fcefca4889be5676d3ce3b251b1b6db2c08d45ce146a6d3704c995c919c2`). The latest release is selected at refresh time and its tag/checksum are recorded in the generated manifests. The first verified club export from this release contains 332 clubs across the declared English and selected European/UEFA scope. The manifests record exact counts, output checksums, table coverage and field provenance; use those generated manifests rather than copying upstream README figures from older releases.
 
-The upstream project reports, as of 14 November 2026, approximately 85,099 players, 479,110 career rows, 44,970 club records and 152 competitions. These figures describe the upstream project, not the PLAYGROUND client-side sample. PLAYGROUND currently draws a shared sample of up to 1,600 player records for several games. The sample, its available fields and the quality of its underlying records vary.
+The player archive is split into compact 1,000-record static shards. Player-game pools are smaller derived selections and retain their own counts and checksums. Exact Wikidata QIDs are the canonical identity where available. Records without a QID keep an explicitly provisional name-based key; the system does not merge different people by name. Additional language/article aliases and enrichment are attached only through exact QID joins. The separate club archive stores canonical club IDs, source IDs, aliases and dated competition history for the English pyramid (levels 1–4), selected major European first divisions and UEFA Champions League participation.
 
 - Wikipedia text-derived data: CC BY-SA 4.0. Attribution to Wikipedia contributors and links/revision provenance should be retained wherever the upstream records provide it.
 - Wikidata data: CC0.
@@ -44,18 +44,22 @@ That repository-level licence is not a blanket clearance of every underlying clu
 The game visuals and motion effects are implemented in CSS/SVG and Motion for React. No third-party video or stock motion clips are bundled into the games. The `motion` dependency is the code package; its code licence does not change the rights in club crests or football data.
 
 
-## Career File future hint enrichment: caps and honours
+## Shared player and club knowledge: caps, honours, transfers and history
 
-The current Quiz FC Premier League history endpoint provides the player identity, position, nationality, birth date and Premier League club-season statistics used by Career File. It does not currently provide broad international-cap totals or a player-honours field, so those hints are hidden when the current player record has no supported value.
+The shared player records now carry QID-linked aliases, season-based national-team statistics, individual award entries, national tournament winning-squad listings, league top-scorer records and transfer history. The same player identity and source release are carried into compact game pools. The Career File 2.0 live enrichment endpoint can load optional upstream tables without breaking older manifests.
 
-A candidate enrichment source has been researched: [OpenFootballBase-Data](https://github.com/florentfougeres/OpenFootballBase-Data) and its [data model](https://github.com/florentfougeres/OpenFootballBase-Data/blob/main/docs/en/data-model.md). The published release describes:
-- `national`: national-team caps and goals copied from player infoboxes. The source explicitly marks these values unverified and includes youth teams.
-- `stat_national`: national-team appearances by team/year, also copied from Wikipedia career-stat tables and unverified.
-- `national_title`: players listed in winning national-team tournament squads. The source explicitly warns that a listed player may not have played.
-- `award`: Ballon d'Or rankings since 2000, not a general list of every player honour.
-- `winner`: competition-season winners, keyed to club/competition/season rather than proof that a specific player earned a medal.
+- `national`: senior and youth national-team caps/goals are split using the team label (U10–U23 and Under-age variants are youth). Senior caps never include youth-team totals. These records are infobox-derived and unverified.
+- `stat_national`: team/year/competition-group appearances and goals. This is a separate career-stat source, also unverified; it is not silently added to the `national` roll-up.
+- `national_title`: a player listed in the winning national-team squad. The source warns the player may not have played; PLAYGROUND labels this as a squad listing, not proof of an appearance or medal.
+- `award`: individual award records. The table includes Ballon d'Or editions since 1956, other award rankings/winners and teams-of-the-year. The UI does not label every row as a win; the displayed rank is described as the source order/rank because team-of-the-year rows use positional order.
+- `top_scorer`: season/competition rankings from the published top-scorers table, including ties and goals. These are source records, not independently audited.
+- `winner`: competition-season winners at club level. Career File only turns a club honour into a player clue where the player is also present in the same club's winning-season squad. Even then, an appearance or individual medal is not claimed.
+- `transfer`: sourced transfers and loans. A move with `fee_kind=undisclosed` is identified as undisclosed; `free`, `loan` and `swap` remain distinct; a missing fee stays “not stated”. `fee_eur` is an approximate annual-conversion estimate for order-of-magnitude context, never an exact fee. Dates and fees remain blank where the source does not provide them.
+- `entity_wiki`: English/French article-title aliases are joined only by the player's QID. Name-only records are not cross-joined to award, squad or transfer data.
 
-The dataset is derived from Wikipedia (CC BY-SA 4.0, with attribution to the source pages/revisions) and Wikidata (CC0). Before wiring any of these fields into a paid hint, match players by canonical Wikidata QID, keep senior and youth caps separate, preserve the unverified-source warning, and label squad-list honours as "listed in winning squad" rather than claiming the player personally appeared or won an individual medal. This enrichment is researched but not yet imported into Career File.
+The club archive is keyed by club QID where available, preserves aliases and season/competition membership, and stores competition winners as club-level honours only. Those club honours are not copied into a player record unless a player is independently listed in the matching winning-season squad. The archive deliberately excludes logo/photo URLs because the source's individual image rights vary. It covers English league levels 1–4, the selected major European first divisions and UEFA Champions League participation.
+
+The dataset is derived from Wikipedia (CC BY-SA 4.0, with source-page/revision provenance where present) and Wikidata (CC0). OpenFootballBase-Data's MIT code licence does not relicense its data. Career totals, caps, season stats, awards and transfer-list entries remain source-reported, not independently audited; null is not zero.
 
 
 ## Career File weighted player pools (2026-11-28)
@@ -96,7 +100,7 @@ Quick Quiz is a conventional football-knowledge quiz and is intentionally separa
 
 The current player archive is OpenFootballBase-Data release data-1.26.0. Its manifest reports 60,711 player records across 61 shards. The generator uses Wikipedia-derived (CC BY-SA 4.0) and Wikidata-derived (CC0) fields and carries the upstream warnings: career infobox totals and national caps are unverified, season statistics are partial, and missing values are not zero. This source is useful for player identity, nationality, latest squad metadata and selected career statistics; it is not a complete historical football encyclopedia.
 
-Quick Quiz 2.0's player-bank build targets 800 questions in each tier, with 600 English-region and 200 international-region questions. Each tier must contain at least 500 distinct player IDs; the new builder selects at most one question per player per tier. Runtime validation checks tier counts, distinct players, category coverage, unique question IDs, five distinct options and answer inclusion. The build must fail on a shortfall rather than publish a falsely labelled bank.
+Quick Quiz 2.0's player-bank build targets 800 questions in each tier, with 720 English-football and 80 recognisable major-international player questions (90/10). Each tier must contain at least 500 distinct player IDs; the new builder selects at most one question per player per tier. Runtime validation checks tier counts, distinct players, category coverage, unique question IDs, five distinct options and answer inclusion. The build must fail on a shortfall rather than publish a falsely labelled bank.
 
 ### External datasets researched for the next content expansion
 
@@ -115,14 +119,16 @@ The openfootball sources primarily provide match fixtures/results and competitio
 
 ### Quick Quiz 2.0 gameplay
 
-Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, 75% English football / 25% international and no repeated player or match participant in a run. It includes one Odd One Out question at each difficulty. Practice: 15 mixed-format questions from the selected tier. The typewriter reveal takes approximately 3.5 seconds; the answer clock starts after reveal (Easy 10s, Medium 15s, Hard 25s, Extreme 30s). Base scores are 100 / 150 / 200 / 300, with a modest speed bonus. Lowball remains a separate game.
+Daily: 17 questions (5 Easy, 5 Medium, 5 Hard, 2 Extreme), fixed by UTC day, with a 90/10 English-football / major-international mix in the player-derived pool. Competition-result questions are audited separately. No repeated player or match participant in a run. It includes one Odd One Out question at each difficulty. Practice: 15 mixed-format questions from the selected tier. The typewriter reveal takes approximately 3.5 seconds; the answer clock starts after reveal (Easy 10s, Medium 15s, Hard 25s, Extreme 30s). Base scores are 100 / 150 / 200 / 300, with a modest speed bonus. Lowball remains a separate game.
 
 
 ## Quick Quiz 2.0 — mixed-format player question bank (2026-11-30)
 
-The v4 Quick Quiz bank retains the 60,711-player OpenFootballBase-Data release with 800 player-derived questions per tier, plus 300 pinned competition-result questions per tier (1,100 total per tier). Each tier contains 740 conventional multiple-choice questions and 60 Odd One Out questions. The Odd One Out sets use four distinct player records and compare the archive's recorded position or nationality; all four player IDs are retained as participants so round selection can avoid reusing any player within a round. Each tier reserves 980 distinct player participants across its 800 questions. The daily round deliberately includes one Odd One Out question at each difficulty, while practice mixes both formats.
+The v5 Quick Quiz bank is generated from the current checksum-pinned OpenFootballBase-Data player shards. It targets 800 player-derived questions in each tier (720 English-football and 80 recognisable major-international), plus 300 separately sourced CC0 competition-result questions per tier. Each tier keeps 740 conventional multiple-choice questions and 60 Odd One Out questions, with at least 980 distinct player participants across the tier's 800 player questions. The daily run includes one Odd One Out question at each difficulty; practice mixes the selected tier.
 
-The Odd One Out comparison is only as reliable as the source's latest squad-record nationality and position fields. It is a database-trait puzzle, not a claim about a player's preferred or historical role. The standard questions still use archive-derived career and squad fields, with the unverified-stat and incomplete-coverage caveats above.
+The v5 generator first counts normalized player names across the full source archive, then excludes name-only identities, explicit identity collisions and duplicate normalized names before selecting answers. It preserves all source IDs/participant IDs for repeat protection. It does not choose an arbitrary player where a surname or player name maps to more than one source record.
+
+Odd One Out compares the source archive's recorded position or nationality. It is a database-trait puzzle, not proof of a player's preferred or historical role. Career totals, caps and season statistics are source-reported, often partial and not independently audited; missing values remain unknown, not zero.
 
 ### Imported competition-results bank
 
@@ -137,3 +143,17 @@ Pinned sources:
 The compiled static pool is stored in `public/data/competition-quiz-bank.json`; the build step checks source metadata, unique match IDs, answer inclusion, five distinct options, 75/25 regional balance, competition-type counts and source notes before merging it into the runtime question bank. The build does not depend on live upstream requests, so a temporary source outage cannot break a deployment.
 
 These sources substantiate match fixtures/results, not a comprehensive player transfer history, club honours/medal eligibility, manager career archive, or individual player award record. Those categories remain excluded until fact-level sources and their reuse terms are verified; match results must not be used to infer them.
+
+### Footle surname dictionary — Phase 3 (15 December 2026)
+
+Footle's answer words are now built as a versioned static asset from the exact source-pinned player-shard release, rather than from the limited random player sample loaded into a mobile game. The builder checks the raw shard SHA-256 values and source release before reading any records.
+
+- Answer words are normalized five- or six-letter football surnames, each linked to one selected Wikidata QID record; one answer word is stored once even where multiple players share a surname.
+- The answer deck targets at least 500 entries, with a 90% English-football and 10% recognisable major-international club-career mix. The build stops with an explicit failure if the source release cannot meet that target; it does not invent answers or silently substitute a tiny starter list.
+- The accepted-guess dictionary is separate from the answer deck. It contains source-linked 5/6-letter surnames and aliases, so a valid guess need not be a daily target.
+- The runtime loads the daily/practice deck from /data/footle-dictionary.json; source release and archive checksum must match the published player-shard manifest.
+- Player career clues are descriptive source records; they are not claims of independently audited official statistics. Multiple players may share a surname, so the clue trail supplies the disambiguation.
+
+### Football Grid reverse orientation — Phase 3
+
+Nations × Premier League Clubs is compiled by transposing the verified Premier League × Nations board intersections. Each reverse board keeps the same candidate players and the same sixteen distinct assigned answer identities; only the row/column axis direction changes. Both axis types are represented explicitly in the catalogue and UI. The audit requires eight combinations (four orientations across Easy and Hard), sixteen non-empty cells, at least two candidates per cell, unique assigned identities and unique clue signatures.

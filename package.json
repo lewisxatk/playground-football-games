@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "predev": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid",
-    "build": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && tsc -b && vite build",
+    "predev": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:footle",
+    "build": "npm run build:pages",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b",
     "validate:data": "node scripts/validate-data.mjs",
@@ -14,7 +14,18 @@
     "build:football-grid": "node scripts/build-football-grid.mjs",
     "audit:football-grid": "node scripts/audit-football-grid.mjs",
     "validate:career-file-pools": "node scripts/validate-career-file-special-pools.mjs",
-    "build:competition-questions": "node scripts/build-competition-question-bank.mjs"
+    "build:competition-questions": "node scripts/build-competition-question-bank.mjs",
+    "build:mobile-game-pool": "python3 scripts/build_mobile_game_pool.py",
+    "validate:mobile-game-pool": "node scripts/validate-mobile-game-pool.mjs",
+    "build:full": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:mobile-game-pool && npm run build:footle && npm run validate:footle && tsc -b && vite build && npm run validate:published-assets",
+    "validate:published-assets": "node scripts/validate-published-assets.mjs",
+    "build:clubs": "python3 scripts/build_club_archive.py",
+    "validate:football-knowledge": "node scripts/validate-football-knowledge.mjs",
+    "build:career-file-pools": "python3 scripts/build-career-file-special-pools.py",
+    "build:footle": "node scripts/build-footle-dictionary.mjs",
+    "validate:footle": "node scripts/validate-footle-dictionary.mjs",
+    "build:pages": "npm run build:questions && npm run build:competition-questions && npm run build:football-grid && npm run build:footle && npm run validate:footle && tsc -b && vite build && npm run audit:football-grid && npm run validate:published-assets && npm run audit:content-distribution",
+    "audit:content-distribution": "node scripts/audit-content-distribution.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",
@@ -28,5 +39,8 @@
     "typescript": "~5.8.3",
     "vite": "^6.4.3",
     "@vitejs/plugin-react": "^4.7.0"
+  },
+  "overrides": {
+    "@babel/helpers": "7.29.15"
   }
 }
