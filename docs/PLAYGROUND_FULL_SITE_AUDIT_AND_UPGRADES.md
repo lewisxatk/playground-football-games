@@ -72,7 +72,8 @@ These are the upgrades I would make based on the current implementation and data
 
 ### 04 — Career File (v1)
 - Current: Premier League career mystery with a separate v1 component and a recent-player history.
-- Upgrade: preserve its familiar layout as the dependable classic; improve candidate sampling and no-repeat guarantees; display season, apps and goals only when sourced; show unavailable stats as unavailable; keep hints affordable and clearly priced; add source-backed honours and nationality/position clues without changing the established game feel.
+- Confirmed bug fixed on the audit branch: awarding the daily score changed the `dailyDone` prop, which changed the player-loader callback identity and reran the initial-load effect. That could wipe the just-won result and silently draw a new file. The daily flag now updates through a ref, so the round loader remains stable.
+- Still outstanding: preserve its familiar layout as the dependable classic; improve candidate sampling and no-repeat guarantees; display season, apps and goals only when sourced; show unavailable stats as unavailable; keep hints affordable and clearly priced; add source-backed honours and nationality/position clues without changing the established game feel.
 
 ### 05 — Career File 2.0
 - Current: separate global player archive, season timeline, extra clues for honours, shirt number, shared squad, transfers and international record.
