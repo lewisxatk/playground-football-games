@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { verifiedJsonBytes } from "../src/useArchivePlayers.ts";
+import { verifiedJsonBytes } from "../src/verifiedJson.ts";
 
 const json = JSON.stringify({ format: "test", players: [{ id: "Q1", name: "Test Player" }] });
 const bytes = new TextEncoder().encode(json);
