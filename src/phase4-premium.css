@@ -197,3 +197,69 @@ button,a{-webkit-tap-highlight-color:transparent}
   html{scroll-behavior:auto}
   *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+
+/* Distinct game signatures: shared layout, different editorial treatments. */
+.arc-footle{--game-accent:#a8c878;--game-accent-ink:#25331f}
+.arc-footle .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-footle .arc-page-heading h1{letter-spacing:-.09em}
+.arc-footle .arc-card{background:#f7f5ed}
+.arc-footle .footle-cell{border-radius:5px;box-shadow:0 2px 0 rgba(23,27,23,.12)}
+.arc-footle .footle-keyboard button{transition:transform .12s var(--pg-ease),background .16s ease,border-color .16s ease}
+.arc-football-grid{--game-accent:#7f9cc7}
+.arc-football-grid .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-football-grid .arc-card{background:linear-gradient(145deg,#f7f5ed,#ebe8dc)}
+.arc-football-grid .arc-page-heading h1{letter-spacing:-.065em}
+.arc-mystery-player{--game-accent:#e58b69}
+.arc-mystery-player .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-mystery-player .arc-card{background:linear-gradient(145deg,#f8f1e8,#eee5d8)}
+.arc-mystery-player .arc-file-no{transform:rotate(2deg)}
+.arc-career-file{--game-accent:#b98ca7}
+.arc-career-file .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-career-file .arc-card{background:#f7f4ee}
+.arc-career-file .arc-file-no{border:1px solid rgba(23,27,23,.25);padding:10px 14px}
+.arc-timed-quiz{--game-accent:#e78b50}
+.arc-timed-quiz .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-timed-quiz .arc-card{background:linear-gradient(145deg,#f8f1e8,#eee8dc)}
+.arc-timed-quiz .arc-mode-switch button.active{background:var(--game-accent);color:#211d18}
+.arc-strands{--game-accent:#b49acb}
+.arc-strands .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-strands .arc-card{background:linear-gradient(145deg,#f8f5ed,#eee9f2)}
+.arc-connections{--game-accent:#b49acb}
+.arc-connections .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-connections .arc-card{background:#f7f5ed}
+.arc-the-reveal{--game-accent:#e58b69}
+.arc-the-reveal .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-the-reveal .arc-card{background:linear-gradient(145deg,#f8f1e8,#eee5d8)}
+.arc-scout-signal{--game-accent:#8ba9bf}
+.arc-scout-signal .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-scout-signal .arc-card{background:linear-gradient(145deg,#f3f5f2,#e7eceb)}
+.arc-the-undercard{--game-accent:#9a91bd}
+.arc-the-undercard .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-the-undercard .arc-card{background:#f4f1f5}
+.arc-teammate-bridge{--game-accent:#83a8c4}
+.arc-teammate-bridge .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-teammate-bridge .arc-card{background:#f0f4f4}
+.arc-lowball{--game-accent:#a8c878}
+.arc-lowball .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-the-climb{--game-accent:#e58b69}
+.arc-the-climb .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-draft-xi{--game-accent:#83a8c4}
+.arc-draft-xi .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-link-up{--game-accent:#b49acb}
+.arc-link-up .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-missing-xi{--game-accent:#83a8c4}
+.arc-missing-xi .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-tournament-nation{--game-accent:#83a8c4}
+.arc-tournament-nation .arc-page-heading{border-left:5px solid var(--game-accent);padding-left:18px}
+.arc-page-heading{transition:border-color .2s ease}
+.arc-page-heading .arc-eyebrow span{background:var(--game-accent,var(--pg-pitch))}
+.arc-mode-switch{border-color:rgba(23,27,23,.18)}
+.arc-mode-switch button.active{box-shadow:inset 0 -3px 0 var(--game-accent,var(--pg-pitch))}
+.arc-card button:not(:disabled),.arc-card a{touch-action:manipulation}
+.arc-card button:not(:disabled):active{transform:translateY(1px)}
+@media(max-width:680px){
+  .arc-page-heading{padding-left:12px!important}
+  .arc-page-heading h1{font-size:clamp(43px,12vw,72px)}
+  .arc-card{border-radius:8px}
+}
