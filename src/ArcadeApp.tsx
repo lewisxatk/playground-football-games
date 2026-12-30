@@ -182,7 +182,7 @@ function Menu({account}:{account:Account}){
     <button className={"arc-menu-button"+(open?" is-open":"")} onClick={()=>setOpen(v=>!v)} aria-expanded={open} aria-controls="arc-game-menu" aria-label={open?"Close games menu":"Open games menu"}><span>GAMES</span><b>{open?"×":"+"}</b></button>
     <AnimatePresence>{open&&<motion.nav id="arc-game-menu" className="arc-menu arc-menu-mega" initial={{opacity:0,y:-10}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} aria-label="Game navigation">
       <div className="arc-menu-top"><div><small>THE PLAYGROUND / GAME DIRECTORY</small><strong>Choose your next game.</strong></div><button onClick={()=>setOpen(false)} aria-label="Close games menu">CLOSE ×</button></div>
-      <label className="arc-menu-search"><span>⌕</span><input type="search" value={query} onChange={setQuery} placeholder="Search games, formats or categories…" aria-label="Search games"/></label>
+      <label className="arc-menu-search"><span>⌕</span><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search games, formats or categories…" aria-label="Search games"/></label>
       <div className="arc-menu-groups">
         {NAV_GROUPS.map(group=>{const games=GAME_LINKS.filter(game=>(group.ids as readonly string[]).includes(game.id)&&matches(game));return games.length?<section className="arc-menu-group" key={group.title}><div className="arc-menu-group-head"><b>{group.title}</b><span>{group.note}</span></div>{games.map(game=><a key={game.id} href={"/"+game.id} onClick={()=>setOpen(false)}><span>{String(GAME_LINKS.findIndex(g=>g.id===game.id)+1).padStart(2,"0")}</span><b>{game.title}</b><small>{game.tag}</small><i>↗</i></a>)}</section>:null;})}
         {visibleCount===0&&<p className="arc-menu-empty">No games match that search. Try a title or game type.</p>}
@@ -247,7 +247,7 @@ function HomePage({account}:{account:Account}){
             <a className="arc-button" href="/footle">PLAY TODAY'S DAILY <b>↗</b></a>
             <a className="arc-text-link" href="#all-games">BROWSE ALL GAMES <span>↓</span></a>
           </div>
-          <div className="arc-home-proof"><span><b>19</b> WAYS TO PLAY</span><span><b>01</b> NEW DAILY SET</span><span><b>∞</b> PRACTICE MODE</span></div>
+          <div className="arc-home-proof"><span><b>{GAME_LINKS.length}</b> WAYS TO PLAY</span><span><b>01</b> NEW DAILY SET</span><span><b>∞</b> PRACTICE MODE</span></div>
         </div>
         <a className="arc-home-feature" href="/footle" aria-label="Play today's Footle">
           <div className="arc-home-feature-top"><span>PLAYGROUND / DAILY CHALLENGE</span><span>01 — WORD GAME</span></div>
