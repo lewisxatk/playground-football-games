@@ -100,7 +100,7 @@ async function getStaticIndex():Promise<StaticPlayerIndex|null>{
         if(index.source!=="OpenFootballBase-Data"||!index.sourceRelease||!index.sourceAssetSha256||
           !Array.isArray(index.shards)||index.shards.length<32||
           !Number.isFinite(index.playerCount)||index.shardCount!==index.shards.length||
-          index.shards.some(shard=>!/^players-\\d{3}\\.json$/.test(shard.file)||!Number.isInteger(shard.count)||shard.count<0||
+          index.shards.some(shard=>!/^players-\d{3}\.json$/.test(shard.file)||!Number.isInteger(shard.count)||shard.count<0||
             !Number.isInteger(shard.bytes)||shard.bytes<1||!/^[a-f0-9]{64}$/.test(shard.sha256))||
           index.shards.reduce((sum,shard)=>sum+shard.count,0)!==index.playerCount)return null;
         return index;
