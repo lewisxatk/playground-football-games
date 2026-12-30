@@ -903,3 +903,125 @@
  .arc-home-ice .arc-game-index-row{grid-template-columns:20px minmax(94px,.9fr) minmax(0,1.4fr) 11px;gap:6px}
  .arc-home-ice .arc-index-title{font-size:13px}
 }
+
+
+/* PLAYGROUND GAME INDEX — full editorial library redesign */
+.arc-home-ice .arc-arrow-icon{width:17px;height:17px;display:inline-block;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}
+.arc-home-ice a:hover>.arc-arrow-icon,.arc-home-ice a:hover .arc-arrow-icon{transform:translate(2px,-2px)}
+.arc-home-ice .arc-button{display:inline-flex;align-items:center;justify-content:center;gap:15px}
+.arc-home-ice .arc-text-link{display:inline-flex;align-items:center;gap:6px}
+.arc-home-ice .arc-home-feature-bottom .arc-feature-arrow{display:grid;place-items:center}
+.arc-home-ice .arc-home-feature-bottom .arc-feature-arrow .arc-arrow-icon{width:21px;height:21px}
+.arc-home-ice .arc-home-feature-bottom .arc-feature-arrow:before,.arc-home-ice .arc-home-feature-bottom .arc-feature-arrow:after{display:none}
+.arc-home-ice .arc-daily-strip>a{display:flex;align-items:center;gap:12px}
+.arc-home-ice .arc-daily-strip>a .arc-arrow-icon{width:15px;height:15px}
+.arc-home-ice .arc-library-heading{padding-bottom:clamp(32px,5vw,62px)}
+.arc-home-ice .arc-library-heading h2{font:600 clamp(56px,7.4vw,98px)/.9 var(--type-display);letter-spacing:-.085em}
+.arc-home-ice .arc-library-heading h2 em{font-weight:500;font-style:italic;color:#376987}
+.arc-home-ice .arc-library-featured{margin:0 0 clamp(54px,7vw,92px)}
+.arc-home-ice .arc-library-section-label,.arc-home-ice .arc-library-directory-head>div{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 0 13px;border-bottom:1px solid var(--navy);font:500 9px var(--type-data);letter-spacing:.07em}
+.arc-home-ice .arc-library-section-label b,.arc-home-ice .arc-library-directory-head strong{font-weight:400;color:#7893a5}
+.arc-home-ice .arc-featured-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.arc-home-ice .arc-feature-card{
+  min-height:0;display:flex;flex-direction:column;padding:17px 18px 16px;overflow:hidden;
+  border:0;border-radius:2px;background:#dceef4;box-shadow:none;position:relative;
+  transition:transform .28s ease,background .25s ease;
+}
+.arc-home-ice .arc-feature-card:after{display:none}
+.arc-home-ice .arc-feature-card:hover{transform:translateY(-4px);box-shadow:none;border:0}
+.arc-home-ice .arc-feature-card-head{font:400 8px var(--type-data);letter-spacing:.045em;color:#66859a}
+.arc-home-ice .arc-feature-card-head span:last-child{color:#cf6683}
+.arc-home-ice .arc-feature-card-art{height:clamp(130px,16vw,205px);margin:7px 0 4px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border:0;background:transparent}
+.arc-home-ice .arc-feature-card-art:before,.arc-home-ice .arc-feature-card-art:after{display:none}
+.arc-home-ice .arc-card-art-caption{position:absolute;right:0;bottom:5px;left:auto;font:400 7px var(--type-data);letter-spacing:.07em;color:#7895a6}
+.arc-home-ice .arc-game-glyph{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#082d50}
+.arc-home-ice .arc-game-glyph>b{position:relative;z-index:3;font:600 clamp(35px,5vw,68px)/.9 var(--type-display);letter-spacing:-.075em}
+.arc-home-ice .arc-game-glyph>i{position:absolute;display:block;pointer-events:none}
+.arc-home-ice .arc-feature-card-copy{margin-top:auto;padding-top:14px;border-top:1px solid rgba(8,45,80,.2);display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.arc-home-ice .arc-feature-card-copy>div{min-width:0}
+.arc-home-ice .arc-feature-card-copy h3{font:600 clamp(18px,2vw,24px)/1.04 var(--type-display);letter-spacing:-.045em;color:#082d50}
+.arc-home-ice .arc-feature-card-copy p{font:400 12px/1.45 var(--type-text);color:#5d7b90;max-width:245px;margin-top:7px}
+.arc-home-ice .arc-feature-play{display:flex;align-items:center;gap:8px;flex:none;font:500 8px var(--type-data);letter-spacing:.06em;color:#082d50}
+.arc-home-ice .arc-feature-play .arc-arrow-icon{width:19px;height:19px}
+.arc-home-ice .arc-feature-card--footle{background:#dceef4}
+.arc-home-ice .arc-feature-card--footle .arc-game-glyph{justify-content:flex-start;padding-left:8%}
+.arc-home-ice .arc-feature-card--footle .arc-game-glyph>b{font-size:clamp(75px,10vw,130px);font-weight:500}
+.arc-home-ice .arc-feature-card--footle .arc-game-glyph>i:first-child{width:108px;height:108px;border:1px solid #4f849f55;border-radius:50%;right:12%;top:12%;transform:scaleX(.78) rotate(22deg)}
+.arc-home-ice .arc-feature-card--footle .arc-game-glyph>i:nth-child(2){width:75%;height:1px;background:#4f849f55;right:0;bottom:24%;transform:rotate(-13deg)}
+.arc-home-ice .arc-feature-card--footle .arc-game-glyph>b{font-size:0}
+.arc-home-ice .arc-feature-card--footle .arc-game-glyph>b:after{content:"";display:block;width:88px;height:88px;background:repeating-linear-gradient(90deg,#082d50 0 1px,transparent 1px 17px),repeating-linear-gradient(0deg,#082d50 0 1px,transparent 1px 17px);border:1px solid #082d50;opacity:.78}
+.arc-home-ice .arc-feature-card--football-grid{background:#d4e8f0}
+.arc-home-ice .arc-feature-card--football-grid .arc-game-glyph{justify-content:flex-end;padding-right:7%}
+.arc-home-ice .arc-feature-card--football-grid .arc-game-glyph>b{font-size:clamp(86px,11vw,142px);font-weight:700;letter-spacing:-.13em}
+.arc-home-ice .arc-feature-card--football-grid .arc-game-glyph>i:first-child{left:5%;top:15%;width:108px;height:108px;border:1px solid #4f849f66;border-radius:50%;background:linear-gradient(90deg,transparent 32%,#4f849f33 33%,transparent 34%,transparent 66%,#4f849f33 67%,transparent 68%),linear-gradient(transparent 32%,#4f849f33 33%,transparent 34%,transparent 66%,#4f849f33 67%,transparent 68%)}
+.arc-home-ice .arc-feature-card--football-grid .arc-game-glyph>b:after{content:"16";font-size:inherit}
+.arc-home-ice .arc-feature-card--career-file{background:#e8e6f0}
+.arc-home-ice .arc-feature-card--career-file .arc-game-glyph>b{font-size:0}
+.arc-home-ice .arc-feature-card--career-file .arc-game-glyph>b:after{content:"PLAYER";font:500 clamp(38px,5vw,62px)/.9 var(--type-display);letter-spacing:-.07em;color:#bd6681}
+.arc-home-ice .arc-feature-card--career-file .arc-game-glyph>i:first-child{width:72%;height:1px;background:#bd668177;transform:rotate(-8deg);bottom:35%;left:10%}
+.arc-home-ice .arc-feature-card--career-file .arc-game-glyph>i:nth-child(2){width:72%;height:1px;background:#bd668144;transform:rotate(5deg);bottom:25%;left:10%}
+.arc-home-ice .arc-feature-card--timed-quiz{background:#e6edf0}
+.arc-home-ice .arc-feature-card--timed-quiz .arc-game-glyph{justify-content:flex-start;padding-left:9%}
+.arc-home-ice .arc-feature-card--timed-quiz .arc-game-glyph>b{font-size:clamp(80px,10vw,124px);font-weight:500}
+.arc-home-ice .arc-feature-card--timed-quiz .arc-game-glyph>i:first-child{width:92px;height:92px;border:1px solid #37698755;border-radius:50%;right:12%;top:16%}
+.arc-home-ice .arc-library-directory-head{margin:0 0 18px}
+.arc-home-ice .arc-library-directory-head>div span{font:500 9px var(--type-data);letter-spacing:.07em}
+.arc-home-ice .arc-library-directory-head p{font:400 13px/1.5 var(--type-text);color:#607d91;margin-top:12px}
+.arc-home-ice .arc-library-categories{display:grid;grid-template-columns:1fr;gap:28px}
+.arc-home-ice .arc-library-category{padding:0 0 28px;border-bottom:1px solid var(--rule)}
+.arc-home-ice .arc-library-category-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:13px}
+.arc-home-ice .arc-library-category-head>div>span{font:400 8px var(--type-data);letter-spacing:.08em;color:#7893a5}
+.arc-home-ice .arc-library-category-head h3{font:600 clamp(23px,3vw,32px)/1.05 var(--type-display);letter-spacing:-.045em;color:#082d50;margin-top:6px}
+.arc-home-ice .arc-library-category-head p{font:400 12px/1.45 var(--type-text);color:#6b8797;margin-top:5px}
+.arc-home-ice .arc-library-category-head>b{font:400 8px var(--type-data);letter-spacing:.06em;color:#7893a5;white-space:nowrap;padding-bottom:4px}
+.arc-home-ice .arc-library-game-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}
+.arc-home-ice .arc-library-game{
+  display:grid;grid-template-columns:25px 48px minmax(0,1fr) 18px;align-items:center;gap:11px;
+  min-width:0;min-height:76px;padding:10px 2px;border-top:1px solid rgba(8,45,80,.12);
+  color:#082d50;text-decoration:none;transition:background .2s ease,padding .2s ease;
+}
+.arc-home-ice .arc-library-game:hover{background:#e8f1f3;padding-left:8px;padding-right:8px}
+.arc-home-ice .arc-library-game-number{font:400 8px var(--type-data);color:#8298a3}
+.arc-home-ice .arc-library-game .arc-game-glyph{width:48px;height:48px;background:#e1eef1;display:flex;align-items:center;justify-content:center}
+.arc-home-ice .arc-library-game .arc-game-glyph>b{font:600 13px var(--type-display);letter-spacing:-.04em}
+.arc-home-ice .arc-library-game .arc-game-glyph>i{display:none}
+.arc-home-ice .arc-library-game-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+.arc-home-ice .arc-library-game-copy strong{font:600 14px/1.05 var(--type-display);letter-spacing:-.025em;overflow-wrap:anywhere}
+.arc-home-ice .arc-library-game-copy small{font:400 10px/1.35 var(--type-text);color:#6c8797}
+.arc-home-ice .arc-library-game-tag{display:none}
+.arc-home-ice .arc-library-game-action{display:flex;align-items:center;justify-content:flex-end;font:400 7px var(--type-data);letter-spacing:.04em;color:#587b90}
+.arc-home-ice .arc-library-game-action .arc-arrow-icon{width:17px;height:17px}
+.arc-home-ice .arc-library-game:focus-visible{outline:2px solid #ef7898;outline-offset:3px}
+.arc-home-ice .arc-library-game--footle .arc-game-glyph{background:#dceef4}
+.arc-home-ice .arc-library-game--football-grid .arc-game-glyph{background:#d4e8f0}
+.arc-home-ice .arc-library-game--career-file,.arc-home-ice .arc-library-game--career-file-2,.arc-home-ice .arc-library-game--mystery-player{background:transparent}
+.arc-home-ice .arc-library-game--career-file .arc-game-glyph,.arc-home-ice .arc-library-game--career-file-2 .arc-game-glyph,.arc-home-ice .arc-library-game--mystery-player .arc-game-glyph{background:#e8e6f0}
+.arc-home-ice .arc-library-game--scout-signal .arc-game-glyph,.arc-home-ice .arc-library-game--tournament-nation .arc-game-glyph{background:#e4edf2}
+.arc-home-ice .arc-library-game--connections .arc-game-glyph,.arc-home-ice .arc-library-game--strands .arc-game-glyph{background:#e3edf0}
+.arc-home-ice .arc-library-game--lowball .arc-game-glyph,.arc-home-ice .arc-library-game--the-climb .arc-game-glyph{background:#f0e9df}
+@media(max-width:760px){
+ .arc-home-ice .arc-featured-games{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .arc-home-ice .arc-feature-card{padding:13px 12px;min-height:250px}
+ .arc-home-ice .arc-feature-card-art{height:112px}
+ .arc-home-ice .arc-feature-card-copy{gap:6px;align-items:flex-end}
+ .arc-home-ice .arc-feature-card-copy h3{font-size:16px}
+ .arc-home-ice .arc-feature-card-copy p{font-size:10px;line-height:1.4}
+ .arc-home-ice .arc-feature-play{font-size:7px;gap:4px}
+ .arc-home-ice .arc-feature-play .arc-arrow-icon{width:16px;height:16px}
+ .arc-home-ice .arc-library-game-list{grid-template-columns:1fr;column-gap:0}
+ .arc-home-ice .arc-library-game{grid-template-columns:23px 44px minmax(0,1fr) 18px;min-height:72px;gap:10px}
+ .arc-home-ice .arc-library-game .arc-game-glyph{width:44px;height:44px}
+ .arc-home-ice .arc-library-game-copy strong{font-size:14px}
+ .arc-home-ice .arc-library-game-copy small{font-size:10px}
+ .arc-home-ice .arc-library-category-head h3{font-size:25px}
+}
+@media(max-width:390px){
+ .arc-home-ice .arc-feature-card{min-height:235px;padding:11px 10px}
+ .arc-home-ice .arc-feature-card-head{font-size:7px}
+ .arc-home-ice .arc-feature-card-copy h3{font-size:15px}
+ .arc-home-ice .arc-feature-card-copy p{font-size:9px}
+ .arc-home-ice .arc-library-game{grid-template-columns:20px 40px minmax(0,1fr) 17px;gap:8px}
+ .arc-home-ice .arc-library-game .arc-game-glyph{width:40px;height:40px}
+ .arc-home-ice .arc-library-game-copy strong{font-size:13px}
+ .arc-home-ice .arc-library-game-copy small{font-size:9px}
+}
