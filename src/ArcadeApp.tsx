@@ -22,6 +22,7 @@ import {
 } from "./strandsEngine";
 import "./arcade.css";
 import "./phase4-premium.css";
+import "./homepage-editorial.css";
 
 type Mode = "daily" | "practice";
 type Account = {
@@ -197,16 +198,71 @@ function Card({children,className=""}:{children:React.ReactNode;className?:strin
 
 function HomePage({account}:{account:Account}){
   const done=todayGames(account);
-  return <div className="arc-shell arc-home"><TopBar account={account}/><main className="arc-home-main">
-    <section className="arc-home-hero"><div><div className="arc-eyebrow"><span/> THE FOOTBALL ARCADE / EST. 2026</div><h1>NO HALF<br/><em>TIME.</em></h1><p>Quick games, proper football knowledge and a reason to come back tomorrow.</p><div className="arc-hero-actions"><a className="arc-button" href="/footle">PLAY TODAY'S FOOTLE ↗</a><a className="arc-text-link" href="#all-games">PICK YOUR GAME ↓</a></div></div>
-      <div className="arc-home-graphic"><div className="arc-graphic-label">THE PLAYGROUND / {GAME_LINKS.length} GAME MODES</div><div className="arc-graphic-pitch"><i className="half"/><i className="centre"/><i className="box-one"/><i className="box-two"/><motion.span className="graphic-ball" animate={{x:[0,32,-20,0],y:[0,-15,8,0],rotate:[0,180,360]}} transition={{duration:5,repeat:Infinity,ease:"easeInOut"}}/></div><div className="arc-graphic-bottom"><span>GUESS / THINK / PLAY</span><b>↗</b><span>{GAME_LINKS.length} WAYS TO PLAY</span></div></div>
-    </section>
-    <section className="arc-daily-strip"><div><small>YOUR DAILY RECORD / UTC</small><strong>{done} <i>/ {GAME_LINKS.length}</i></strong><span>GAMES PLAYED TODAY</span></div><div><small>YOUR STREAK</small><strong>{account.streak} <i>days</i></strong><span>BEST {account.bestStreak} DAYS</span></div><div><small>PLAYER NAME</small><strong className="nickname-stat">{account.nickname}</strong><span>LOCAL PLAYER SAVE</span></div><a href="/locker-room">OPEN LOCKER ROOM ↗</a></section>
-    <section id="all-games" className="arc-game-directory"><div className="arc-section-title"><div><span>01 / THE LINE-UP</span><h2>PICK YOUR<br/><em>GAME.</em></h2></div><p>Every game has its own page. Daily challenges reset together at midnight GMT. Practice whenever you like.</p></div>
-      <div className="arc-home-grid">{GAME_LINKS.map((game,i)=><motion.a href={"/"+game.id} key={game.id} className={"arc-game-tile "+game.tone} whileHover={{y:-5,rotate:i%2?1:-1}} whileTap={{scale:.985}}><div><small>PG / GAME {String(i+1).padStart(2,"0")}</small><span>{game.tag}</span></div><div className="arc-tile-art"><i>{["↗","Ⅲ","XI","?","A","▦","▤","↗","◉","501","↔","11","✳","◎","🏆","⏱","⌁","⇄","?"][i]??"⚽"}</i></div><h3>{game.title}</h3><p>{game.sub}</p><b className="arc-tile-arrow">PLAY ↗</b></motion.a>)}</div>
-    </section>
-    <section className="arc-home-bottom"><div><small>THE PLAYGROUND / CLUBHOUSE</small><h2>KEEP YOUR<br/><em>RUN GOING.</em></h2><p>Your nickname, daily results and streak stay saved in this browser. Practice is unlimited. No signup. Just get playing.</p><a href="/locker-room" className="arc-button">YOUR LOCKER ROOM ↗</a></div><div className="arc-home-score"><span>🔥</span><strong>{account.streak}</strong><small>DAY STREAK</small></div></section>
-    </main><footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>FOOTBALL, PLAYED DIFFERENTLY.</span><a href="/locker-room">YOUR ACCOUNT ↗</a></footer></div>;
+  const featuredIds=["footle","football-grid","career-file","timed-quiz"];
+  const featured=GAME_LINKS.filter(game=>featuredIds.includes(game.id));
+  const more=GAME_LINKS.filter(game=>!featuredIds.includes(game.id));
+  const art:Record<string,string>={"footle":"A surname. Six guesses.","football-grid":"Sixteen squares. No easy outs.","career-file":"Read the career. Name the player.","timed-quiz":"Seventeen questions. One score."};
+  const marks:Record<string,string>={"footle":"F","football-grid":"16","career-file":"09","timed-quiz":"Q"};
+  return <div className="arc-shell arc-home arc-home-editorial">
+    <TopBar account={account}/>
+    <main className="arc-home-main">
+      <section className="arc-home-hero">
+        <div className="arc-home-copy">
+          <div className="arc-eyebrow"><span/> THE FOOTBALL GAMES CLUB <i>—</i> EST. 2026</div>
+          <h1>FOOTBALL.<br/><em>PLAYED.</em><br/>DIFFERENTLY.</h1>
+          <p>A sharper way to test what you know. Daily football games, proper player knowledge and new challenges every day.</p>
+          <div className="arc-hero-actions">
+            <a className="arc-button" href="/footle">PLAY TODAY'S GAME <b>↗</b></a>
+            <a className="arc-text-link" href="#all-games">EXPLORE THE GAMES <span>↓</span></a>
+          </div>
+          <div className="arc-home-proof"><span>01 / DAILY CHALLENGES</span><span>02 / FOOTBALL KNOWLEDGE</span><span>03 / YOUR SCORE. YOUR STREAK.</span></div>
+        </div>
+        <a className="arc-home-feature" href="/footle" aria-label="Play today's Footle">
+          <div className="arc-home-feature-top"><span>PLAYGROUND / DAILY EDITION</span><span>NO. 001 — TODAY</span></div>
+          <div className="arc-home-feature-art" aria-hidden="true"><span className="feature-ring feature-ring-one"/><span className="feature-ring feature-ring-two"/><span className="feature-ball">F</span><span className="feature-index">01</span></div>
+          <div className="arc-home-feature-bottom"><div><small>THE DAILY PICK</small><h2>FOOTLE<span>®</span></h2><p>One footballer. Six guesses. How well do you know the game?</p></div><b className="arc-feature-arrow">↗</b></div>
+          <div className="arc-home-feature-foot"><span>WORD GAME</span><span>TAKES 2–3 MINUTES</span></div>
+        </a>
+      </section>
+
+      <section className="arc-daily-strip">
+        <div><small>YOUR DAILY SCORECARD</small><strong>{done}<i> / {GAME_LINKS.length}</i></strong><span>CHALLENGES PLAYED TODAY</span></div>
+        <div><small>CURRENT STREAK</small><strong>{account.streak}<i> DAYS</i></strong><span>BEST: {account.bestStreak} DAYS</span></div>
+        <div><small>PLAYING AS</small><strong className="nickname-stat">{account.nickname}</strong><span>YOUR LOCAL PLAYER PROFILE</span></div>
+        <a href="/locker-room">VIEW YOUR RECORD <b>↗</b></a>
+      </section>
+
+      <section id="all-games" className="arc-game-directory">
+        <div className="arc-section-title">
+          <div><span>THE PLAY LIST <i> / 01</i></span><h2>FIND YOUR<br/><em>GAME.</em></h2></div>
+          <p>Pick a daily challenge or find your favourite format. Every game has its own rules, rhythm and way to win.</p>
+        </div>
+        <div className="arc-featured-games">
+          {featured.map((game,i)=><motion.a href={"/"+game.id} key={game.id} className={"arc-feature-card arc-feature-card--"+game.id} whileHover={{y:-4}} whileTap={{scale:.99}}>
+            <div className="arc-feature-card-head"><span>0{i+1} / FEATURED GAME</span><span>{game.tag}</span></div>
+            <div className="arc-feature-card-art" aria-hidden="true"><b>{marks[game.id]??"PG"}</b><i/></div>
+            <div className="arc-feature-card-copy"><div><h3>{game.title}</h3><p>{art[game.id]??game.sub}</p></div><span>PLAY <b>↗</b></span></div>
+          </motion.a>)}
+        </div>
+        <div className="arc-all-games-head"><div><span>THE FULL FIXTURE LIST</span><b>{String(more.length).padStart(2,"0")} MORE GAMES</b></div><p>More ways to put your football knowledge to the test.</p></div>
+        <div className="arc-game-index">
+          {more.map((game,i)=><a href={"/"+game.id} key={game.id} className="arc-game-index-row">
+            <span className="arc-index-number">{String(i+5).padStart(2,"0")}</span>
+            <span className="arc-index-title">{game.title}</span>
+            <span className="arc-index-detail">{game.sub}</span>
+            <span className="arc-index-tag">{game.tag}</span>
+            <b className="arc-index-arrow">↗</b>
+          </a>)}
+        </div>
+      </section>
+
+      <section className="arc-home-bottom">
+        <div><small>YOUR PLAYGROUND / YOUR RECORD</small><h2>MAKE IT<br/><em>COUNT.</em></h2><p>Your nickname, daily results and streak stay saved in this browser. Build your record one challenge at a time.</p><a href="/locker-room" className="arc-button">OPEN YOUR LOCKER ROOM <b>↗</b></a></div>
+        <div className="arc-home-score"><span>STREAK</span><strong>{account.streak}</strong><small>CONSECUTIVE DAYS</small></div>
+      </section>
+    </main>
+    <footer className="arc-footer"><a href="/">PLAYGROUND®</a><span>FOOTBALL, PLAYED DIFFERENTLY.</span><a href="/locker-room">YOUR RECORD ↗</a></footer>
+  </div>;
 }
 
 function AccountPage({account,setAccount}:{account:Account;setAccount:(a:Account)=>void}){
